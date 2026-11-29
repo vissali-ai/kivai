@@ -3,7 +3,7 @@ import { assertAdminApi } from "@/lib/blog/auth";
 import { apiError } from "@/lib/blog/api";
 import { supabaseRest } from "@/lib/blog/supabase";
 
-type Stats = { lifetimeTotal: number; periodTotal: number; last30Days: number; last90Days: number; trackingSince: string | null; monthly: Array<{ month: string; plays: number }> };
+type Stats = { lifetimeTotal: number; periodTotal: number; last30Days: number; last90Days: number; trackingSince: string | null; monthly: Array<{ month: string; plays: number }>; topArtists: Array<{ id: string; name: string; plays: number }>; topGenres: Array<{ id: string; name: string; plays: number }> };
 
 export async function GET(request: NextRequest) {
   try {
