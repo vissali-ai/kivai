@@ -286,7 +286,7 @@ export function MusicCatalogAdmin() {
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
       <section className="space-y-4" aria-label="Catálogo musical">
-        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Artistas e lançamentos</h2><p className="text-xs text-muted-foreground">Abra cada artista para visualizar os álbuns e suas músicas.</p></div><Button type="button" onClick={() => edit("artist")}>Novo artista</Button></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Artistas e lançamentos</h2><p className="text-xs text-muted-foreground">Abra cada artista para visualizar os álbuns e suas músicas.</p><p className="mt-2 inline-flex items-center gap-2 rounded-lg border border-primary/20 bg-primary/5 px-3 py-2 text-sm"><strong className="text-base tabular-nums">{data.tracks.reduce((total, track) => total + (track.playCount ?? 0), 0).toLocaleString("pt-BR")}</strong><span className="text-muted-foreground">plays totais da plataforma</span></p></div><Button type="button" onClick={() => edit("artist")}>Novo artista</Button></div>
         <Input value={catalogSearch} onChange={event => setCatalogSearch(event.target.value)} placeholder="Buscar artista, álbum ou música..." />
         {message && <p role="status" className="rounded-lg border border-border p-3 text-sm">{message}</p>}
         <div className="space-y-3">{filteredArtists.map(artist => {
