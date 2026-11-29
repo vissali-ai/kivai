@@ -16,22 +16,33 @@ function safeKey(value: string) {
 }
 
 async function listSupabaseBucket(bucket: Bucket): Promise<StoredObject[]> {
-  const response = await supabaseStorage(`object/list/${bucket}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ prefix: "", limit: 1000, offset: 0, sortBy: { column: "name", order: "asc" } }),
-  });
-  const rows = await response.json() as Array<{ name: string; metadata?: { size?: number; contentLength?: number }; updated_at?: string; created_at?: string }>;
-  return rows.filter(row => row.name).map(row => {
-    const name = row.name;
-    const base = blogConfig.supabaseUrl.replace(/\/$/, "");
-    return {
-      name, size: Number(row.metadata?.size ?? row.metadata?.contentLength ?? 0),
-      updatedAt: row.updated_at ?? row.created_at ?? null,
-      url: `${base}/storage/v1/object/public/${bucket}/${name.split("/").map(encodeURIComponent).join("/")}`,
-      bucket, provider: "supabase" as const,
-    };
-  });
+  const found: StoredObject[] = [];
+  async function visit(prefix: string, depth: number) {
+    if (depth > 8) return;
+    const response = await supabaseStorage(`object/list/${bucket}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prefix, limit: 1000, offset: 0, sortBy: { column: "name", order: "asc" } }),
+    });
+    const rows = await response.json() as Array<{ name: string; id?: string | null; metadata?: { size?: number; contentLength?: number } | null; updated_at?: string; created_at?: string }>;
+    for (const row of rows) {
+      if (!row.name) continue;
+      const name = prefix ? `${prefix}${row.name}` : row.name;
+      if (!row.id && !row.metadata) {
+        await visit(`${name}/`, depth + 1);
+        continue;
+      }
+      const base = blogConfig.supabaseUrl.replace(/\/$/, "");
+      found.push({
+        name, size: Number(row.metadata?.size ?? row.metadata?.contentLength ?? 0),
+        updatedAt: row.updated_at ?? row.created_at ?? null,
+        url: `${base}/storage/v1/object/public/${bucket}/${name.split("/").map(encodeURIComponent).join("/")}`,
+        bucket, provider: "supabase",
+      });
+    }
+  }
+  await visit("", 0);
+  return found;
 }
 
 async function isReferenced(bucket: Bucket | "r2", name: string) {
