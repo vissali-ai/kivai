@@ -51,7 +51,7 @@ export function MusicPlatformPlayStats() {
         {loading ? <p className="mt-3 text-sm text-muted-foreground">Carregando…</p> : stats?.topArtists.length ? <ol className="mt-3 space-y-2">{stats.topArtists.map((artist, index) => <li key={artist.id} className="flex items-center justify-between gap-3 text-sm"><span className="min-w-0"><span className="mr-2 text-muted-foreground">{index + 1}.</span>{artist.name}</span><strong className="shrink-0 tabular-nums">{number(artist.plays)}</strong></li>)}</ol> : <p className="mt-3 text-sm text-muted-foreground">Ainda não há plays registrados neste período.</p>}
       </div>
       <div className="rounded-lg border border-border p-4">
-        <h3 className="text-sm font-semibold">Estilos mais escutados · últimos {days} dias</h3>
+        <h3 className="text-sm font-semibold">Estilos mais escutados · {period === "all" ? "desde o início do projeto" : `nos últimos ${period} dias`}</h3>
         {loading ? <p className="mt-3 text-sm text-muted-foreground">Carregando…</p> : stats?.topGenres.length ? <ol className="mt-3 space-y-2">{stats.topGenres.map((genre, index) => <li key={genre.id} className="flex items-center justify-between gap-3 text-sm"><span className="min-w-0"><span className="mr-2 text-muted-foreground">{index + 1}.</span>{genre.name}</span><strong className="shrink-0 tabular-nums">{number(genre.plays)}</strong></li>)}</ol> : <p className="mt-3 text-sm text-muted-foreground">Ainda não há plays registrados neste período.</p>}
       </div>
     </div>
