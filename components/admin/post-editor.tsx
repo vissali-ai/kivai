@@ -60,7 +60,7 @@ export function PostEditor({ post, categories, tools, initialPublicationTarget =
   const [cover, setCover] = useState<Media | null>(post?.cover ?? null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [musicOptions, setMusicOptions] = useState<Array<{ id: string; title: string; artist: string; album: string }>>([]);
+  const [musicOptions, setMusicOptions] = useState<Array<{ id: string; title: string; artist: string; albumTitle: string }>>([]);
   useEffect(() => {
     if (form.publicationTarget !== "kivai_streaming") return;
     let active = true;
