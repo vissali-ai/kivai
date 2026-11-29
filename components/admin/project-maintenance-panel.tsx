@@ -140,10 +140,7 @@ export function ProjectMaintenancePanel() {
             ? <div className="mt-2 space-y-1">{snapshot.largestFiles.map((file) => <p key={file.path} className="break-all text-xs text-muted-foreground"><span className="font-mono">{file.path}</span> · {formatSize(file.sizeBytes)}</p>)}</div>
             : <p className="mt-2 text-xs text-emerald-700">Nenhum arquivo individual acima de 100 MB neste ambiente.</p>}
         </section>
-      </> : <div className="mt-4 rounded-md border border-dashed border-border p-5 text-center">
-        <p className="text-sm font-medium">Nenhuma leitura realizada nesta sessão</p>
-        <p className="mt-1 text-xs text-muted-foreground">Atualize o diagnóstico para consultar os arquivos e as verificações do ambiente atual.</p>
-      </div>}
+      </> : null}
 
       {error && <p className="mt-3 text-xs text-red-700" role="alert">{error}</p>}
 
