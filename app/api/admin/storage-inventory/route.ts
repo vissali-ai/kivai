@@ -115,11 +115,10 @@ export async function GET() {
 export async function DELETE(request: Request) {
   try {
     await assertAdminApi();
-    const body = await request.json() as { bucket?: string; name?: string; provider?: string; confirm?: string };
+    const body = await request.json() as { bucket?: string; name?: string; provider?: string };
     const bucket = String(body.bucket ?? "");
     const name = String(body.name ?? "");
     const provider = String(body.provider ?? "");
-    if (body.confirm !== "EXCLUIR DEFINITIVAMENTE") throw new Error("Confirmação inválida.");
     if (!safeKey(name)) throw new Error("Caminho de arquivo inválido.");
     if (provider === "r2") {
       if (bucket !== "R2" || !r2ObjectKeyFromPublicUrl(getR2PublicUrl(name))) throw new Error("Objeto R2 inválido.");
