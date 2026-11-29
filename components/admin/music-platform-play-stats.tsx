@@ -7,7 +7,6 @@ type Stats = {
   periodTotal: number;
   last30Days: number;
   last90Days: number;
-  trackingSince: string | null;
   monthly: Array<{ month: string; plays: number }>;
 };
 
@@ -49,8 +48,7 @@ export function MusicPlatformPlayStats() {
     </div>}
     <div className="mt-4 border-t border-border pt-4">
       <h3 className="text-sm font-semibold">Plays por mês · últimos 90 dias</h3>
-      {loading ? <p className="mt-3 text-sm text-muted-foreground">Carregando histórico…</p> : stats?.monthly.length ? <div className="mt-3 space-y-3">{stats.monthly.map(item => <div key={item.month} className="grid grid-cols-[84px_1fr_72px] items-center gap-3 text-sm"><span className="text-muted-foreground">{new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${item.month}-01T00:00:00Z`))}</span><div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(2, item.plays / monthlyMax * 100)}%` }} /></div><strong className="text-right tabular-nums">{number(item.plays)}</strong></div>)}</div> : <p className="mt-3 text-sm text-muted-foreground">O histórico mensal começa a ser formado a partir da ativação deste contador.</p>}
+      {loading ? <p className="mt-3 text-sm text-muted-foreground">Carregando histórico…</p> : stats?.monthly.length ? <div className="mt-3 space-y-3">{stats.monthly.map(item => <div key={item.month} className="grid grid-cols-[84px_1fr_72px] items-center gap-3 text-sm"><span className="text-muted-foreground">{new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${item.month}-01T00:00:00Z`))}</span><div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(2, item.plays / monthlyMax * 100)}%` }} /></div><strong className="text-right tabular-nums">{number(item.plays)}</strong></div>)}</div> : null}
     </div>
-    {stats?.trackingSince ? <p className="mt-3 text-xs text-muted-foreground">Histórico detalhado desde {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(new Date(stats.trackingSince))}.</p> : <p className="mt-3 text-xs text-muted-foreground">O total histórico já inclui os plays acumulados existentes. Os recortes de 30 e 90 dias começam a contar a partir desta atualização.</p>}
   </section>;
 }
