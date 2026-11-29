@@ -111,8 +111,9 @@ export type Post = {
 
 export type PostInput = Omit<
   Post,
-  "id" | "publicationTarget" | "category" | "tags" | "cover" | "createdAt" | "updatedAt" | "publishedAt"
+  "id" | "publicationTarget" | "category" | "tags" | "cover" | "createdAt" | "updatedAt" | "publishedAt" | "recommendedMusicTrackIds"
 > & {
+  recommendedMusicTrackIds?: string[];
   id?: string;
   publicationTarget?: PublicationTarget;
   tagNames: string[];
