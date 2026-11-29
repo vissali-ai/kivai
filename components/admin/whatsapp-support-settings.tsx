@@ -46,9 +46,7 @@ export function WhatsappSupportSettings({
         <MessageCircle aria-hidden="true" className="mt-1 size-6 text-primary" />
         <div>
           <h2 className="text-xl font-semibold">Atendimento pelo WhatsApp</h2>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">
-            Configure o botão flutuante das páginas públicas. Não aparece no Admin nem nas áreas de conta e pagamento.
-          </p>
+          
         </div>
       </div>
       <form onSubmit={save} className="mt-5 grid gap-4 sm:grid-cols-2">
