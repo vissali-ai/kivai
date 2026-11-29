@@ -33,7 +33,7 @@ export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
         <nav aria-label="Navegação do streaming" className="flex flex-wrap gap-2">
           <Link href={`${prefix}/lancamentos`} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-foreground">Todos os Álbuns</Link>
           <Link href={prefix || "/"} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-foreground">Voltar para o início</Link>
-          <Link href={`${prefix}/#estilos-musicais`} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-foreground">Estilos musicais</Link>
+          <Link href={`${prefix}/estilos`} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-foreground">Estilos musicais</Link>
         </nav>
         <section className="mt-5 grid gap-6 rounded-3xl border border-border bg-card p-5 sm:grid-cols-[240px_1fr] sm:p-8">
           <div className="min-w-0">

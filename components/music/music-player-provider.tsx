@@ -246,13 +246,6 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
           <Volume2 className="hidden size-4 text-muted-foreground sm:block" />
           <input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={volume} onChange={(event) => { const value = Number(event.target.value); setVolume(value); if (audioRef.current) audioRef.current.volume = value; }} className="hidden w-20 accent-primary sm:block" />
           </div>
-          {isStreamingHost && <div className="mt-2 border-t border-border/70 pt-2 sm:hidden">
-            <label className="block min-w-0">
-              <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-foreground"><span className="inline-flex items-center gap-1.5"><Volume2 className="size-3.5 text-primary" />Volume</span><output className="tabular-nums text-muted-foreground">{Math.round(volume * 100)}%</output></span>
-              <input aria-label="Volume do áudio" type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => { const value = Number(event.target.value); setVolume(value); if (audioRef.current) audioRef.current.volume = value; }} className="h-5 w-full cursor-pointer accent-primary" />
-              <span className="flex justify-between text-[9px] text-muted-foreground"><span>0%</span><span>100%</span></span>
-            </label>
-          </div>}
         </div>
         {playbackError && <p role="status" className="mx-auto mt-1 max-w-7xl text-xs text-destructive">O navegador interrompeu a reprodução. Toque em Reproduzir para continuar.</p>}
       </div>
