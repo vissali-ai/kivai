@@ -22,7 +22,7 @@ type DbPost = {
   cover_credit: string | null; cover_source: string | null; cover_source_url: string | null;
   seo_title: string | null; meta_description: string | null; canonical_url: string | null;
   og_title: string | null; og_description: string | null; og_image: string | null;
-  related_tool_slugs: string[] | null; created_at: string; updated_at: string;
+  related_tool_slugs: string[] | null; recommended_music_track_ids: string[] | null; created_at: string; updated_at: string;
   featured: boolean | null; featured_order: number | null;
   origin: Post["origin"] | null; review_status: Post["reviewStatus"] | null;
   generation_model: string | null; needs_cover: boolean | null;
@@ -66,7 +66,7 @@ function mapPost(row: DbPost): Post {
     coverSourceUrl: row.cover_source_url ?? "", seoTitle: row.seo_title ?? "",
     metaDescription: row.meta_description ?? "", canonicalUrl: row.canonical_url ?? "",
     ogTitle: row.og_title ?? "", ogDescription: row.og_description ?? "",
-    ogImage: row.og_image ?? "", relatedToolSlugs: row.related_tool_slugs ?? [],
+    ogImage: row.og_image ?? "", relatedToolSlugs: row.related_tool_slugs ?? [], recommendedMusicTrackIds: row.recommended_music_track_ids ?? [],
     featured: row.featured ?? false, featuredOrder: row.featured_order ?? null,
     origin: row.origin ?? "manual", reviewStatus: row.review_status ?? "not-required",
     generationModel: row.generation_model ?? "", needsCover: row.needs_cover ?? false,
@@ -232,7 +232,7 @@ function toPostRow(input: PostInput) {
     seo_title: input.seoTitle.trim() || null, meta_description: input.metaDescription.trim() || null,
     canonical_url: input.canonicalUrl.trim() || null, og_title: input.ogTitle.trim() || null,
     og_description: input.ogDescription.trim() || null, og_image: input.ogImage.trim() || null,
-    related_tool_slugs: input.relatedToolSlugs, scheduled_at: input.status === "scheduled" ? input.scheduledAt : null,
+    related_tool_slugs: input.relatedToolSlugs, recommended_music_track_ids: input.publicationTarget === "kivai_streaming" ? (input.recommendedMusicTrackIds ?? []).slice(0, 12) : [], scheduled_at: input.status === "scheduled" ? input.scheduledAt : null,
     featured: input.featured, featured_order: input.featured ? input.featuredOrder : null,
     origin: convertSuggestion ? "manual" : input.origin,
     review_status: convertSuggestion ? "not-required" : input.reviewStatus,
