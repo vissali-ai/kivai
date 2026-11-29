@@ -102,7 +102,7 @@ function EmailMarketingForm({ counts, restoreDraft }: { counts: Counts; restoreD
   return <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(420px,.9fr)]">
     <form action={formAction} className="space-y-5 border border-border bg-card p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Composição</p><h2 className="mt-1 text-xl font-semibold">Criar e-mail marketing</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">Edite conteúdo, imagens, links e CTAs no padrão visual do Kivai. Envie um teste antes do disparo geral.</p></div>
+        <div><p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Composição</p><h2 className="mt-1 text-xl font-semibold">Criar e-mail marketing</h2></div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground"><Save className="size-4" />{saved ? "Rascunho salvo" : "Salvamento automático"}</div>
       </div>
 
