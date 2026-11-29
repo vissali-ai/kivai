@@ -68,7 +68,9 @@ export function PostEditor({ post, categories, tools, initialPublicationTarget =
     fetch("/api/admin/music", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then(catalog => {
       if (!active || !catalog) return;
       const artists = new Map<string, string>((catalog.artists ?? []).map((artist: { id: string; name: string }) => [artist.id, artist.name] as const));
-      const albums = new Map<string, { albumTitle: string; artist: string }>((catalog.albums ?? []).map((album: { id: string; title: string; artistId: string }) => [album.id, { albumTitle: album.title, artist: artists.get(album.artistId) ?? "Artista" }] as const));
+      const genres = new Map<string, string>((catalog.genres ?? []).map((genre: { id: string; name: string }) => [genre.id, genre.name] as const));
+      const artistGenres = new Map<string, string>((catalog.artists ?? []).map((artist: { id: string; genreId?: string | null }) => [artist.id, artist.genreId ? genres.get(artist.genreId) ?? "" : ""] as const));
+      const albums = new Map<string, { albumTitle: string; artist: string; genre: string }>((catalog.albums ?? []).map((album: { id: string; title: string; artistId: string }) => [album.id, { albumTitle: album.title, artist: artists.get(album.artistId) ?? "Artista", genre: artistGenres.get(album.artistId) ?? "" }] as const));
       setMusicOptions((catalog.tracks ?? []).filter((track: { status: string; albumId: string }) => track.status === "published" && albums.has(track.albumId)).map((track: { id: string; title: string; albumId: string }) => ({ id: track.id, title: track.title, ...albums.get(track.albumId)! })));
     }).catch(() => undefined);
     return () => { active = false; };
