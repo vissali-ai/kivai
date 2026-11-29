@@ -80,7 +80,7 @@ export function EditorialAiPanel({ postId, sourceUrl, onApplyArticle, onApplyBas
   return <section className="min-w-0 space-y-4 rounded-lg border border-primary/30 bg-card p-4 sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div><h2 className="flex items-center gap-2 text-base font-semibold"><WandSparkles className="size-4 text-primary"/>Editor-chefe Kivai · IA</h2>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">Editor de padrão jornalístico internacional: apuração rigorosa, precisão, imparcialidade e respeito às fontes. A identidade editorial do Kivai já é aplicada ao primeiro rascunho; novas reescritas são opcionais.</p></div>
+        </div>
       {sourceUrl && <a className="inline-flex items-center gap-1 text-xs text-primary underline" href={sourceUrl} target="_blank" rel="noopener noreferrer"><ExternalLink className="size-3"/>Fonte original</a>}
     </div>
     {loading ? <p className="text-xs text-muted-foreground">Carregando reportagem-base...</p> : !base ? <div className="space-y-2">
@@ -102,7 +102,7 @@ export function EditorialAiPanel({ postId, sourceUrl, onApplyArticle, onApplyBas
       </details>
       <div className="space-y-1 border-t border-border pt-3">
         <h3 className="text-sm font-semibold">Etapa 2 (opcional) · Ajustar no meu estilo</h3>
-        <p className="text-xs text-muted-foreground">Opcional: peça ajustes adicionais ao agente. Ele criará outra versão no estilo editorial do Kivai e a inserirá nos campos do rascunho, sem publicar.</p>
+        
       </div>
       <label className="block space-y-1.5 text-sm"><span className="font-medium">Comando para o editor-chefe (opcional)</span>
         <textarea value={instructions} onChange={(event) => setInstructions(event.target.value)}
