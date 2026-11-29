@@ -30,6 +30,7 @@ export function MediaStorageAdmin() {
   const [bucket, setBucket] = useState("all");
   const [selected, setSelected] = useState<StoredObject | null>(null);
   const [confirm, setConfirm] = useState("");
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [message, setMessage] = useState("");
 
   async function load() {
@@ -55,7 +56,7 @@ export function MediaStorageAdmin() {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error ?? "Não foi possível excluir o arquivo.");
-      setSelected(null); setConfirm(""); setMessage("Arquivo removido definitivamente.");
+      setSelected(null); setConfirm(""); setShowDeleteDialog(false); setMessage("Arquivo removido definitivamente.");
       await load();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Falha na exclusão.");
@@ -97,23 +98,23 @@ export function MediaStorageAdmin() {
           </button>
           <div className="min-w-0 flex-1"><p className="break-all text-sm font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.bucket} · {item.provider === "r2" ? "Cloudflare R2" : "Supabase Storage"} · {formatBytes(item.size)}{item.updatedAt ? ` · ${new Date(item.updatedAt).toLocaleDateString("pt-BR")}` : ""}</p></div>
           <a className="text-xs font-medium text-primary underline" href={item.url} target="_blank" rel="noreferrer">Abrir arquivo</a>
-          <Button size="sm" variant="destructive" onClick={() => { setSelected(item); setConfirm("DELETE_DIALOG"); }}>Excluir</Button>
+          <Button size="sm" variant="destructive" onClick={() => { setSelected(item); setConfirm(""); setShowDeleteDialog(true); }}>Excluir</Button>
         </div>)}
         {filtered.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">Nenhum arquivo encontrado. Clique em Atualizar inventário para consultar os armazenamentos.</p>}
       </div>
     </>}
-    {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Detalhes do arquivo" onMouseDown={event => { if (event.target === event.currentTarget) { setSelected(null); setConfirm(""); } }}>
+    {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Detalhes do arquivo" onMouseDown={event => { if (event.target === event.currentTarget) { setSelected(null); setConfirm(""); setShowDeleteDialog(false); } }}>
       <div className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-lg border border-border bg-card p-4 shadow-xl">
-        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold">{confirm === "DELETE_DIALOG" ? "Confirmar exclusão" : "Pré-visualização do arquivo"}</h3><p className="mt-1 break-all text-xs text-muted-foreground">{selected.name}</p></div><Button size="sm" variant="outline" onClick={() => { setSelected(null); setConfirm(""); }}>Fechar</Button></div>
-        {confirm !== "DELETE_DIALOG" && <div className="flex justify-center rounded-md bg-muted/40 p-3"><FileThumbnail key={selected.url} item={selected} large /></div>}
+        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold">{showDeleteDialog ? "Confirmar exclusão" : "Pré-visualização do arquivo"}</h3><p className="mt-1 break-all text-xs text-muted-foreground">{selected.name}</p></div><Button size="sm" variant="outline" onClick={() => { setSelected(null); setConfirm(""); }}>Fechar</Button></div>
+        {!showDeleteDialog && <div className="flex justify-center rounded-md bg-muted/40 p-3"><FileThumbnail key={selected.url} item={selected} large /></div>}
         <p className="text-xs text-muted-foreground">{selected.bucket} · {selected.provider === "r2" ? "Cloudflare R2" : "Supabase Storage"} · {formatBytes(selected.size)}</p>
-        {confirm === "DELETE_DIALOG" && <>
+        {showDeleteDialog && <>
           <p className="text-sm font-semibold">Excluir definitivamente este arquivo?</p>
           <p className="text-xs text-muted-foreground">Arquivos vinculados a artistas, álbuns, faixas, matérias, anexos ou outros cadastros serão protegidos. Use o módulo de origem para remover esses vínculos.</p>
-          <label className="block text-sm">Digite EXCLUIR DEFINITIVAMENTE<input value={confirm === "DELETE_DIALOG" ? "" : confirm} onChange={event => setConfirm(event.target.value)} className="mt-1 w-full rounded border border-border bg-background p-2" /></label>
+          <label className="block text-sm">Digite EXCLUIR DEFINITIVAMENTE<input value={confirm} onChange={event => setConfirm(event.target.value)} className="mt-1 w-full rounded border border-border bg-background p-2" /></label>
           <div className="flex gap-2"><Button variant="destructive" disabled={loading || confirm !== "EXCLUIR DEFINITIVAMENTE"} onClick={() => void remove()}>Excluir permanentemente</Button><Button variant="outline" disabled={loading} onClick={() => { setSelected(null); setConfirm(""); }}>Cancelar</Button></div>
         </>}
-        {confirm !== "DELETE_DIALOG" && <div className="flex flex-wrap gap-2"><a className="text-sm font-medium text-primary underline" href={selected.url} target="_blank" rel="noreferrer">Abrir arquivo original</a><Button size="sm" variant="destructive" onClick={() => setConfirm("DELETE_DIALOG")}>Excluir arquivo</Button></div>}
+        {!showDeleteDialog && <div className="flex flex-wrap gap-2"><a className="text-sm font-medium text-primary underline" href={selected.url} target="_blank" rel="noreferrer">Abrir arquivo original</a><Button size="sm" variant="destructive" onClick={() => { setShowDeleteDialog(true); setConfirm(""); }}>Excluir arquivo</Button></div>}
       </div>
     </div>}
   </section>;
