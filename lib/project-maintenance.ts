@@ -74,7 +74,7 @@ export function scanProjectMaintenance(): ProjectMaintenanceSnapshot {
     },
     {
       label: "Configuração Next.js",
-      status: existsSync(path.join(root, "next.config.ts")) || existsSync(path.join(root, "next.config.js")) ? "ok" : "warning",
+      status: existsSync(path.join(/*turbopackIgnore: true*/ root, "next.config.ts")) || existsSync(path.join(/*turbopackIgnore: true*/ root, "next.config.js")) ? "ok" : "warning",
       detail: "Arquivo de configuração do Next.js",
     },
     {
