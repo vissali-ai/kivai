@@ -60,7 +60,8 @@ export function PostEditor({ post, categories, tools, initialPublicationTarget =
   const [cover, setCover] = useState<Media | null>(post?.cover ?? null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
-  const [musicOptions, setMusicOptions] = useState<Array<{ id: string; title: string; artist: string; albumTitle: string }>>([]);\n  const [musicSearch, setMusicSearch] = useState("");
+  const [musicOptions, setMusicOptions] = useState<Array<{ id: string; title: string; artist: string; albumTitle: string }>>([]);
+  const [musicSearch, setMusicSearch] = useState("");
   useEffect(() => {
     if (form.publicationTarget !== "kivai_streaming") return;
     let active = true;
@@ -75,7 +76,9 @@ export function PostEditor({ post, categories, tools, initialPublicationTarget =
   const endpoint = form.id ? `/api/admin/posts/${form.id}` : "/api/admin/posts";
   const update = <K extends keyof PostInput>(key: K, value: PostInput[K]) => setForm((current) => ({ ...current, [key]: value }));
   const tags = useMemo(() => tagText.split(",").map((tag) => tag.trim()).filter(Boolean), [tagText]);
-  const selectedMusicOptions = useMemo(() => musicOptions.filter(track => (form.recommendedMusicTrackIds ?? []).includes(track.id)), [musicOptions, form.recommendedMusicTrackIds]);\n  const filteredMusicOptions = useMemo(() => { const query = musicSearch.trim().toLocaleLowerCase("pt-BR"); if (query.length < 2) return []; return musicOptions.filter(track => `${track.title} ${track.artist} ${track.albumTitle}`.toLocaleLowerCase("pt-BR").includes(query)).slice(0, 20); }, [musicOptions, musicSearch]);\n  const sortedTools = useMemo(
+  const selectedMusicOptions = useMemo(() => musicOptions.filter(track => (form.recommendedMusicTrackIds ?? []).includes(track.id)), [musicOptions, form.recommendedMusicTrackIds]);
+  const filteredMusicOptions = useMemo(() => { const query = musicSearch.trim().toLocaleLowerCase("pt-BR"); if (query.length < 2) return []; return musicOptions.filter(track => `${track.title} ${track.artist} ${track.albumTitle}`.toLocaleLowerCase("pt-BR").includes(query)).slice(0, 20); }, [musicOptions, musicSearch]);
+  const sortedTools = useMemo(
     () => [...tools].sort((left, right) => left.name.localeCompare(right.name, "pt-BR", { sensitivity: "base" })),
     [tools],
   );
