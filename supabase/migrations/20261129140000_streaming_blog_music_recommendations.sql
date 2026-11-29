@@ -1,0 +1,1 @@
+alter table public.blog_posts add column if not exists recommended_music_track_ids uuid[] not null default '{}'::uuid[];
