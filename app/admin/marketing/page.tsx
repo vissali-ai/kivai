@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { BellRing, Mail, Pencil, Send, Target, UsersRound } from "lucide-react";
+import { Mail, Pencil, Send, Target, UsersRound } from "lucide-react";
 import { getMarketingAudienceCounts, listAdminCustomers, listMarketingAudienceUsers, matchesMarketingAudience, type MarketingAudience } from "@/lib/admin/customer-users";
 import { supabaseRest } from "@/lib/blog/supabase";
-import { saveAutomaticAudience, saveMarketingReminder } from "@/app/admin/marketing/actions";
+import { saveAutomaticAudience } from "@/app/admin/marketing/actions";
 import { isAutomaticMarketingFlowKey } from "@/lib/marketing/customer-flows";
 import { listCustomerMarketingTemplates } from "@/lib/marketing/templates";
 import { listOnboardingTemplates } from "@/lib/marketing/onboarding-templates";
@@ -30,7 +30,7 @@ export default async function MarketingPage() {
   return <div className="space-y-6">
     <section className="border border-border bg-card p-5 sm:p-6">
       <div className="flex items-start justify-between gap-5"><div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Relacionamento e retenção</p><h1 className="mt-2 text-3xl font-semibold">Disparos</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Gerencie envios automáticos, nutrição, newsletters, campanhas e o histórico das comunicações.</p></div><Target className="size-7 text-primary" /></div>
-      <form action={saveMarketingReminder} className="mt-5 grid gap-2 border border-primary/20 bg-primary/[0.04] p-4 md:grid-cols-[auto_1fr_auto]"><BellRing className="mt-2 size-5 text-primary" /><div><p className="text-xs font-semibold uppercase tracking-wider text-primary">Meu lembrete interno</p><textarea name="note" defaultValue={reminders[0]?.note ?? ""} rows={2} placeholder="Escreva aqui algo que você precisa lembrar..." className="mt-2 w-full border border-border bg-background p-3 text-sm" /></div><button className="h-9 self-end border border-primary/30 bg-primary/10 px-4 text-xs font-semibold text-primary">Salvar lembrete</button></form>
+
       <div className="mt-5 grid gap-3 sm:grid-cols-4"><div className="border border-border p-4"><p className="text-xs text-muted-foreground">Grátis</p><p className="mt-1 text-2xl font-semibold">{counts.free}</p></div><div className="border border-border p-4"><p className="text-xs text-muted-foreground">Assinantes ativos</p><p className="mt-1 text-2xl font-semibold text-primary">{counts.active}</p></div><div className="border border-border p-4"><p className="text-xs text-muted-foreground">Próximos da renovação</p><p className="mt-1 text-2xl font-semibold">{counts.expiring}</p></div><div className="border border-border p-4"><p className="text-xs text-muted-foreground">Vencidos</p><p className="mt-1 text-2xl font-semibold">{counts.expired}</p></div></div>
     </section>
 
