@@ -66,8 +66,8 @@ export function PostEditor({ post, categories, tools, initialPublicationTarget =
     let active = true;
     fetch("/api/admin/music", { cache: "no-store" }).then(response => response.ok ? response.json() : null).then(catalog => {
       if (!active || !catalog) return;
-      const artists = new Map((catalog.artists ?? []).map((artist: { id: string; name: string }) => [artist.id, artist.name]));
-      const albums = new Map((catalog.albums ?? []).map((album: { id: string; title: string; artistId: string }) => [album.id, { title: album.title, artist: artists.get(album.artistId) ?? "Artista" }]));
+      const artists = new Map<string, string>((catalog.artists ?? []).map((artist: { id: string; name: string }) => [artist.id, artist.name] as const));
+      const albums = new Map<string, { title: string; artist: string }>((catalog.albums ?? []).map((album: { id: string; title: string; artistId: string }) => [album.id, { title: album.title, artist: artists.get(album.artistId) ?? "Artista" }] as const));
       setMusicOptions((catalog.tracks ?? []).filter((track: { status: string; albumId: string }) => track.status === "published" && albums.has(track.albumId)).map((track: { id: string; title: string; albumId: string }) => ({ id: track.id, title: track.title, ...albums.get(track.albumId)! })));
     }).catch(() => undefined);
     return () => { active = false; };
