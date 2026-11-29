@@ -17,7 +17,7 @@ type TopicRow = {
   category_slug: string; enabled: boolean; sort_order: number;
 };
 
-const categories = new Set(["tecnologia", "inteligencia-artificial", "marketing", "e-commerce", "noticias"]);
+const categories = new Set(["tecnologia", "inteligencia-artificial", "marketing", "e-commerce", "noticias", "musica"]);
 
 function mapTopic(t: TopicRow): EditorialTopic {
   return { id: t.id, slug: t.slug, name: t.name, searchTerms: t.search_terms,
