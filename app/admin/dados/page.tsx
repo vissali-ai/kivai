@@ -1,5 +1,6 @@
 import { Database, HardDrive, Layers3, Image, Activity, Wrench } from "lucide-react";
 import { VideoStudyStorageAdmin } from "@/components/admin/video-study-storage-admin";
+import { MediaStorageAdmin } from "@/components/admin/media-storage-admin";
 import { SavedProjectsStorageAdmin } from "@/components/admin/saved-projects-storage-admin";
 import { supabaseRest } from "@/lib/blog/supabase";
 import Link from "next/link";
@@ -55,6 +56,7 @@ export default async function AdminDataPage() {
         <a className="mt-3 inline-flex text-sm font-medium text-primary underline" href="/admin/blog/manutencao">Abrir painel de manutenção</a>
       </section>
     </section>
+    <MediaStorageAdmin />
     <SavedProjectsStorageAdmin />
     <VideoStudyStorageAdmin />
   </main>;
