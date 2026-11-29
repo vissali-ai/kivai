@@ -1,43 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, Copy, Info, RefreshCw, Wrench } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, RefreshCw, Wrench } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { ProjectMaintenanceSnapshot } from "@/lib/project-maintenance";
-
-const LARGE_FILES_COMMAND = "Get-ChildItem -LiteralPath . -File -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Length -ge 100MB } | Sort-Object Length -Descending | Select-Object FullName, @{Name='TamanhoMB'; Expression={[math]::Round($_.Length / 1MB, 1)}}";
-const MAINTENANCE_GUIDES = [
-  {
-    id: "audit",
-    title: "Diagnóstico completo do projeto",
-    risk: "Somente leitura",
-    command: "npm run audit:maintenance",
-    description: "Executa a auditoria local do repositório: pastas monitoradas, arquivos grandes, resíduos versionados e estado do Git. Não exclui nem altera arquivos.",
-  },
-  {
-    id: "dependencies",
-    title: "Verificar dependências instaladas",
-    risk: "Somente leitura",
-    command: "npm ls --depth=0",
-    description: "Lista as dependências instaladas e aponta pacotes ausentes ou incompatíveis. Não instala, remove nem atualiza pacotes.",
-  },
-  {
-    id: "large-files",
-    title: "Localizar arquivos acima de 100 MB",
-    risk: "Somente leitura",
-    command: LARGE_FILES_COMMAND,
-    description: "Procura arquivos grandes no projeto e ordena o resultado pelo tamanho. Arquivo grande não significa necessariamente arquivo desnecessário.",
-  },
-  {
-    id: "git",
-    title: "Verificar alterações locais",
-    risk: "Somente leitura",
-    command: "git status --short",
-    description: "Mostra arquivos modificados, novos ou removidos que ainda não foram registrados no Git.",
-  },
-] as const;
 
 function formatSize(bytes: number) {
   if (bytes >= 1024 ** 3) return `${(bytes / 1024 ** 3).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} GB`;
@@ -55,7 +23,6 @@ export function ProjectMaintenancePanel() {
   const [snapshot, setSnapshot] = useState<ProjectMaintenanceSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [copiedCommand, setCopiedCommand] = useState<string | null>(null);
 
   async function refresh() {
     setBusy(true);
@@ -69,16 +36,6 @@ export function ProjectMaintenancePanel() {
       setError(reason instanceof Error ? reason.message : "Não foi possível atualizar a auditoria.");
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function copyCommand(id: string, command: string) {
-    try {
-      await navigator.clipboard.writeText(command);
-      setCopiedCommand(id);
-      window.setTimeout(() => setCopiedCommand((current) => current === id ? null : current), 1800);
-    } catch {
-      setError("Não foi possível copiar. Selecione o comando e copie manualmente.");
     }
   }
 
