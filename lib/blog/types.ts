@@ -91,6 +91,7 @@ export type Post = {
   ogDescription: string;
   ogImage: string;
   relatedToolSlugs: string[];
+  recommendedMusicTrackIds: string[];
   featured: boolean;
   featuredOrder: number | null;
   origin: PostOrigin;
