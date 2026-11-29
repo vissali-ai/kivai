@@ -38,6 +38,17 @@ const ALLOWED_FEED_HOSTS = new Set([
   "zapier.com",
   "www.socialmediatoday.com",
   "about.fb.com",
+  "mundodamusicamm.com.br",
+  "billboard.com.br",
+  "portalpopline.com.br",
+  "www.tenhomaisdiscosqueamigos.com",
+  "popload.com.br",
+  "tracklist.com.br",
+  "rollingstone.com.br",
+  "www.musicbusinessworldwide.com",
+  "musically.com",
+  "www.hypebot.com",
+  "www.billboard.com",
 ]);
 
 const parser = new XMLParser({
