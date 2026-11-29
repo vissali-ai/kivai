@@ -30,7 +30,11 @@ export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
   return (
     <main className="min-h-screen bg-background px-4 pb-28 pt-24 text-foreground sm:px-6">
       <div className="mx-auto max-w-5xl">
-        <Link href={`${prefix}/lancamentos`} className="text-sm text-muted-foreground">← Voltar para músicas</Link>
+        <nav aria-label="Navegação do streaming" className="flex flex-wrap gap-2">
+          <Link href={`${prefix}/lancamentos`} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-foreground">Todos os Álbuns</Link>
+          <Link href={prefix || "/"} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-foreground">Voltar para o início</Link>
+          <Link href={`${prefix}/#estilos-musicais`} className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-sm text-muted-foreground transition hover:border-primary/50 hover:text-foreground">Estilos musicais</Link>
+        </nav>
         <section className="mt-5 grid gap-6 rounded-3xl border border-border bg-card p-5 sm:grid-cols-[240px_1fr] sm:p-8">
           <div className="min-w-0">
             <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Gauge, Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
+import { Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
 import type { MusicTrack } from "@/lib/music/types";
 
 type Item = MusicTrack & { artistName: string; albumTitle: string; coverUrl: string };
@@ -33,7 +33,6 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
-  const [playbackRate, setPlaybackRate] = useState(1);
   const [playbackError, setPlaybackError] = useState(false);
   const item = queue[index];
 
@@ -64,7 +63,6 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
     // request on Safari/iOS and leave the UI out of sync with the audio element.
     audio.pause();
     audio.volume = volume;
-    audio.playbackRate = playbackRate;
     if (audio.src !== audioUrl) audio.src = audioUrl;
     if (!start) return;
 
@@ -78,7 +76,7 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
       setPlaying(false);
       setPlaybackError(true);
     });
-  }, [volume, playbackRate]);
+  }, [volume]);
 
   const play = useCallback((nextQueue: Item[], nextIndex: number) => {
     if (!nextQueue.length || nextIndex < 0 || nextIndex >= nextQueue.length) return;
@@ -148,7 +146,7 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
     if (!audio || !("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
     if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
     try {
-      navigator.mediaSession.setPositionState({ duration: audio.duration, playbackRate: audio.playbackRate, position: Math.min(audio.currentTime, audio.duration) });
+      navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration) });
     } catch {
       // Position state is optional.
     }
@@ -248,13 +246,8 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
           <Volume2 className="hidden size-4 text-muted-foreground sm:block" />
           <input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={volume} onChange={(event) => { const value = Number(event.target.value); setVolume(value); if (audioRef.current) audioRef.current.volume = value; }} className="hidden w-20 accent-primary sm:block" />
           </div>
-          {isStreamingHost && <div className="mt-2 grid grid-cols-2 gap-3 border-t border-border/70 pt-2 sm:hidden">
-            <label className="min-w-0">
-              <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-foreground"><span className="inline-flex items-center gap-1.5"><Gauge className="size-3.5 text-primary" />Velocidade</span><output className="tabular-nums text-muted-foreground">{playbackRate.toFixed(2).replace(".", ",")}×</output></span>
-              <input aria-label="Velocidade de reprodução" type="range" min="0.5" max="2" step="0.05" value={playbackRate} onChange={(event) => { const value = Number(event.target.value); setPlaybackRate(value); if (audioRef.current) audioRef.current.playbackRate = value; }} className="h-5 w-full cursor-pointer accent-primary" />
-              <span className="flex justify-between text-[9px] text-muted-foreground"><span>0,5×</span><span>2×</span></span>
-            </label>
-            <label className="min-w-0">
+          {isStreamingHost && <div className="mt-2 border-t border-border/70 pt-2 sm:hidden">
+            <label className="block min-w-0">
               <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-foreground"><span className="inline-flex items-center gap-1.5"><Volume2 className="size-3.5 text-primary" />Volume</span><output className="tabular-nums text-muted-foreground">{Math.round(volume * 100)}%</output></span>
               <input aria-label="Volume do áudio" type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => { const value = Number(event.target.value); setVolume(value); if (audioRef.current) audioRef.current.volume = value; }} className="h-5 w-full cursor-pointer accent-primary" />
               <span className="flex justify-between text-[9px] text-muted-foreground"><span>0%</span><span>100%</span></span>
