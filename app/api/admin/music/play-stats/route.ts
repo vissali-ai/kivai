@@ -8,8 +8,8 @@ type Stats = { lifetimeTotal: number; periodTotal: number; last30Days: number; l
 export async function GET(request: NextRequest) {
   try {
     await assertAdminApi();
-    const requested = Number(request.nextUrl.searchParams.get("days") || 30);
-    const days = requested === 90 ? 90 : 30;
+    const requested = request.nextUrl.searchParams.get("period") || "all";
+    const days = requested === "all" ? 0 : requested === "90" ? 90 : 30;
     const stats = await supabaseRest<Stats>("rpc/get_music_play_stats", {
       method: "POST",
       body: JSON.stringify({ p_days: days }),
