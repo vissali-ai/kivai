@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
+import { Gauge, Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
 import type { MusicTrack } from "@/lib/music/types";
 
 type Item = MusicTrack & { artistName: string; albumTitle: string; coverUrl: string };
@@ -32,6 +32,8 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [playbackRate, setPlaybackRate] = useState(1);
   const [playbackError, setPlaybackError] = useState(false);
   const item = queue[index];
 
@@ -61,6 +63,8 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
     // starts resource selection; calling load() here can abort a pending play()
     // request on Safari/iOS and leave the UI out of sync with the audio element.
     audio.pause();
+    audio.volume = volume;
+    audio.playbackRate = playbackRate;
     if (audio.src !== audioUrl) audio.src = audioUrl;
     if (!start) return;
 
@@ -74,7 +78,7 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
       setPlaying(false);
       setPlaybackError(true);
     });
-  }, []);
+  }, [volume, playbackRate]);
 
   const play = useCallback((nextQueue: Item[], nextIndex: number) => {
     if (!nextQueue.length || nextIndex < 0 || nextIndex >= nextQueue.length) return;
@@ -226,7 +230,8 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
         }}
       />
       <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background px-3 py-2 shadow-2xl sm:px-6">
-        <div className="mx-auto flex max-w-7xl items-center gap-2 sm:gap-3">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex items-center gap-2 sm:gap-3">
           <div className="relative size-11 shrink-0 overflow-hidden rounded-md bg-muted">
             {item?.coverUrl && <Image src={item.coverUrl} alt="" fill sizes="44px" className="object-cover" />}
           </div>
@@ -241,7 +246,20 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
           <input aria-label="Progresso da faixa" type="range" min="0" max={duration || 0} step="1" value={Math.min(current, duration || 0)} onChange={(event) => { if (audioRef.current) audioRef.current.currentTime = Number(event.target.value); }} disabled={!item || !duration} className="min-w-0 flex-1 accent-primary" />
           <span className="hidden text-[10px] tabular-nums text-muted-foreground sm:block">{fmt(duration)}</span>
           <Volume2 className="hidden size-4 text-muted-foreground sm:block" />
-          <input aria-label="Volume" type="range" min="0" max="1" step="0.05" defaultValue="1" onChange={(event) => { if (audioRef.current) audioRef.current.volume = Number(event.target.value); }} className="hidden w-20 accent-primary sm:block" />
+          <input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={volume} onChange={(event) => { const value = Number(event.target.value); setVolume(value); if (audioRef.current) audioRef.current.volume = value; }} className="hidden w-20 accent-primary sm:block" />
+          </div>
+          {isStreamingHost && <div className="mt-2 grid grid-cols-2 gap-3 border-t border-border/70 pt-2 sm:hidden">
+            <label className="min-w-0">
+              <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-foreground"><span className="inline-flex items-center gap-1.5"><Gauge className="size-3.5 text-primary" />Velocidade</span><output className="tabular-nums text-muted-foreground">{playbackRate.toFixed(2).replace(".", ",")}×</output></span>
+              <input aria-label="Velocidade de reprodução" type="range" min="0.5" max="2" step="0.05" value={playbackRate} onChange={(event) => { const value = Number(event.target.value); setPlaybackRate(value); if (audioRef.current) audioRef.current.playbackRate = value; }} className="h-5 w-full cursor-pointer accent-primary" />
+              <span className="flex justify-between text-[9px] text-muted-foreground"><span>0,5×</span><span>2×</span></span>
+            </label>
+            <label className="min-w-0">
+              <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-semibold text-foreground"><span className="inline-flex items-center gap-1.5"><Volume2 className="size-3.5 text-primary" />Volume</span><output className="tabular-nums text-muted-foreground">{Math.round(volume * 100)}%</output></span>
+              <input aria-label="Volume do áudio" type="range" min="0" max="1" step="0.01" value={volume} onChange={(event) => { const value = Number(event.target.value); setVolume(value); if (audioRef.current) audioRef.current.volume = value; }} className="h-5 w-full cursor-pointer accent-primary" />
+              <span className="flex justify-between text-[9px] text-muted-foreground"><span>0%</span><span>100%</span></span>
+            </label>
+          </div>}
         </div>
         {playbackError && <p role="status" className="mx-auto mt-1 max-w-7xl text-xs text-destructive">O navegador interrompeu a reprodução. Toque em Reproduzir para continuar.</p>}
       </div>

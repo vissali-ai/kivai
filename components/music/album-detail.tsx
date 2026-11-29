@@ -30,7 +30,7 @@ export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
   return (
     <main className="min-h-screen bg-background px-4 pb-28 pt-24 text-foreground sm:px-6">
       <div className="mx-auto max-w-5xl">
-        <Link href={prefix || "/"} className="text-sm text-muted-foreground">← Voltar para músicas</Link>
+        <Link href={`${prefix}/lancamentos`} className="text-sm text-muted-foreground">← Voltar para músicas</Link>
         <section className="mt-5 grid gap-6 rounded-3xl border border-border bg-card p-5 sm:grid-cols-[240px_1fr] sm:p-8">
           <div className="min-w-0">
             <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
