@@ -137,3 +137,38 @@ export async function deleteR2Object(key: string) {
     throw new Error(`R2 (${response.status}): ${await response.text()}`);
   }
 }
+
+function xmlValue(xml: string, tag: string) {
+  const match = xml.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`));
+  return match?.[1]?.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'") ?? "";
+}
+
+export async function listR2Objects() {
+  const cfg = config();
+  const host = `${cfg.accountId}.r2.cloudflarestorage.com`;
+  const canonicalUri = `/${awsEncode(cfg.bucket)}`;
+  const params = new URLSearchParams({ "list-type": "2", "max-keys": "1000" });
+  const query = canonicalQuery(params);
+  const timestamp = amzDate();
+  const date = timestamp.slice(0, 8);
+  const scope = `${date}/${REGION}/${SERVICE}/aws4_request`;
+  const payloadHash = createHash("sha256").update("").digest("hex");
+  const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+  const canonicalHeaders = `host:${host}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${timestamp}\n`;
+  const canonicalRequest = ["GET", canonicalUri, query, canonicalHeaders, signedHeaders, payloadHash].join("\n");
+  const stringToSign = ["AWS4-HMAC-SHA256", timestamp, scope, createHash("sha256").update(canonicalRequest).digest("hex")].join("\n");
+  const signature = hmac(signingKey(cfg.secretAccessKey, date), stringToSign).toString("hex");
+  const authorization = `AWS4-HMAC-SHA256 Credential=${cfg.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+  const response = await fetch(`https://${host}${canonicalUri}?${query}`, {
+    headers: { Authorization: authorization, "x-amz-content-sha256": payloadHash, "x-amz-date": timestamp },
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error(`R2 (${response.status}): ${await response.text()}`);
+  const xml = await response.text();
+  const objects = [...xml.matchAll(/<Contents>([\\s\\S]*?)<\\/Contents>/g)].map(match => {
+    const item = match[1];
+    const key = xmlValue(item, "Key");
+    return { key, size: Number(xmlValue(item, "Size")) || 0, updatedAt: xmlValue(item, "LastModified"), url: getR2PublicUrl(key) };
+  }).filter(item => item.key);
+  return { bucket: cfg.bucket, objects, truncated: xmlValue(xml, "IsTruncated") === "true" };
+}
