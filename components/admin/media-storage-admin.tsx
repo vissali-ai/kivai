@@ -6,6 +6,21 @@ import { Button } from "@/components/ui/button";
 type StoredObject = { name: string; size: number; updatedAt: string | null; url: string; bucket: string; provider: "supabase" | "r2" };
 type Inventory = { objects: StoredObject[]; totals: { count: number; bytes: number; supabaseCount: number; r2Count: number }; errors: string[]; r2Status: string; r2Truncated: boolean };
 const formatBytes = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB` : bytes >= 1024 ? `${(bytes / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} KB` : `${bytes} B`;
+const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp", "gif", "avif", "bmp", "svg", "heic", "heif", "tif", "tiff"]);
+const FILE_LABELS: Record<string, string> = { pdf: "PDF", mp4: "VÍDEO", mov: "VÍDEO", webm: "VÍDEO", mp3: "ÁUDIO", wav: "ÁUDIO", m4a: "ÁUDIO", doc: "DOC", docx: "DOC", xls: "XLS", xlsx: "XLS", zip: "ZIP" };
+function extension(name: string) { return name.split(".").pop()?.toLowerCase() ?? ""; }
+function isImage(item: StoredObject) { return IMAGE_EXTENSIONS.has(extension(item.name)); }
+
+function FileThumbnail({ item, large = false }: { item: StoredObject; large?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  const ext = extension(item.name);
+  const image = isImage(item);
+  const size = large ? "h-64 w-full" : "h-14 w-14";
+  if (image && !failed) {
+    return <img src={item.url} alt={item.name} loading="lazy" onError={() => setFailed(true)} className={`${size} shrink-0 rounded-md border border-border bg-muted object-cover ${large ? "object-contain" : ""}`} />;
+  }
+  return <div className={`${size} flex shrink-0 items-center justify-center rounded-md border border-border bg-muted px-1 text-center text-[10px] font-semibold text-muted-foreground`} aria-label={image ? "Pré-visualização indisponível" : `Arquivo ${ext || "sem extensão"}`}>{image ? "IMG" : FILE_LABELS[ext] ?? (ext ? ext.toUpperCase().slice(0, 5) : "ARQ")}</div>;
+}
 
 export function MediaStorageAdmin() {
   const [data, setData] = useState<Inventory | null>(null);
@@ -55,7 +70,7 @@ export function MediaStorageAdmin() {
 
   return <section className="space-y-4 border border-border bg-card p-5" aria-label="Biblioteca central de arquivos">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div><h2 className="text-xl font-semibold">Biblioteca de arquivos</h2><p className="mt-1 text-sm text-muted-foreground">Inventário dos buckets do Supabase e dos objetos no Cloudflare R2. A exclusão é bloqueada quando o arquivo possui vínculo conhecido com um cadastro.</p></div>
+      <div><h2 className="text-xl font-semibold">Biblioteca de arquivos</h2><p className="mt-1 text-sm text-muted-foreground">Inventário dos buckets do Supabase e dos objetos no Cloudflare R2. Imagens exibem miniaturas e podem ser ampliadas para conferência. A exclusão é bloqueada quando o arquivo possui vínculo conhecido com um cadastro.</p></div>
       <Button variant="outline" disabled={loading} onClick={() => void load()}>{loading ? "Consultando…" : "Atualizar inventário"}</Button>
     </div>
     {message && <p role="status" className="rounded border border-border p-3 text-sm">{message}</p>}
@@ -77,19 +92,29 @@ export function MediaStorageAdmin() {
       </div>
       <div className="max-h-[520px] space-y-2 overflow-y-auto">
         {filtered.map(item => <div key={item.provider + item.bucket + item.name} className="flex flex-wrap items-center gap-3 border border-border p-3">
+          <button type="button" onClick={() => setSelected(item)} className="shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" aria-label={isImage(item) ? `Ampliar imagem ${item.name}` : `Ver detalhes de ${item.name}`}>
+            <FileThumbnail item={item} />
+          </button>
           <div className="min-w-0 flex-1"><p className="break-all text-sm font-medium">{item.name}</p><p className="mt-1 text-xs text-muted-foreground">{item.bucket} · {item.provider === "r2" ? "Cloudflare R2" : "Supabase Storage"} · {formatBytes(item.size)}{item.updatedAt ? ` · ${new Date(item.updatedAt).toLocaleDateString("pt-BR")}` : ""}</p></div>
           <a className="text-xs font-medium text-primary underline" href={item.url} target="_blank" rel="noreferrer">Abrir arquivo</a>
-          <Button size="sm" variant="destructive" onClick={() => { setSelected(item); setConfirm(""); }}>Excluir</Button>
+          <Button size="sm" variant="destructive" onClick={() => { setSelected(item); setConfirm("DELETE_DIALOG"); }}>Excluir</Button>
         </div>)}
         {filtered.length === 0 && <p className="p-6 text-center text-sm text-muted-foreground">Nenhum arquivo encontrado. Clique em Atualizar inventário para consultar os armazenamentos.</p>}
       </div>
     </>}
-    {selected && <div className="space-y-3 border border-destructive/40 p-4" role="group" aria-label="Confirmar exclusão de arquivo">
-      <p className="text-sm font-semibold">Excluir definitivamente este arquivo?</p>
-      <p className="break-all text-xs text-muted-foreground">{selected.bucket} · {selected.name}</p>
-      <p className="text-xs text-muted-foreground">Arquivos vinculados a artistas, álbuns, faixas, matérias, anexos ou outros cadastros serão protegidos. Use o módulo de origem para remover esses vínculos.</p>
-      <label className="block text-sm">Digite EXCLUIR DEFINITIVAMENTE<input value={confirm} onChange={event => setConfirm(event.target.value)} className="mt-1 w-full rounded border border-border bg-background p-2" /></label>
-      <div className="flex gap-2"><Button variant="destructive" disabled={loading || confirm !== "EXCLUIR DEFINITIVAMENTE"} onClick={() => void remove()}>Excluir permanentemente</Button><Button variant="outline" disabled={loading} onClick={() => { setSelected(null); setConfirm(""); }}>Cancelar</Button></div>
+    {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Detalhes do arquivo" onMouseDown={event => { if (event.target === event.currentTarget) { setSelected(null); setConfirm(""); } }}>
+      <div className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-lg border border-border bg-card p-4 shadow-xl">
+        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="font-semibold">{confirm === "DELETE_DIALOG" ? "Confirmar exclusão" : "Pré-visualização do arquivo"}</h3><p className="mt-1 break-all text-xs text-muted-foreground">{selected.name}</p></div><Button size="sm" variant="outline" onClick={() => { setSelected(null); setConfirm(""); }}>Fechar</Button></div>
+        {confirm !== "DELETE_DIALOG" && <div className="flex justify-center rounded-md bg-muted/40 p-3"><FileThumbnail key={selected.url} item={selected} large /></div>}
+        <p className="text-xs text-muted-foreground">{selected.bucket} · {selected.provider === "r2" ? "Cloudflare R2" : "Supabase Storage"} · {formatBytes(selected.size)}</p>
+        {confirm === "DELETE_DIALOG" && <>
+          <p className="text-sm font-semibold">Excluir definitivamente este arquivo?</p>
+          <p className="text-xs text-muted-foreground">Arquivos vinculados a artistas, álbuns, faixas, matérias, anexos ou outros cadastros serão protegidos. Use o módulo de origem para remover esses vínculos.</p>
+          <label className="block text-sm">Digite EXCLUIR DEFINITIVAMENTE<input value={confirm === "DELETE_DIALOG" ? "" : confirm} onChange={event => setConfirm(event.target.value)} className="mt-1 w-full rounded border border-border bg-background p-2" /></label>
+          <div className="flex gap-2"><Button variant="destructive" disabled={loading || confirm !== "EXCLUIR DEFINITIVAMENTE"} onClick={() => void remove()}>Excluir permanentemente</Button><Button variant="outline" disabled={loading} onClick={() => { setSelected(null); setConfirm(""); }}>Cancelar</Button></div>
+        </>}
+        {confirm !== "DELETE_DIALOG" && <div className="flex flex-wrap gap-2"><a className="text-sm font-medium text-primary underline" href={selected.url} target="_blank" rel="noreferrer">Abrir arquivo original</a><Button size="sm" variant="destructive" onClick={() => setConfirm("DELETE_DIALOG")}>Excluir arquivo</Button></div>}
+      </div>
     </div>}
   </section>;
 }
