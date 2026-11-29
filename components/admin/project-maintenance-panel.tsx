@@ -144,23 +144,6 @@ export function ProjectMaintenancePanel() {
 
       {error && <p className="mt-3 text-xs text-red-700" role="alert">{error}</p>}
 
-      <div className="mt-5 border-t border-border pt-5">
-        <h3 className="text-base font-semibold">Diagnóstico local pelo PowerShell do VS Code</h3>
-        <p className="mt-1 text-xs leading-5 text-muted-foreground">Para analisar o computador, abra a pasta raiz do Kivai no VS Code, acesse Terminal → Novo Terminal e execute apenas os comandos de leitura abaixo. Eles não são executados pelo painel.</p>
-        <div className="mt-3 flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-5 text-amber-800">
-          <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-          <p>Não execute comandos de limpeza por rotina. Primeiro faça o diagnóstico, avalie o resultado e mantenha um backup ou commit antes de qualquer reparo.</p>
-        </div>
-        <div className="mt-4 space-y-3">
-          {MAINTENANCE_GUIDES.map((guide) => <section key={guide.id} className="border border-border bg-muted/40 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div><div className="flex flex-wrap items-center gap-2"><h4 className="text-sm font-medium">{guide.title}</h4><Badge variant="outline" className="border-emerald-500/30 text-emerald-700">{guide.risk}</Badge></div><p className="mt-2 max-w-3xl text-xs leading-5 text-muted-foreground">{guide.description}</p></div>
-              <Button type="button" size="sm" variant="ghost" onClick={() => void copyCommand(guide.id, guide.command)}>{copiedCommand === guide.id ? <CheckCircle2 /> : <Copy />}{copiedCommand === guide.id ? "Copiado" : "Copiar comando"}</Button>
-            </div>
-            <code className="mt-3 block overflow-x-auto whitespace-pre-wrap break-all border border-border bg-background p-3 text-[11px] leading-5 text-primary">{guide.command}</code>
-          </section>)}
-        </div>
-      </div>
-    </CardContent>
+      </CardContent>
   </Card>;
 }
