@@ -37,7 +37,7 @@ export function MusicPlatformPlayStats() {
 
   return <section className="mb-6 rounded-xl border border-border bg-card p-4 sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-xs font-semibold uppercase tracking-[.18em] text-primary">Audiência do streaming</p><h2 className="mt-1 text-xl font-semibold">Plays da plataforma</h2><p className="mt-1 text-sm text-muted-foreground">Reproduções registradas no player do Kivai Música.</p></div>
+      <div></div>
       <div className="inline-flex flex-wrap rounded-lg border border-border p-1" aria-label="Período dos indicadores">
         <button type="button" onClick={() => setPeriod("all")} className={`rounded-md px-3 py-1.5 text-sm ${period === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>Total</button>
         <button type="button" onClick={() => setPeriod(30)} className={`rounded-md px-3 py-1.5 text-sm ${period === 30 ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>30 dias</button>

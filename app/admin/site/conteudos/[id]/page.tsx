@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { InstagramAnalyzerPublicationSettings } from "@/components/admin/instagram-analyzer-publication-settings";
 import { InstagramPlanVariantEditorV2 } from "@/components/admin/instagram-plan-variant-editor-v2";
-import { SiteContentEditorV2 } from "@/components/admin/site-content-editor-v2";
 import { getInstagramAnalyzerConfig } from "@/lib/instagram-follow-analyzer-config";
 import { getInstagramAnalyzerPlanVariants } from "@/lib/instagram-analyzer-plan-variants";
 import { getSiteContentById, listSiteHubs } from "@/lib/site-cms/repository";
@@ -9,18 +8,15 @@ import { getSiteContentById, listSiteHubs } from "@/lib/site-cms/repository";
 export default async function EditSiteContentPage({ params }: { params: Promise<{ id: string }> }) {
   const id = decodeURIComponent((await params).id);
   const [content, hubs] = await Promise.all([getSiteContentById(id), listSiteHubs()]);
-  if (!content) notFound();
+  if (!content || content.slug !== "instagram-follow-analyzer") notFound();
 
-  if (content.slug === "instagram-follow-analyzer") {
-    const baseConfig = await getInstagramAnalyzerConfig();
-    const variants = await getInstagramAnalyzerPlanVariants(baseConfig);
-    return (
-      <>
-        <InstagramAnalyzerPublicationSettings initialContent={content} hubs={hubs} />
-        <InstagramPlanVariantEditorV2 initialVariants={variants} />
-      </>
-    );
-  }
+  const baseConfig = await getInstagramAnalyzerConfig();
+  const variants = await getInstagramAnalyzerPlanVariants(baseConfig);
 
-  return <SiteContentEditorV2 initialContent={content} hubs={hubs} />;
+  return (
+    <>
+      <InstagramAnalyzerPublicationSettings initialContent={content} hubs={hubs} />
+      <InstagramPlanVariantEditorV2 initialVariants={variants} />
+    </>
+  );
 }

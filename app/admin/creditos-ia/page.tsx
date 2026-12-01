@@ -36,10 +36,7 @@ export default async function AdminAiCreditsPage({
     <header className="space-y-2">
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Comercial / IA</p>
       <h1 className="text-3xl font-semibold">Gerenciar Créditos de IA</h1>
-      <p className="max-w-3xl text-sm leading-6 text-muted-foreground">
-        Consulte saldos, conceda bônus e faça ajustes justificados. As compras InfinitePay
-        continuam automáticas e nunca são marcadas como pagas por este painel.
-      </p>
+
     </header>
 
     <form action="/admin/creditos-ia" className="flex flex-wrap gap-3 border border-border bg-card p-4">

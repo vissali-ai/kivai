@@ -329,7 +329,7 @@ export function EditorialResearchPanel({ initialTopics, initialSources }: {
     <section className="space-y-5 rounded-lg border border-border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><h2 className="text-lg font-semibold">Encontrar reportagens para o Kivai</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Encontre links publicados por fontes verificadas, escolhendo temas, período e palavras-chave. O Gemini continua responsável por gerar o rascunho.</p></div>
+</div>
         <Button size="sm" variant="outline" onClick={() => { setManage((old) => !old); setEditing(null); }}><Settings2 className="mr-2 size-4" />{manage ? "Fechar temas" : "Gerenciar temas"}</Button>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -365,7 +365,7 @@ export function EditorialResearchPanel({ initialTopics, initialSources }: {
       </Button>
       <div className="space-y-2 rounded-md border border-border p-3">
         <h3 className="text-sm font-medium">Criar rascunho a partir do link de uma reportagem</h3>
-        <p className="text-xs text-muted-foreground">Cole a URL de uma matéria pública. O Gemini preparará uma reportagem-base completa no rascunho e guardará a fonte.</p>
+
         <GeminiFreeModelPicker task="url" value={draftModel} onChange={setDraftModel} label="Modelo Gemini para criar reportagem-base" />
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input type="url" placeholder="https://site.com.br/materia" value={directSourceUrl}
