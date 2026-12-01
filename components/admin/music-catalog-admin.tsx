@@ -341,27 +341,35 @@ export function MusicCatalogAdmin() {
               placeholder="Buscar por nome do artista ou estilo musical..."
               aria-label="Buscar artistas participantes por nome ou estilo musical"
             />
-            <p className="text-xs text-muted-foreground">
-              {filteredParticipantArtists.length} artista(s) encontrado(s). Pesquise, por exemplo, “Belo” ou “Pagode”.
-            </p>
-            <div className="grid max-h-72 gap-2 overflow-y-auto sm:grid-cols-2">
-              {filteredParticipantArtists.map(artist => {
-                const selected = (fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean).includes(artist.id);
-                const genreName = data.genres.find(genre => genre.id === artist.genreId)?.name;
-                return <label key={artist.id} className="flex min-w-0 items-start gap-2 text-sm">
-                  <input type="checkbox" className="mt-1 shrink-0" checked={selected || fields.artistId === artist.id} disabled={fields.artistId === artist.id} onChange={event => setFields(current => {
-                    const currentIds = (current.artistIds ?? current.artistId ?? "").split(",").filter(Boolean);
-                    const nextIds = event.target.checked ? [...new Set([...currentIds, artist.id])] : currentIds.filter(value => value !== artist.id);
-                    const slugs = (() => { try { return JSON.parse(current.artistSlugs ?? "{}") as Record<string,string>; } catch { return {}; } })(); if (event.target.checked && !slugs[artist.id]) slugs[artist.id] = current.slug ?? ""; return { ...current, artistIds: nextIds.join(","), artistSlugs: JSON.stringify(slugs) };
-                  })} />
-                  <span className="min-w-0">
-                    <span className="block">{artist.name}</span>
-                    {genreName && <span className="block text-xs text-muted-foreground">{genreName}</span>}
-                  </span>
-                </label>;
-              })}
-              {!filteredParticipantArtists.length && <p className="col-span-full py-3 text-center text-xs text-muted-foreground">Nenhum artista encontrado para essa pesquisa.</p>}
-            </div>
+            {participantSearch.trim() ? (
+              <>
+                <p className="text-xs text-muted-foreground">
+                  {filteredParticipantArtists.length} artista(s) encontrado(s).
+                </p>
+                <div className="grid max-h-72 gap-2 overflow-y-auto sm:grid-cols-2">
+                  {filteredParticipantArtists.map(artist => {
+                    const selected = (fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean).includes(artist.id);
+                    const genreName = data.genres.find(genre => genre.id === artist.genreId)?.name;
+                    return <label key={artist.id} className="flex min-w-0 items-start gap-2 text-sm">
+                      <input type="checkbox" className="mt-1 shrink-0" checked={selected || fields.artistId === artist.id} disabled={fields.artistId === artist.id} onChange={event => setFields(current => {
+                        const currentIds = (current.artistIds ?? current.artistId ?? "").split(",").filter(Boolean);
+                        const nextIds = event.target.checked ? [...new Set([...currentIds, artist.id])] : currentIds.filter(value => value !== artist.id);
+                        const slugs = (() => { try { return JSON.parse(current.artistSlugs ?? "{}") as Record<string,string>; } catch { return {}; } })(); if (event.target.checked && !slugs[artist.id]) slugs[artist.id] = current.slug ?? ""; return { ...current, artistIds: nextIds.join(","), artistSlugs: JSON.stringify(slugs) };
+                      })} />
+                      <span className="min-w-0">
+                        <span className="block">{artist.name}</span>
+                        {genreName && <span className="block text-xs text-muted-foreground">{genreName}</span>}
+                      </span>
+                    </label>;
+                  })}
+                  {!filteredParticipantArtists.length && <p className="col-span-full py-3 text-center text-xs text-muted-foreground">Nenhum artista encontrado para essa pesquisa.</p>}
+                </div>
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Digite o nome de um artista ou estilo musical para exibir os resultados. {(fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean).length} artista(s) selecionado(s).
+              </p>
+            )}
           </fieldset>
           <div className="space-y-3 rounded-lg border border-border p-3">
             <p className="text-sm font-medium">URL de cada artista</p>
