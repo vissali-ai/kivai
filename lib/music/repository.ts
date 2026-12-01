@@ -122,7 +122,8 @@ export async function saveMusicAlbum(input:Record<string,unknown>) {
  const rows=await supabaseRest<AlbumRow[]>(id?`music_albums?id=eq.${enc(id)}`:"music_albums",{method:id?"PATCH":"POST",body:JSON.stringify(body)});
  const saved=mapAlbum(rows[0]);
  await syncAlbumArtists(saved.id,input.artistIds,input.artistSlugs,artistId,slug);
- return {...saved,artistIds:[...new Set([artistId,...(Array.isArray(input.artistIds)?input.artistIds.map(value=>clean(value,64)).filter(Boolean):[])])};
+ const selectedArtistIds=Array.isArray(input.artistIds)?input.artistIds.map(value=>clean(value,64)).filter(Boolean):[];
+ return {...saved,artistIds:[...new Set([artistId,...selectedArtistIds])]};
 }
 export async function saveMusicGenre(input:Record<string,unknown>) {
  const id=clean(input.id,64),name=clean(input.name,80),slug=slugify(clean(input.slug||name,80));
