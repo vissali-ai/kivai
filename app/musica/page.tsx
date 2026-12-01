@@ -32,7 +32,7 @@ export default async function MusicPage() {
           {recentAlbums.length ? (
             <div aria-label="Álbuns recentes" className="-mx-4 flex snap-x snap-proximity touch-pan-x gap-3 overflow-x-auto overscroll-x-contain scroll-smooth px-4 pb-4 music-desktop-scroll [-webkit-overflow-scrolling:touch] sm:mx-0 sm:gap-4 sm:px-0">
               {recentAlbums.map(album => (
-                <article key={album.id} dir="ltr" className="group w-[38vw] max-w-[156px] shrink-0 snap-start sm:w-[168px] sm:max-w-none">
+                <article key={`${album.id}-${album.artist.slug}`} dir="ltr" className="group w-[38vw] max-w-[156px] shrink-0 snap-start sm:w-[168px] sm:max-w-none">
                   <Link href={musicPath(pathPrefix, album.artist.slug, album.slug)} className="block">
                     <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
                       {album.coverUrl ? <Image src={album.coverUrl} alt={`Capa do álbum ${album.title}`} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : null}
