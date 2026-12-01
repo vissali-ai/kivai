@@ -235,34 +235,48 @@ export async function listMusicAlbumsPage(page = 1, pageSize = 15): Promise<{
   const safePageSize = Math.min(50, Math.max(1, Math.floor(pageSize) || 15));
   const start = (safePage - 1) * safePageSize;
   const end = start + safePageSize;
-  const rows = await supabaseRest<Array<AlbumRow & {
-    artist: { name: string; slug: string; status: string };
-  }>>(
-    "music_albums?select=*,artist:music_artists!inner(name,slug,status)" +
-    "&status=eq.published&artist.status=eq.published" +
-    "&order=published_at.desc.nullslast,created_at.desc,id.desc",
-    {
-      headers: {
-        Range: `${start}-${end}`,
-        "Range-Unit": "items",
-      },
-    },
-  );
+  const [rows, artists] = await Promise.all([
+    supabaseRest<Array<AlbumRow & {
+      artist: { name: string; slug: string; status: string };
+    }>>(
+      "music_albums?select=*,artist:music_artists!inner(name,slug,status)" +
+      "&status=eq.published&artist.status=eq.published" +
+      "&order=published_at.desc.nullslast,created_at.desc,id.desc",
+      { headers: { Range: "0-999", "Range-Unit": "items" } },
+    ),
+    listMusicArtists(),
+  ]);
 
-  const albums = rows.slice(0, safePageSize).map((row) => ({
-    ...mapAlbum({
+  const links = await listAlbumArtistLinks(rows.map(row => row.id));
+  const artistById = new Map(artists.map(artist => [artist.id, artist]));
+  const expanded: MusicAlbumListingItem[] = [];
+
+  for (const row of rows) {
+    const album = mapAlbum({
       ...row,
       artist_name: row.artist.name,
       artist_slug: row.artist.slug,
-    }),
-    artist: { name: row.artist.name, slug: row.artist.slug },
-  }));
+    });
+    const linked = attachAlbumArtists(album, links);
+    const participantIds = linked.artistIds ?? [album.artistId];
 
+    for (const artistId of participantIds) {
+      const artist = artistById.get(artistId);
+      if (!artist) continue;
+      expanded.push({
+        ...album,
+        slug: linked.artistSlugs?.[artistId] ?? album.slug,
+        artist: { name: artist.name, slug: artist.slug },
+      });
+    }
+  }
+
+  const albums = expanded.slice(start, end);
   return {
     albums,
     page: safePage,
     hasPrevious: safePage > 1,
-    hasNext: rows.length > safePageSize,
+    hasNext: expanded.length > end,
   };
 }
 
