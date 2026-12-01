@@ -42,7 +42,7 @@ export default async function MusicReleasesPage({ searchParams }: PageProps) {
           <>
             <div className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-5">
               {listing.albums.map((album) => (
-                <article key={album.id} className="group min-w-0">
+                <article key={`${album.id}-${album.artist.slug}`} className="group min-w-0">
                   <Link href={musicPath(pathPrefix, album.artist.slug, album.slug)} className="block">
                     <div className="relative aspect-square overflow-hidden rounded-xl bg-muted">
                       {album.coverUrl ? (
