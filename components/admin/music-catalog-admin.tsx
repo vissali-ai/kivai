@@ -122,9 +122,9 @@ export function MusicCatalogAdmin() {
     if (type === "artist") {
       const artist = row as MusicArtist;
       const albums = data.albums.filter(album => (album.artistIds ?? [album.artistId]).includes(artist.id));
-      const trackCount = data.tracks.filter(track => albums.some(album => album.id === track.albumId)).length;
-      label = artist.name;
       const primaryAlbums = albums.filter(album => album.artistId === artist.id);
+      const trackCount = data.tracks.filter(track => primaryAlbums.some(album => album.id === track.albumId)).length;
+      label = artist.name;
       const guestAlbums = albums.length - primaryAlbums.length;
       impact = `Excluirá ${primaryAlbums.length} álbum(ns) em que é artista principal e ${trackCount} faixa(s). ${guestAlbums ? `${guestAlbums} álbum(ns) em que participa como convidado permanecerão no catálogo.` : ""}`;
     } else if (type === "album") {
@@ -323,7 +323,7 @@ export function MusicCatalogAdmin() {
         <h2 className="font-semibold">{id ? "Editar" : "Novo"} {kindLabels[kind]}</h2>
         {kind === "artist" ? <>{label("name", "Nome")}{label("slug", "Slug")}<label className="block space-y-1 text-sm">Estilo musical<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.genreId ?? ""} onChange={event => setFields(current => ({ ...current, genreId: event.target.value }))}><option value="">Sem estilo definido</option>{data.genres.map(genre => <option key={genre.id} value={genre.id}>{genre.name}</option>)}</select></label>{label("bio", "Biografia")}{label("contactWhatsapp", "WhatsApp para contratação")}{label("contactMessage", "Mensagem inicial para WhatsApp")}{uploadField("photoUrl", "Foto principal do artista", "image/jpeg,image/png,image/webp", "photo", true)}</> : null}
         {kind === "album" ? <>
-          <label className="block space-y-1 text-sm">Artista<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.artistId ?? ""} onChange={event => setFields(current => ({ ...current, artistId: event.target.value }))}><option value="">Selecione...</option>{data.artists.map(artist => <option key={artist.id} value={artist.id}>{artist.name}</option>)}</select></label>
+          <label className="block space-y-1 text-sm">Artista<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.artistId ?? ""} onChange={event => setFields(current => ({ ...current, artistId: event.target.value, artistIds: [...new Set([...(current.artistIds ?? current.artistId ?? "").split(",").filter(Boolean), event.target.value])].join(",") }))}><option value="">Selecione...</option>{data.artists.map(artist => <option key={artist.id} value={artist.id}>{artist.name}</option>)}</select></label>
           <fieldset className="space-y-2 rounded-lg border border-border p-3">
             <legend className="px-1 text-sm font-medium">Artistas participantes</legend>
             <p className="text-xs text-muted-foreground">Selecione todos os artistas que devem exibir este álbum em seus perfis. O artista principal também será incluído automaticamente.</p>
@@ -331,7 +331,7 @@ export function MusicCatalogAdmin() {
               {data.artists.map(artist => {
                 const selected = (fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean).includes(artist.id);
                 return <label key={artist.id} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={selected} onChange={event => setFields(current => {
+                  <input type="checkbox" checked={selected || fields.artistId === artist.id} disabled={fields.artistId === artist.id} onChange={event => setFields(current => {
                     const currentIds = (current.artistIds ?? current.artistId ?? "").split(",").filter(Boolean);
                     const nextIds = event.target.checked ? [...new Set([...currentIds, artist.id])] : currentIds.filter(value => value !== artist.id);
                     return { ...current, artistIds: nextIds.join(",") };
