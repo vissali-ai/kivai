@@ -20,9 +20,10 @@ export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
   }, []);
 
   const album = data.albums[0];
-  const artistHref = `${prefix}/${data.artist.slug}`;
+  const albumArtists = album.artists?.length ? album.artists : [{ id: data.artist.id, name: data.artist.name, slug: data.artist.slug }];
   const albumHref = `${prefix}/${data.artist.slug}/${album.slug}`;
-  const queue = album.tracks.map((track) => ({ ...track, artistName: data.artist.name, albumTitle: album.title, coverUrl: album.coverUrl }));
+  const artistLabel = albumArtists.map(item => item.name).join(", ");
+  const queue = album.tracks.map((track) => ({ ...track, artistName: artistLabel, albumTitle: album.title, coverUrl: album.coverUrl }));
   const current = player.queue[player.index];
   const sharedTrackIndex = queue.findIndex((track) => track.id === sharedTrackId);
   const sharedTrack = sharedTrackIndex >= 0 ? queue[sharedTrackIndex] : null;
@@ -40,7 +41,9 @@ export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
             <div className="relative aspect-square overflow-hidden rounded-2xl bg-muted">
               {album.coverUrl && <Image src={album.coverUrl} alt={`Capa do álbum ${album.title}`} fill sizes="(max-width: 640px) 100vw, 240px" className="object-cover" />}
             </div>
-            <Link href={artistHref} className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">{data.artist.name}</Link>
+            <div className="mt-3 flex flex-wrap gap-x-2 gap-y-1 text-sm font-semibold text-primary">
+              {albumArtists.map((item, index) => <span key={item.id}>{index > 0 ? " · " : ""}<Link href={`${prefix}/${item.slug}`} className="hover:underline">{item.name}</Link></span>)}
+            </div>
           </div>
           <div className="flex flex-col justify-end">
             <p className="text-xs font-semibold uppercase tracking-[.18em] text-primary">Álbum</p>
@@ -49,14 +52,14 @@ export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
             {album.description && <p className="mt-4 whitespace-pre-line text-sm leading-6 text-muted-foreground">{album.description}</p>}
             <div className="mt-6 flex flex-wrap gap-2">
               <button disabled={!queue.length} onClick={() => player.play(queue, 0)} className="inline-flex min-h-12 w-fit items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50"><Play className="size-4" />Ouvir álbum</button>
-              <MusicShareButton title={`${album.title} | ${data.artist.name}`} text={`Ouça o álbum ${album.title}, de ${data.artist.name}, no Kivai Música.`} url={albumHref} />
+              <MusicShareButton title={`${album.title} | ${artistLabel}`} text={`Ouça o álbum ${album.title}, de ${artistLabel}, no Kivai Música.`} url={albumHref} />
             </div>
           </div>
         </section>
 
         {sharedTrack ? (
           <section className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
-            <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-primary">Música compartilhada</p><p className="truncate font-semibold">{sharedTrack.title}</p><p className="text-xs text-muted-foreground">{data.artist.name} · {album.title}</p></div>
+            <div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wide text-primary">Música compartilhada</p><p className="truncate font-semibold">{sharedTrack.title}</p><p className="text-xs text-muted-foreground">{artistLabel} · {album.title}</p></div>
             <button onClick={() => player.play(queue, sharedTrackIndex)} className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground"><Play className="size-4" />Reproduzir faixa</button>
           </section>
         ) : null}
@@ -75,7 +78,7 @@ export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
                   <Link href={trackShareUrl} className={`min-w-0 flex-1 truncate text-sm hover:underline ${isCurrent || isShared ? "font-semibold text-primary" : ""}`}>{track.title}{isShared ? <span className="ml-2 text-[10px] uppercase tracking-wide text-primary">Compartilhada</span> : null}</Link>
                   <span className="text-[11px] tabular-nums text-muted-foreground">{(track.playCount ?? 0).toLocaleString("pt-BR")} plays</span>
                   <span className="text-xs tabular-nums text-muted-foreground">{track.durationSeconds ? `${Math.floor(track.durationSeconds / 60)}:${String(track.durationSeconds % 60).padStart(2, "0")}` : "—"}</span>
-                  <MusicShareButton compact title={`${track.title} | ${data.artist.name}`} text={`Ouça ${track.title}, de ${data.artist.name}, no Kivai Música.`} url={trackShareUrl} />
+                  <MusicShareButton compact title={`${track.title} | ${artistLabel}`} text={`Ouça ${track.title}, de ${artistLabel}, no Kivai Música.`} url={trackShareUrl} />
                   <MusicPlaylistAdd trackId={track.id} />
                 </li>
               );

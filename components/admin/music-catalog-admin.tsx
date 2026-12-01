@@ -111,7 +111,9 @@ export function MusicCatalogAdmin() {
       return;
     }
     const values = row as unknown as Record<string, unknown>;
-    setFields(Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null && value !== undefined).map(([key, value]) => [key, String(value)])));
+    const mapped = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null && value !== undefined && !Array.isArray(value)).map(([key, value]) => [key, String(value)]));
+    if (type === "album") mapped.artistIds = ((row as MusicAlbum).artistIds ?? [(row as MusicAlbum).artistId]).join(",");
+    setFields(mapped);
   }
 
   function askDelete(type: MusicKind, row: MusicRow) {
@@ -119,10 +121,12 @@ export function MusicCatalogAdmin() {
     let impact: string;
     if (type === "artist") {
       const artist = row as MusicArtist;
-      const albums = data.albums.filter(album => album.artistId === artist.id);
+      const albums = data.albums.filter(album => (album.artistIds ?? [album.artistId]).includes(artist.id));
       const trackCount = data.tracks.filter(track => albums.some(album => album.id === track.albumId)).length;
       label = artist.name;
-      impact = `Também excluirá ${albums.length} ${albums.length === 1 ? "álbum" : "álbuns"} e ${trackCount} ${trackCount === 1 ? "faixa" : "faixas"}.`;
+      const primaryAlbums = albums.filter(album => album.artistId === artist.id);
+      const guestAlbums = albums.length - primaryAlbums.length;
+      impact = `Excluirá ${primaryAlbums.length} álbum(ns) em que é artista principal e ${trackCount} faixa(s). ${guestAlbums ? `${guestAlbums} álbum(ns) em que participa como convidado permanecerão no catálogo.` : ""}`;
     } else if (type === "album") {
       const album = row as MusicAlbum;
       const artist = data.artists.find(item => item.id === album.artistId);
@@ -205,7 +209,7 @@ export function MusicCatalogAdmin() {
       const response = await fetch("/api/admin/music", {
         method: id ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, id, kind }),
+        body: JSON.stringify({ ...fields, ...(kind === "album" ? { artistIds: (fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean) } : {}), id, kind }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Falha ao salvar.");
@@ -279,7 +283,7 @@ export function MusicCatalogAdmin() {
   const filteredArtists = data.artists.filter(artist => {
     const term = catalogSearch.trim().toLocaleLowerCase("pt-BR");
     if (!term) return true;
-    const albums = data.albums.filter(album => album.artistId === artist.id);
+    const albums = data.albums.filter(album => (album.artistIds ?? [album.artistId]).includes(artist.id));
     return artist.name.toLocaleLowerCase("pt-BR").includes(term) || albums.some(album => album.title.toLocaleLowerCase("pt-BR").includes(term) || data.tracks.some(track => track.albumId === album.id && track.title.toLocaleLowerCase("pt-BR").includes(term)));
   });
 
@@ -290,7 +294,7 @@ export function MusicCatalogAdmin() {
         <Input value={catalogSearch} onChange={event => setCatalogSearch(event.target.value)} placeholder="Buscar artista, álbum ou música..." />
         {message && <p role="status" className="rounded-lg border border-border p-3 text-sm">{message}</p>}
         <div className="space-y-3">{filteredArtists.map(artist => {
-          const albums = data.albums.filter(album => album.artistId === artist.id);
+          const albums = data.albums.filter(album => (album.artistIds ?? [album.artistId]).includes(artist.id));
           const tracksCount = data.tracks.filter(track => albums.some(album => album.id === track.albumId)).length;
           return <details key={artist.id} className="rounded-xl border border-border bg-card p-3">
             <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span><strong>{artist.name}</strong><small className="ml-2 text-muted-foreground">{albums.length} álbuns · {tracksCount} músicas · {data.tracks.filter(track => albums.some(album => album.id === track.albumId)).reduce((total, track) => total + (track.playCount ?? 0), 0).toLocaleString("pt-BR")} plays</small></span><span className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();edit("artist",artist);}}>Editar</Button><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();setId("");setKind("album");setFields({status:"draft",artistId:artist.id});}}>Novo álbum</Button><Button type="button" size="sm" variant="destructive" onClick={event => {event.preventDefault();event.stopPropagation();askDelete("artist",artist);}}>Excluir artista</Button></span></summary>
@@ -320,6 +324,23 @@ export function MusicCatalogAdmin() {
         {kind === "artist" ? <>{label("name", "Nome")}{label("slug", "Slug")}<label className="block space-y-1 text-sm">Estilo musical<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.genreId ?? ""} onChange={event => setFields(current => ({ ...current, genreId: event.target.value }))}><option value="">Sem estilo definido</option>{data.genres.map(genre => <option key={genre.id} value={genre.id}>{genre.name}</option>)}</select></label>{label("bio", "Biografia")}{label("contactWhatsapp", "WhatsApp para contratação")}{label("contactMessage", "Mensagem inicial para WhatsApp")}{uploadField("photoUrl", "Foto principal do artista", "image/jpeg,image/png,image/webp", "photo", true)}</> : null}
         {kind === "album" ? <>
           <label className="block space-y-1 text-sm">Artista<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.artistId ?? ""} onChange={event => setFields(current => ({ ...current, artistId: event.target.value }))}><option value="">Selecione...</option>{data.artists.map(artist => <option key={artist.id} value={artist.id}>{artist.name}</option>)}</select></label>
+          <fieldset className="space-y-2 rounded-lg border border-border p-3">
+            <legend className="px-1 text-sm font-medium">Artistas participantes</legend>
+            <p className="text-xs text-muted-foreground">Selecione todos os artistas que devem exibir este álbum em seus perfis. O artista principal também será incluído automaticamente.</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {data.artists.map(artist => {
+                const selected = (fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean).includes(artist.id);
+                return <label key={artist.id} className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={selected} onChange={event => setFields(current => {
+                    const currentIds = (current.artistIds ?? current.artistId ?? "").split(",").filter(Boolean);
+                    const nextIds = event.target.checked ? [...new Set([...currentIds, artist.id])] : currentIds.filter(value => value !== artist.id);
+                    return { ...current, artistIds: nextIds.join(",") };
+                  })} />
+                  {artist.name}
+                </label>;
+              })}
+            </div>
+          </fieldset>
           {label("title", "Título")}{label("slug", "Slug")}{label("description", "Descrição")}{label("releaseDate", "Data de lançamento", "date")}{uploadField("coverUrl", "Capa do álbum", "image/jpeg,image/png,image/webp", "cover", true)}
         </> : null}
         {kind === "track" ? <>
