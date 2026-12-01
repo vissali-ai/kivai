@@ -112,7 +112,7 @@ export function MusicCatalogAdmin() {
     }
     const values = row as unknown as Record<string, unknown>;
     const mapped = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null && value !== undefined && !Array.isArray(value)).map(([key, value]) => [key, String(value)]));
-    if (type === "album") mapped.artistIds = ((row as MusicAlbum).artistIds ?? [(row as MusicAlbum).artistId]).join(",");
+    if (type === "album") { const album = row as MusicAlbum; mapped.artistIds = (album.artistIds ?? [album.artistId]).join(","); mapped.artistSlugs = JSON.stringify(album.artistSlugs ?? Object.fromEntries((album.artistIds ?? [album.artistId]).map(artistId => [artistId, album.slug]))); }
     setFields(mapped);
   }
 
@@ -209,7 +209,7 @@ export function MusicCatalogAdmin() {
       const response = await fetch("/api/admin/music", {
         method: id ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, ...(kind === "album" ? { artistIds: (fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean) } : {}), id, kind }),
+        body: JSON.stringify({ ...fields, ...(kind === "album" ? { artistIds: (fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean), artistSlugs: (() => { try { return JSON.parse(fields.artistSlugs ?? "{}"); } catch { return {}; } })() } : {}), id, kind }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Falha ao salvar.");
@@ -334,13 +334,30 @@ export function MusicCatalogAdmin() {
                   <input type="checkbox" checked={selected || fields.artistId === artist.id} disabled={fields.artistId === artist.id} onChange={event => setFields(current => {
                     const currentIds = (current.artistIds ?? current.artistId ?? "").split(",").filter(Boolean);
                     const nextIds = event.target.checked ? [...new Set([...currentIds, artist.id])] : currentIds.filter(value => value !== artist.id);
-                    return { ...current, artistIds: nextIds.join(",") };
+                    const slugs = (() => { try { return JSON.parse(current.artistSlugs ?? "{}") as Record<string,string>; } catch { return {}; } })(); if (event.target.checked && !slugs[artist.id]) slugs[artist.id] = current.slug ?? ""; return { ...current, artistIds: nextIds.join(","), artistSlugs: JSON.stringify(slugs) };
                   })} />
                   {artist.name}
                 </label>;
               })}
             </div>
           </fieldset>
+          <div className="space-y-3 rounded-lg border border-border p-3">
+            <p className="text-sm font-medium">URL de cada artista</p>
+            <p className="text-xs text-muted-foreground">Defina um endereço exclusivo para o álbum em cada perfil. Use apenas o final da URL, sem barras.</p>
+            {(fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean).map(artistId => {
+              const artist = data.artists.find(item => item.id === artistId);
+              let slugs: Record<string,string> = {};
+              try { slugs = JSON.parse(fields.artistSlugs ?? "{}") as Record<string,string>; } catch {}
+              const value = slugs[artistId] ?? fields.slug ?? "";
+              return <label key={artistId} className="block space-y-1 text-sm">
+                <span>{artist?.name ?? "Artista"} <span className="text-muted-foreground">/{artist?.slug ?? ""}/</span></span>
+                <input className="h-10 w-full rounded-md border border-input bg-background px-3" value={value} placeholder="url-do-album" onChange={event => {
+                  const next = { ...slugs, [artistId]: event.target.value };
+                  setFields(current => ({ ...current, artistSlugs: JSON.stringify(next), ...(artistId === current.artistId ? { slug: event.target.value } : {}) }));
+                }} />
+              </label>;
+            })}
+          </div>
           {label("title", "Título")}{label("slug", "Slug")}{label("description", "Descrição")}{label("releaseDate", "Data de lançamento", "date")}{uploadField("coverUrl", "Capa do álbum", "image/jpeg,image/png,image/webp", "cover", true)}
         </> : null}
         {kind === "track" ? <>
