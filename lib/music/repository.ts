@@ -47,7 +47,7 @@ export async function listMusicCatalog():Promise<MusicCatalog[]> {
  // O catálogo público de música não pode depender do cadastro editorial do CMS.
  // A publicação é controlada pelos status de artistas, álbuns e faixas.
  const artists=await listMusicArtists(); if(!artists.length)return [];
- const albums=(await supabaseRest<AlbumRow[]>(`music_albums?select=*,artist:music_artists(name,slug)&artist_id=in.(${artists.map(a=>a.id).join(",")})&status=eq.published&order=created_at.desc,title.asc`,{allowMissingConfig:true})).map(r=>{const artist=(r as AlbumRow & {artist?:{name:string;slug:string}}).artist;return mapAlbum({...r,artist_name:artist?.name,artist_slug:artist?.slug});});
+ const albums=(await supabaseRest<AlbumRow[]>(`music_albums?select=*,artist:music_artists!music_albums_artist_id_fkey(name,slug)&artist_id=in.(${artists.map(a=>a.id).join(",")})&status=eq.published&order=created_at.desc,title.asc`,{allowMissingConfig:true})).map(r=>{const artist=(r as AlbumRow & {artist?:{name:string;slug:string}}).artist;return mapAlbum({...r,artist_name:artist?.name,artist_slug:artist?.slug});});
  const links=await listAlbumArtistLinks(albums.map(album=>album.id));
  const enriched=albums.map(album=>attachAlbumArtists(album,links));
  const tracks=albums.length?(await supabaseRest<TrackRow[]>(`music_tracks?select=*&album_id=in.(${albums.map(a=>a.id).join(",")})&status=eq.published&order=track_number.asc`,{allowMissingConfig:true})).map(mapTrack):[];
@@ -239,7 +239,7 @@ export async function listMusicAlbumsPage(page = 1, pageSize = 15): Promise<{
     supabaseRest<Array<AlbumRow & {
       artist: { name: string; slug: string; status: string };
     }>>(
-      "music_albums?select=*,artist:music_artists!inner(name,slug,status)" +
+      "music_albums?select=*,artist:music_artists!music_albums_artist_id_fkey!inner(name,slug,status)" +
       "&status=eq.published&artist.status=eq.published" +
       "&order=published_at.desc.nullslast,created_at.desc,id.desc",
       { headers: { Range: "0-999", "Range-Unit": "items" } },
