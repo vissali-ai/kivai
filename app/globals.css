@@ -425,3 +425,62 @@ body:not(.kivai-streaming-host) :is(button, a, input, select, textarea, [role="b
   --tw-ring-color: var(--brand-detail-coral);
   outline-color: var(--brand-detail-coral);
 }
+
+
+/* Embedded social/video blocks keep their source aspect ratio in the editor and articles. */
+.blog-article figure[data-media-embed],
+.cms-editor figure[data-media-embed] {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 2rem auto;
+}
+
+.blog-article figure[data-media-embed] iframe,
+.cms-editor figure[data-media-embed] iframe {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 0.75rem;
+  background: #000;
+}
+
+.blog-article figure[data-aspect-ratio="9:16"] iframe,
+.cms-editor figure[data-aspect-ratio="9:16"] iframe {
+  width: min(100%, 420px);
+  aspect-ratio: 9 / 16;
+}
+
+.blog-article figure[data-aspect-ratio="1:1"] iframe,
+.cms-editor figure[data-aspect-ratio="1:1"] iframe {
+  width: min(100%, 620px);
+  aspect-ratio: 1 / 1;
+}
+
+.blog-article figure[data-aspect-ratio="4:5"] iframe,
+.cms-editor figure[data-aspect-ratio="4:5"] iframe {
+  width: min(100%, 520px);
+  aspect-ratio: 4 / 5;
+}
+
+.blog-article figure[data-media-embed] figcaption,
+.cms-editor figure[data-media-embed] figcaption {
+  width: 100%;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.blog-article figure[data-media-embed] figcaption a,
+.cms-editor figure[data-media-embed] figcaption a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
