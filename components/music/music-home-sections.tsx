@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { MusicArtist, MusicGenre } from "@/lib/music/types";
 import { getMusicGenreIcon } from "@/lib/music/genre-icon";
@@ -58,16 +58,25 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
   const [albumPage, setAlbumPage] = useState(1);
   const [artistPage, setArtistPage] = useState(1);
   const [genrePage, setGenrePage] = useState(1);
-  const pageCount = (length: number) => Math.max(1, Math.min(MAX_PAGES, Math.ceil(length / PAGE_SIZE)));
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  const genrePageSize = isMobile ? 4 : PAGE_SIZE;
+  const pageCount = (length: number, size = PAGE_SIZE) => Math.max(1, Math.min(MAX_PAGES, Math.ceil(length / size)));
   const albumPages = pageCount(albums.length);
   const artistPages = pageCount(artists.length);
-  const genrePages = pageCount(genres.length);
+  const genrePages = pageCount(genres.length, genrePageSize);
   const visibleAlbums = albums.slice((albumPage - 1) * PAGE_SIZE, albumPage * PAGE_SIZE);
   const visibleArtists = artists.slice((artistPage - 1) * PAGE_SIZE, artistPage * PAGE_SIZE);
-  const visibleGenres = genres.slice((genrePage - 1) * PAGE_SIZE, genrePage * PAGE_SIZE);
+  const visibleGenres = genres.slice((genrePage - 1) * genrePageSize, genrePage * genrePageSize);
   const showMoreAlbums = albumPage === albumPages && (albums.length > albumPage * PAGE_SIZE || albumPages === MAX_PAGES);
   const showMoreArtists = artistPage === artistPages && (artists.length > artistPage * PAGE_SIZE || artistPages === MAX_PAGES);
-  const showMoreGenres = genrePage === genrePages && (genres.length > genrePage * PAGE_SIZE || genrePages === MAX_PAGES);
+  const showMoreGenres = genrePage === genrePages && (genres.length > genrePage * genrePageSize || genrePages === MAX_PAGES);
 
   return (
     <>
