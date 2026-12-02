@@ -39,11 +39,11 @@ export function WeeklyHighlights({ albums }: Props) {
     <>
       <div className="mb-3 flex items-center justify-end gap-2 md:hidden">
         <button type="button" onClick={() => setMobilePage(page => Math.max(0, page - 1))} disabled={mobilePage === 0}
-          aria-label="Recomendados anteriores" className="grid size-10 touch-manipulation place-items-center rounded-full border border-white/30 bg-white/10 text-white shadow-sm disabled:opacity-35">
+          aria-label="Recomendados anteriores" className="grid size-10 touch-manipulation place-items-center rounded-full border border-[#FFED15] bg-[#FFED15] text-[#3B0B4D] shadow-md shadow-[#FFED15]/25 transition-all hover:scale-105 hover:bg-[#F5DF00] active:scale-95 disabled:cursor-not-allowed disabled:border-[#FFED15]/35 disabled:bg-[#FFED15]/35 disabled:text-[#3B0B4D]/65 disabled:shadow-none">
           <ChevronLeft className="size-5" />
         </button>
         <button type="button" onClick={() => setMobilePage(page => Math.min(mobilePages - 1, page + 1))} disabled={mobilePage >= mobilePages - 1}
-          aria-label="Próximos recomendados" className="grid size-10 touch-manipulation place-items-center rounded-full border border-white/30 bg-white/10 text-white shadow-sm disabled:opacity-35">
+          aria-label="Próximos recomendados" className="grid size-10 touch-manipulation place-items-center rounded-full border border-[#FFED15] bg-[#FFED15] text-[#3B0B4D] shadow-md shadow-[#FFED15]/25 transition-all hover:scale-105 hover:bg-[#F5DF00] active:scale-95 disabled:cursor-not-allowed disabled:border-[#FFED15]/35 disabled:bg-[#FFED15]/35 disabled:text-[#3B0B4D]/65 disabled:shadow-none">
           <ChevronRight className="size-5" />
         </button>
       </div>

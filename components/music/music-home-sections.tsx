@@ -40,11 +40,11 @@ function SectionHeader({ title, page, pages, previous, next, actionHref }: {
       <div className="flex min-w-0 items-center gap-2"><h2 className="min-w-0 truncate text-xl font-semibold md:text-2xl">{title}</h2>{actionHref ? <PageLink href={actionHref} className="shrink-0 text-xs font-semibold text-primary hover:underline md:text-sm">Ver todos</PageLink> : null}</div>
       <div className="flex shrink-0 items-center gap-2">
         <button type="button" onClick={previous} disabled={page <= 1} aria-label={`Página anterior: ${title}`}
-          className="grid size-11 touch-manipulation place-items-center rounded-full border border-[#F85418] bg-[#F85418] text-white shadow-md shadow-[#F85418]/25 transition-all hover:scale-105 hover:bg-[#E7470D] hover:border-[#E7470D] active:scale-95 disabled:cursor-not-allowed disabled:border-[#F85418]/35 disabled:bg-[#F85418]/35 disabled:text-white/70 disabled:shadow-none md:size-10">
+          className="grid size-11 touch-manipulation place-items-center rounded-full border border-[#FFED15] bg-[#FFED15] text-[#3B0B4D] shadow-md shadow-[#FFED15]/25 transition-all hover:scale-105 hover:bg-[#F5DF00] hover:border-[#F5DF00] active:scale-95 disabled:cursor-not-allowed disabled:border-[#FFED15]/35 disabled:bg-[#FFED15]/35 disabled:text-[#3B0B4D]/65 disabled:shadow-none md:size-10">
           <ChevronLeft className="size-5" />
         </button>
         <button type="button" onClick={next} disabled={page >= pages} aria-label={`Próxima página: ${title}`}
-          className="grid size-11 touch-manipulation place-items-center rounded-full border border-[#F85418] bg-[#F85418] text-white shadow-md shadow-[#F85418]/25 transition-all hover:scale-105 hover:bg-[#E7470D] hover:border-[#E7470D] active:scale-95 disabled:cursor-not-allowed disabled:border-[#F85418]/35 disabled:bg-[#F85418]/35 disabled:text-white/70 disabled:shadow-none md:size-10">
+          className="grid size-11 touch-manipulation place-items-center rounded-full border border-[#FFED15] bg-[#FFED15] text-[#3B0B4D] shadow-md shadow-[#FFED15]/25 transition-all hover:scale-105 hover:bg-[#F5DF00] hover:border-[#F5DF00] active:scale-95 disabled:cursor-not-allowed disabled:border-[#FFED15]/35 disabled:bg-[#FFED15]/35 disabled:text-[#3B0B4D]/65 disabled:shadow-none md:size-10">
           <ChevronRight className="size-5" />
         </button>
       </div>
