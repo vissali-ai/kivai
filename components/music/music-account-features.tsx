@@ -66,12 +66,16 @@ export function MusicAlbumSave({ albumId, albumTitle, compact = false }: { album
     } finally { setBusy(false); }
   }
 
-  return <div className="flex flex-col items-start gap-1">
-    <Button type="button" variant="outline" disabled={!loaded || busy} onClick={toggleSaved} aria-label={saved ? `Remover ${albumTitle} dos salvos` : `Salvar ${albumTitle}`} aria-pressed={saved} className="min-h-12 rounded-full px-4">
-      <Star className={`size-4 ${saved ? "fill-amber-400 text-amber-500" : ""}`} />{saved ? "Salvo" : "Salvar álbum"}
+  return <span className="inline-flex flex-col items-center">
+    <Button type="button" size={compact ? "icon" : "sm"} variant="ghost" disabled={!loaded || busy} onClick={toggleSaved}
+      aria-label={saved ? `Remover ${albumTitle} dos favoritos` : `Adicionar ${albumTitle} aos favoritos`} aria-pressed={saved}
+      title={saved ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+      className={compact ? "size-7 rounded-full border border-white/15 bg-black/35 p-0 text-amber-300 shadow-sm backdrop-blur-[2px] transition hover:bg-black/55 hover:text-amber-200" : "min-h-9 rounded-full px-3"}>
+      <Star className={`size-4 ${saved ? "fill-amber-300 text-amber-300" : "text-amber-300"}`} />
+      {!compact ? (saved ? "Salvo" : "Favoritar álbum") : null}
     </Button>
-    {message ? <span role="status" className="text-[11px] text-muted-foreground">{message}</span> : null}
-  </div>;
+    {message ? <span role="status" className={compact ? "sr-only" : "text-[11px] text-muted-foreground"}>{message}</span> : null}
+  </span>;
 }
 
 
@@ -130,15 +134,15 @@ export function MusicEntitySave({ entityId, entityTitle, kind, compact = false }
     } finally { setBusy(false); }
   }
 
-  return <span className={compact ? "inline-flex flex-col items-center" : "inline-flex flex-col items-start"}>
-    <Button type="button" size={compact ? "icon" : "sm"} variant="outline" disabled={!loaded || busy}
-      onClick={toggle} aria-label={saved ? `Remover ${entityTitle} dos favoritos` : `Salvar ${entityTitle} nos favoritos`}
-      aria-pressed={saved} title={saved ? "Remover dos salvos" : "Salvar nos favoritos"}
-      className={compact ? "size-8 rounded-full border-white/70 bg-black/55 text-white hover:bg-black/75" : "min-h-9 rounded-full px-3"}>
-      <Star className={`size-4 ${saved ? "fill-amber-400 text-amber-500" : ""}`} />
-      {!compact ? (saved ? "Salvo" : "Salvar") : null}
+  return <span className={compact ? "inline-flex items-center" : "inline-flex flex-col items-start"}>
+    <Button type="button" size={compact ? "icon" : "sm"} variant="ghost" disabled={!loaded || busy}
+      onClick={toggle} aria-label={saved ? `Remover ${entityTitle} dos favoritos` : `Adicionar ${entityTitle} aos favoritos`}
+      aria-pressed={saved} title={saved ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+      className={compact ? "size-7 rounded-full border border-white/15 bg-black/35 p-0 text-amber-300 shadow-sm backdrop-blur-[2px] transition hover:bg-black/55 hover:text-amber-200" : "min-h-9 rounded-full px-3"}>
+      <Star className={`size-4 ${saved ? "fill-amber-300 text-amber-300" : "text-amber-300"}`} />
+      {!compact ? (saved ? "Salvo" : "Favoritar") : null}
     </Button>
-    {message ? <span role="status" className="max-w-40 text-[10px] text-muted-foreground">{message}</span> : null}
+    {message ? <span role="status" className={compact ? "sr-only" : "max-w-40 text-[10px] text-muted-foreground"}>{message}</span> : null}
   </span>;
 }
 
@@ -194,15 +198,15 @@ export function MusicTrackSave({ trackId, trackTitle, compact = true }: {
     } finally { setBusy(false); }
   }
 
-  return <span className={compact ? "inline-flex flex-col items-center" : "inline-flex flex-col items-start"}>
-    <Button type="button" size={compact ? "icon" : "sm"} variant="outline" disabled={!loaded || busy}
-      onClick={toggle} aria-label={saved ? `Remover ${trackTitle} dos favoritos` : `Salvar ${trackTitle} nos favoritos`}
-      aria-pressed={saved} title={saved ? "Remover dos salvos" : "Salvar nos favoritos"}
-      className={compact ? "size-8 rounded-full" : "min-h-9 rounded-full px-3"}>
-      <Star className={`size-4 ${saved ? "fill-amber-400 text-amber-500" : ""}`} />
-      {!compact ? (saved ? "Salvo" : "Salvar") : null}
+  return <span className={compact ? "inline-flex items-center" : "inline-flex flex-col items-start"}>
+    <Button type="button" size={compact ? "icon" : "sm"} variant="ghost" disabled={!loaded || busy}
+      onClick={toggle} aria-label={saved ? `Remover ${trackTitle} dos favoritos` : `Adicionar ${trackTitle} aos favoritos`}
+      aria-pressed={saved} title={saved ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+      className={compact ? "size-7 rounded-full border border-white/15 bg-black/35 p-0 text-amber-300 shadow-sm backdrop-blur-[2px] transition hover:bg-black/55 hover:text-amber-200" : "min-h-9 rounded-full px-3"}>
+      <Star className={`size-4 ${saved ? "fill-amber-300 text-amber-300" : "text-amber-300"}`} />
+      {!compact ? (saved ? "Salvo" : "Favoritar") : null}
     </Button>
-    {message ? <span role="status" className="max-w-40 text-[10px] text-muted-foreground">{message}</span> : null}
+    {message ? <span role="status" className={compact ? "sr-only" : "max-w-40 text-[10px] text-muted-foreground"}>{message}</span> : null}
   </span>;
 }
 
