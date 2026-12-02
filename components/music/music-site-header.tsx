@@ -19,7 +19,7 @@ export function MusicSiteHeader() {
     <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-x-3 gap-y-0 px-4 sm:px-6">
       <Link href="/" className="order-1 flex h-16 shrink-0 items-center gap-2"><Image src="/logo-white.svg" alt="Kivai" width={28} height={28} priority /><span className="font-semibold text-foreground">Kivai Música</span></Link>
       <nav className="order-2 ml-auto flex h-16 min-w-0 items-center gap-1 sm:order-3 sm:gap-2">
-        <Button asChild size="sm" variant="ghost"><Link href="/noticias" target="_blank" rel="noopener noreferrer" aria-label="Notícias"><Newspaper className="size-4 sm:mr-1" /><span className="hidden sm:inline">Notícias</span></Link></Button>
+        <Button asChild size="sm" variant="ghost" className="hidden sm:inline-flex"><Link href="/noticias" target="_blank" rel="noopener noreferrer" aria-label="Notícias"><Newspaper className="size-4 sm:mr-1" /><span className="hidden sm:inline">Notícias</span></Link></Button>
         <Button asChild size="sm" variant="ghost"><Link href="https://kivai.com.br" target="_blank" rel="noopener noreferrer" aria-label="Ferramentas Kivai"><Wrench className="size-4 sm:mr-1" /><span className="hidden sm:inline">Ferramentas Kivai</span></Link></Button>
         <StreamingHomeActions compact compactLabel="" />
         <Button asChild size="sm" variant={loggedIn ? "default" : "outline"}><Link aria-label={loggedIn ? "Minha biblioteca" : "Entrar na conta"} href={loggedIn ? "/minha-biblioteca" : "/conta/login?next=%2Fminha-biblioteca"}>{loggedIn ? <Library className="size-4" /> : <LogIn className="size-4" />}<span className="hidden sm:inline">{loggedIn ? "Minha biblioteca" : "Entrar"}</span></Link></Button>

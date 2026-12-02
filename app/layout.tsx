@@ -15,6 +15,7 @@ import { AuthReturnTracker } from "@/components/account/auth-return-tracker";
 import { Navbar } from "@/components/marketing/navbar";
 import { SiteChrome } from "@/components/marketing/site-chrome";
 import { MusicSiteHeader } from "@/components/music/music-site-header";
+import { StreamingFooter } from "@/components/music/streaming-footer";
 import { CookieConsentProvider } from "@/components/privacy/cookie-consent-provider";
 import StructuredData from "@/components/seo/structured-data";
 import { adsConfig } from "@/lib/ads/config";
@@ -124,6 +125,7 @@ export default async function RootLayout({
   const host = (await headers()).get("host")?.split(":")[0]?.toLowerCase();
   const isStreamingHost = host === "streaming.kivai.com.br";
   const shouldLoadAdsense =
+    !isStreamingHost &&
     adsConfig.enabled &&
     adsConfig.provider === "adsense" &&
     Boolean(adsConfig.clientId);
@@ -190,6 +192,7 @@ export default async function RootLayout({
             mainHeader={<><AuthReturnTracker /><Navbar /></>}
             musicHeader={<MusicSiteHeader />}
             mainFooter={<><Footer /><WhatsappSupportButton /><ToolFavoriteControl /><InstallKivaiPrompt /></>}
+            streamingFooter={<StreamingFooter />}
           >{children}</SiteChrome>
           </CardFavoritesProvider>
         </CookieConsentProvider>
