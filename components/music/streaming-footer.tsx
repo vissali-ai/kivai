@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
 
 export function StreamingFooter() {
   return (
@@ -15,8 +14,9 @@ export function StreamingFooter() {
 
         <nav aria-label="Links institucionais do Streaming Kivai" className="mx-auto mt-4 grid max-w-md grid-cols-2 items-center justify-items-center gap-x-3 gap-y-2.5 text-[11px] text-muted-foreground md:mt-5 md:flex md:max-w-none md:flex-wrap md:justify-center md:gap-x-5 md:gap-y-2 md:text-xs">
           <Link href="/quem-somos" className="font-medium text-foreground transition hover:text-primary hover:underline">Quem Somos</Link>
-          <a href="https://kivai.com.br" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium text-foreground transition hover:text-primary hover:underline">
-            Ecossistema Kivai <ArrowUpRight aria-hidden="true" className="size-3" />
+          <Link href="/como-funciona" className="font-medium text-foreground transition hover:text-primary hover:underline">Como Funciona</Link>
+          <a href="https://kivai.com.br" target="_blank" rel="noopener noreferrer" className="font-medium text-foreground transition hover:text-primary hover:underline">
+            Ecossistema Kivai
           </a>
           <Link href="/privacidade" className="transition hover:text-foreground hover:underline">Privacidade</Link>
           <Link href="/termos" className="transition hover:text-foreground hover:underline">Termos de uso</Link>
