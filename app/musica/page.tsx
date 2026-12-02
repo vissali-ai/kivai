@@ -3,6 +3,7 @@ import Image from "next/image";
 import { listMusicArtists, listRecentMusicAlbums, listMusicGenres, listWeeklyHighlightAlbums } from "@/lib/music/repository";
 import { getMusicPathPrefix, musicPath } from "@/lib/music/paths";
 import { getMusicGenreIcon } from "@/lib/music/genre-icon";
+import { WeeklyHighlights } from "@/components/music/weekly-highlights";
 
 export default async function MusicPage() {
   const [highlightAlbums, recentAlbums, artists, genres, pathPrefix] = await Promise.all([
@@ -22,33 +23,7 @@ export default async function MusicPage() {
       <div className="mx-auto max-w-6xl">
         <section className="mt-4">
           <div className="mb-3"><h2 className="text-xl font-semibold">Destaques da Semana</h2></div>
-          {highlightAlbums.length ? (
-            <div aria-label="Destaques da Semana" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-3 lg:grid-cols-7">
-              {highlightAlbums.map((album) => (
-                <Link
-                  key={album.id}
-                  href={musicPath(pathPrefix, album.artist.slug, album.slug)}
-                  className="group relative aspect-square min-w-0 overflow-hidden rounded-xl border border-border bg-card shadow-sm transition duration-200 hover:-translate-y-1 hover:border-primary/50 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  {album.coverUrl ? (
-                    <Image
-                      src={album.coverUrl}
-                      alt={`Capa do álbum ${album.title}`}
-                      fill
-                      sizes="(max-width: 640px) 46vw, (max-width: 1024px) 22vw, 14vw"
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  ) : (
-                    <span className="absolute inset-0 bg-muted" />
-                  )}
-                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-2.5 pb-2.5 pt-10 text-white">
-                    <span className="block truncate text-[10px] font-semibold uppercase tracking-wide text-white/75">{album.artist.name}</span>
-                    <span className="mt-0.5 block line-clamp-2 text-xs font-bold leading-tight sm:text-sm">{album.title}</span>
-                  </span>
-                </Link>
-              ))}
-            </div>      </div>
-          ) : null}
+          {highlightAlbums.length ? <WeeklyHighlights albums={highlightAlbums} pathPrefix={pathPrefix} /> : null}
         </section>
 
         <section className="mt-12">

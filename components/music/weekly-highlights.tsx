@@ -1,0 +1,81 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { Play } from "lucide-react";
+import { useMusicPlayer } from "@/components/music/music-player-provider";
+import { musicPath } from "@/lib/music/paths";
+import type { MusicAlbumListingItem } from "@/lib/music/repository";
+import type { MusicTrack } from "@/lib/music/types";
+
+type Props = {
+  albums: MusicAlbumListingItem[];
+  pathPrefix: string;
+};
+
+type QueueItem = MusicTrack & {
+  artistName: string;
+  albumTitle: string;
+  coverUrl: string;
+};
+
+export function WeeklyHighlights({ albums, pathPrefix }: Props) {
+  const { play } = useMusicPlayer();
+
+  function playAlbum(album: MusicAlbumListingItem) {
+    const tracks = (album.tracks ?? []).filter(track => track.audioUrl);
+    if (!tracks.length) return;
+    const queue: QueueItem[] = tracks.map(track => ({
+      ...track,
+      artistName: album.artist.name,
+      albumTitle: album.title,
+      coverUrl: album.coverUrl,
+    }));
+    play(queue, 0);
+  }
+
+  return (
+    <div aria-label="Destaques da Semana" className="grid grid-cols-7 gap-1 sm:gap-2">
+      {albums.map(album => {
+        const hasTracks = Boolean(album.tracks?.some(track => track.audioUrl));
+        return (
+          <article
+            key={album.id}
+            className="group relative aspect-square min-w-0 overflow-hidden rounded-md border border-border bg-card shadow-sm transition duration-200 hover:border-primary/50 hover:shadow-md sm:rounded-xl"
+          >
+            <Link
+              href={musicPath(pathPrefix, album.artist.slug, album.slug)}
+              aria-label={`${album.title} — ${album.artist.name}`}
+              className="absolute inset-0"
+            >
+              {album.coverUrl ? (
+                <Image
+                  src={album.coverUrl}
+                  alt={`Capa do álbum ${album.title}`}
+                  fill
+                  sizes="(max-width: 640px) 14vw, (max-width: 1024px) 13vw, 14vw"
+                  className="object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+              ) : (
+                <span className="absolute inset-0 bg-muted" />
+              )}
+              <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-1 pb-1 pt-5 text-white sm:px-2 sm:pb-2 sm:pt-8">
+                <span className="block truncate text-[7px] font-semibold leading-tight sm:text-[10px]">{album.title}</span>
+              </span>
+            </Link>
+            <button
+              type="button"
+              aria-label={hasTracks ? `Reproduzir ${album.title}` : `Sem faixas disponíveis em ${album.title}`}
+              title={hasTracks ? "Reproduzir álbum" : "Nenhuma faixa publicada"}
+              disabled={!hasTracks}
+              onClick={() => playAlbum(album)}
+              className="absolute left-1/2 top-1/2 z-10 grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/70 bg-black/55 text-white shadow-md backdrop-blur-sm transition hover:scale-110 hover:bg-black/75 disabled:cursor-not-allowed disabled:opacity-40 sm:size-9"
+            >
+              <Play className="ml-0.5 size-3 fill-current sm:size-4" />
+            </button>
+          </article>
+        );
+      })}
+    </div>
+  );
+}

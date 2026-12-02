@@ -233,6 +233,7 @@ export async function createMusicUploadUrl(kind:string,mime:string,size:number) 
 
 export type MusicAlbumListingItem = MusicAlbum & {
   artist: Pick<MusicArtist, "name" | "slug">;
+  tracks?: MusicTrack[];
 };
 
 export async function listMusicAlbumsPage(page = 1, pageSize = 15): Promise<{
@@ -292,14 +293,26 @@ export async function listMusicAlbumsPage(page = 1, pageSize = 15): Promise<{
 
 export async function listWeeklyHighlightAlbums(limit = 14): Promise<MusicAlbumListingItem[]> {
   const safeLimit = Math.max(1, Math.min(14, Math.floor(limit) || 14));
-  const rows = await supabaseRest<Array<AlbumRow & { artist: { name: string; slug: string; status: string } }>>(
+  const rows = await supabaseRest<Array<AlbumRow & {
+    artist: { name: string; slug: string; status: string };
+  }>>(
     "music_albums?select=*,artist:music_artists!music_albums_artist_id_fkey!inner(name,slug,status)" +
     "&status=eq.published&artist.status=eq.published&weekly_highlight_order=not.is.null&order=weekly_highlight_order.asc",
     { headers: { Range: `0-${safeLimit - 1}`, "Range-Unit": "items" } },
   );
-  return rows.slice(0, safeLimit).map(row => ({
+  const albums = rows.slice(0, safeLimit).map(row => ({
     ...mapAlbum({ ...row, artist_name: row.artist.name, artist_slug: row.artist.slug }),
     artist: { name: row.artist.name, slug: row.artist.slug },
+  }));
+  if (!albums.length) return albums;
+  const trackRows = await supabaseRest<TrackRow[]>(
+    `music_tracks?select=*&album_id=in.(${albums.map(album => enc(album.id)).join(",")})&status=eq.published&order=track_number.asc`,
+    { allowMissingConfig: true },
+  );
+  const tracks = trackRows.map(mapTrack);
+  return albums.map(album => ({
+    ...album,
+    tracks: tracks.filter(track => track.albumId === album.id),
   }));
 }
 
