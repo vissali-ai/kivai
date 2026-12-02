@@ -291,9 +291,14 @@ export function MusicCatalogAdmin() {
   const filteredArtists = data.artists.filter(artist => {
     const term = catalogSearch.trim().toLocaleLowerCase("pt-BR");
     if (!term) return true;
+    const genreName = data.genres.find(genre => genre.id === artist.genreId)?.name ?? "";
     const albums = data.albums.filter(album => (album.artistIds ?? [album.artistId]).includes(artist.id));
-    return artist.name.toLocaleLowerCase("pt-BR").includes(term) || albums.some(album => album.title.toLocaleLowerCase("pt-BR").includes(term) || data.tracks.some(track => track.albumId === album.id && track.title.toLocaleLowerCase("pt-BR").includes(term)));
+    return artist.name.toLocaleLowerCase("pt-BR").includes(term)
+      || genreName.toLocaleLowerCase("pt-BR").includes(term)
+      || albums.some(album => album.title.toLocaleLowerCase("pt-BR").includes(term)
+        || data.tracks.some(track => track.albumId === album.id && track.title.toLocaleLowerCase("pt-BR").includes(term)));
   });
+  const visibleArtists = catalogSearch.trim() ? filteredArtists : filteredArtists.slice(0, 10);
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
@@ -301,7 +306,7 @@ export function MusicCatalogAdmin() {
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Artistas e lançamentos</h2><p className="text-xs text-muted-foreground">Abra cada artista para visualizar os álbuns e suas músicas.</p></div><Button type="button" onClick={() => edit("artist")}>Novo artista</Button></div>
         <Input value={catalogSearch} onChange={event => setCatalogSearch(event.target.value)} placeholder="Buscar artista, álbum ou música..." />
         {message && <p role="status" className="rounded-lg border border-border p-3 text-sm">{message}</p>}
-        <div className="space-y-3">{filteredArtists.map(artist => {
+        <div className="space-y-3">{visibleArtists.map(artist => {
           const albums = data.albums.filter(album => (album.artistIds ?? [album.artistId]).includes(artist.id));
           const tracksCount = data.tracks.filter(track => albums.some(album => album.id === track.albumId)).length;
           return <details key={artist.id} className="rounded-xl border border-border bg-card p-3">
@@ -334,7 +339,6 @@ export function MusicCatalogAdmin() {
           <label className="block space-y-1 text-sm">Artista<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.artistId ?? ""} onChange={event => setFields(current => ({ ...current, artistId: event.target.value, artistIds: [...new Set([...(current.artistIds ?? current.artistId ?? "").split(",").filter(Boolean), event.target.value])].join(",") }))}><option value="">Selecione...</option>{data.artists.map(artist => <option key={artist.id} value={artist.id}>{artist.name}</option>)}</select></label>
           <fieldset className="space-y-2 rounded-lg border border-border p-3">
             <legend className="px-1 text-sm font-medium">Artistas participantes</legend>
-            <p className="text-xs text-muted-foreground">Selecione todos os artistas que devem exibir este álbum em seus perfis. O artista principal também será incluído automaticamente.</p>
             <Input
               value={participantSearch}
               onChange={event => setParticipantSearch(event.target.value)}
@@ -366,14 +370,10 @@ export function MusicCatalogAdmin() {
                 </div>
               </>
             ) : (
-              <p className="text-xs text-muted-foreground">
-                Digite o nome de um artista ou estilo musical para exibir os resultados. {(fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean).length} artista(s) selecionado(s).
-              </p>
             )}
           </fieldset>
           <div className="space-y-3 rounded-lg border border-border p-3">
             <p className="text-sm font-medium">URL de cada artista</p>
-            <p className="text-xs text-muted-foreground">Defina um endereço exclusivo para o álbum em cada perfil. Use apenas o final da URL, sem barras.</p>
             {(fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean).map(artistId => {
               const artist = data.artists.find(item => item.id === artistId);
               let slugs: Record<string,string> = {};

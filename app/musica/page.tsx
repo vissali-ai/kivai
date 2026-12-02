@@ -57,6 +57,22 @@ export default async function MusicPage() {
           ) : <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Novos lançamentos serão exibidos aqui.</p>}
         </section>
 
+        <section className="mt-12">
+          <div className="mb-4"><h2 className="text-2xl font-semibold">Artistas</h2></div>
+          {artists.length ? (
+            <div aria-label="Artistas" className="-mx-4 flex snap-x snap-proximity touch-pan-x gap-3 overflow-x-auto overscroll-x-contain scroll-smooth px-4 pb-4 music-desktop-scroll [-webkit-overflow-scrolling:touch] sm:mx-0 sm:gap-4 sm:px-0">
+              {artists.map(artist => (
+                <Link key={artist.id} href={musicPath(pathPrefix, artist.slug)} className="group w-[30vw] max-w-[124px] shrink-0 snap-start sm:w-[140px] sm:max-w-none">
+                  <div className="relative aspect-square overflow-hidden rounded-full bg-muted">
+                    {artist.photoUrl ? <Image src={artist.photoUrl} alt={artist.name} fill sizes="(max-width: 640px) 30vw, 140px" className="object-cover transition-transform group-hover:scale-[1.03]" /> : <span className="flex h-full w-full items-center justify-center text-3xl font-semibold text-muted-foreground">{artist.name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</span>}
+                  </div>
+                  <h3 className="mt-2 truncate text-center text-[13px] font-semibold sm:text-[15px]">{artist.name}</h3>
+                </Link>
+              ))}
+            </div>
+          ) : <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Artistas serão exibidos aqui.</p>}
+        </section>
+
         <section id="estilos-musicais" className="mt-12 scroll-mt-24">
           <div className="mb-4"><h2 className="text-2xl font-semibold">Estilos musicais</h2><p className="mt-1 text-sm text-muted-foreground">Explore artistas por gênero musical.</p></div>
           {genres.length ? (

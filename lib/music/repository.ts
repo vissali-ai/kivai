@@ -281,6 +281,21 @@ export async function listMusicAlbumsPage(page = 1, pageSize = 15): Promise<{
 }
 
 export async function listRecentMusicAlbums(limit = 8): Promise<MusicAlbumListingItem[]> {
-  const result = await listMusicAlbumsPage(1, Math.max(1, Math.min(50, limit)));
-  return result.albums;
+  const safeLimit = Math.max(1, Math.min(50, Math.floor(limit) || 8));
+  const rows = await supabaseRest<Array<AlbumRow & {
+    artist: { name: string; slug: string; status: string };
+  }>>(
+    "music_albums?select=*,artist:music_artists!music_albums_artist_id_fkey!inner(name,slug,status)" +
+    "&status=eq.published&artist.status=eq.published" +
+    "&order=published_at.desc.nullslast,created_at.desc,id.desc",
+    { headers: { Range: `0-${safeLimit - 1}`, "Range-Unit": "items" } },
+  );
+  return rows.slice(0, safeLimit).map(row => ({
+    ...mapAlbum({
+      ...row,
+      artist_name: row.artist.name,
+      artist_slug: row.artist.slug,
+    }),
+    artist: { name: row.artist.name, slug: row.artist.slug },
+  }));
 }
