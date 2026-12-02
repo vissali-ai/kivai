@@ -79,7 +79,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
           previous={() => setAlbumPage(p => Math.max(1, p - 1))}
           next={() => setAlbumPage(p => Math.min(albumPages, p + 1))} />
         {albums.length ? (
-          <div aria-label="Álbuns recentes" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 touch-pan-x [scrollbar-width:thin] sm:grid sm:grid-cols-5 sm:gap-x-3.5 sm:overflow-visible sm:pb-0 lg:grid-cols-9">
+          <div aria-label="Álbuns recentes" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 [scrollbar-width:thin] sm:grid sm:grid-cols-5 sm:gap-x-3.5 sm:overflow-visible sm:pb-0 lg:grid-cols-9">
             {visibleAlbums.map(album => (
               <article key={album.id + "-" + album.artist.slug} className="group w-[38%] min-w-[38%] snap-start sm:w-auto sm:min-w-0">
                 <PageLink href={album.href} className="block">
@@ -101,7 +101,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
           previous={() => setArtistPage(p => Math.max(1, p - 1))}
           next={() => setArtistPage(p => Math.min(artistPages, p + 1))} />
         {artists.length ? (
-          <div aria-label="Artistas" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 touch-pan-x [scrollbar-width:thin] sm:grid sm:grid-cols-5 sm:gap-x-3.5 sm:overflow-visible sm:pb-0 lg:grid-cols-9">
+          <div aria-label="Artistas" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 [scrollbar-width:thin] sm:grid sm:grid-cols-5 sm:gap-x-3.5 sm:overflow-visible sm:pb-0 lg:grid-cols-9">
             {visibleArtists.map(artist => (
               <PageLink key={artist.id} href={artist.href} className="group w-[38%] min-w-[38%] snap-start sm:w-auto sm:min-w-0">
                 <div className="relative mx-auto aspect-square w-[88%] overflow-hidden rounded-full bg-muted">
