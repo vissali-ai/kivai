@@ -23,7 +23,7 @@ export default async function MusicPage() {
       <div className="mx-auto max-w-6xl">
         <section className="mt-4">
           <div className="mb-3"><h2 className="text-xl font-semibold">Destaques da Semana</h2></div>
-          {highlightAlbums.length ? <WeeklyHighlights albums={highlightAlbums} pathPrefix={pathPrefix} /> : null}
+          {highlightAlbums.length ? <WeeklyHighlights albums={highlightAlbums.map(album => ({ ...album, href: musicPath(pathPrefix, album.artist.slug, album.slug) }))} /> : null}
         </section>
 
         <section className="mt-12">

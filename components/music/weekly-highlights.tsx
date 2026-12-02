@@ -4,13 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Play } from "lucide-react";
 import { useMusicPlayer } from "@/components/music/music-player-provider";
-import { musicPath } from "@/lib/music/paths";
 import type { MusicAlbumListingItem } from "@/lib/music/repository";
 import type { MusicTrack } from "@/lib/music/types";
 
 type Props = {
-  albums: MusicAlbumListingItem[];
-  pathPrefix: string;
+  albums: Array<MusicAlbumListingItem & { href: string }>;
 };
 
 type QueueItem = MusicTrack & {
@@ -19,7 +17,7 @@ type QueueItem = MusicTrack & {
   coverUrl: string;
 };
 
-export function WeeklyHighlights({ albums, pathPrefix }: Props) {
+export function WeeklyHighlights({ albums }: Props) {
   const { play } = useMusicPlayer();
 
   function playAlbum(album: MusicAlbumListingItem) {
@@ -44,7 +42,7 @@ export function WeeklyHighlights({ albums, pathPrefix }: Props) {
             className="group relative aspect-square min-w-0 overflow-hidden rounded-md border border-border bg-card shadow-sm transition duration-200 hover:border-primary/50 hover:shadow-md sm:rounded-xl"
           >
             <Link
-              href={musicPath(pathPrefix, album.artist.slug, album.slug)}
+              href={album.href}
               aria-label={`${album.title} — ${album.artist.name}`}
               className="absolute inset-0"
             >
