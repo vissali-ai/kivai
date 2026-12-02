@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { listMusicAlbumsPage } from "@/lib/music/repository";
 import { getMusicPathPrefix, musicPath } from "@/lib/music/paths";
 import { MusicAlbumSave } from "@/components/music/music-account-features";
+import { AlbumPlayButton } from "@/components/music/album-play-button";
 type PageProps={searchParams:Promise<{page?:string}>};
 export const metadata:Metadata={title:"Todos os álbuns | Kivai Música",description:"Explore todos os álbuns publicados no Kivai Música, dos lançamentos mais recentes aos anteriores.",alternates:{canonical:"/musica/lancamentos"}};
 export default async function MusicReleasesPage({searchParams}:PageProps){
