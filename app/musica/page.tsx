@@ -21,10 +21,22 @@ export default async function MusicPage() {
   return (
     <main className="min-h-screen bg-background px-4 pb-28 pt-24 text-foreground sm:px-6 sm:pt-20">
       <div className="mx-auto max-w-6xl">
-        <section className="mt-4">
-          <div className="mb-3"><h2 className="text-xl font-semibold">Destaques da Semana</h2></div>
-          {highlightAlbums.length ? <WeeklyHighlights albums={highlightAlbums.map(album => ({ ...album, href: musicPath(pathPrefix, album.artist.slug, album.slug) }))} /> : null}
-        </section>
+        {highlightAlbums.length ? (
+          <section className="relative mt-4 overflow-hidden rounded-2xl border border-violet-400/30 bg-gradient-to-br from-[#21113d] via-[#29134b] to-[#17152f] p-3 shadow-[0_14px_45px_rgba(71,35,125,0.18)] sm:rounded-3xl sm:p-5">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-violet-500/15 blur-3xl" />
+            <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-amber-400/10 blur-3xl" />
+            <div className="relative mb-3 flex items-center gap-2.5 sm:mb-4">
+              <span className="grid size-8 place-items-center rounded-lg border border-amber-300/30 bg-amber-300/10 text-amber-200 sm:size-9">
+                <span aria-hidden="true" className="text-lg">✦</span>
+              </span>
+              <h2 className="text-lg font-bold tracking-tight text-white sm:text-xl">Destaques da Semana</h2>
+              <span className="ml-auto h-px flex-1 bg-gradient-to-r from-violet-300/40 to-transparent" />
+            </div>
+            <div className="relative">
+              <WeeklyHighlights albums={highlightAlbums.map((album, index) => ({ ...album, href: musicPath(pathPrefix, album.artist.slug, album.slug), highlightNumber: index + 1 }))} />
+            </div>
+          </section>
+        ) : null}
 
         <section className="mt-12">
           <div className="mb-4 flex items-end justify-between gap-3">
