@@ -35,7 +35,7 @@ function SectionHeader({ title, page, pages, previous, next }: {
 }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className="min-w-0 truncate text-xl font-semibold sm:text-2xl">{title}</h2>
+      <div className="flex min-w-0 items-baseline gap-2"><h2 className="truncate text-xl font-semibold sm:text-2xl">{title}</h2><span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground sm:inline">{page}/{pages}</span></div>
       <div className="flex shrink-0 items-center gap-2">
         <button type="button" onClick={previous} disabled={page <= 1} aria-label={`Página anterior: ${title}`}
           className="grid size-11 touch-manipulation place-items-center rounded-full border border-border bg-background text-foreground shadow-sm transition-colors hover:bg-muted active:scale-95 disabled:opacity-35 sm:size-10">
