@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { MusicArtist, MusicGenre } from "@/lib/music/types";
 import { getMusicGenreIcon } from "@/lib/music/genre-icon";
@@ -30,12 +30,12 @@ type Props = {
 const PAGE_SIZE = 5;
 const MAX_PAGES = 10;
 
-function SectionHeader({ title, page, pages, previous, next }: {
-  title: string; page: number; pages: number; previous: () => void; next: () => void;
+function SectionHeader({ title, page, pages, previous, next, actionHref }: {
+  title: string; page: number; pages: number; previous: () => void; next: () => void; actionHref?: string;
 }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <h2 className="min-w-0 truncate text-xl font-semibold md:text-2xl">{title}</h2>
+      <div className="flex min-w-0 items-center gap-2"><h2 className="min-w-0 truncate text-xl font-semibold md:text-2xl">{title}</h2>{actionHref ? <PageLink href={actionHref} className="shrink-0 text-xs font-semibold text-primary hover:underline md:text-sm">Ver todos</PageLink> : null}</div>
       <div className="flex shrink-0 items-center gap-2">
         <button type="button" onClick={previous} disabled={page <= 1} aria-label={`Página anterior: ${title}`}
           className="grid size-11 touch-manipulation place-items-center rounded-full border border-border bg-background text-foreground shadow-sm transition-colors hover:bg-muted active:scale-95 disabled:opacity-35 md:size-10">
@@ -58,17 +58,9 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
   const [albumPage, setAlbumPage] = useState(1);
   const [artistPage, setArtistPage] = useState(1);
   const [genrePage, setGenrePage] = useState(1);
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const media = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobile(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
   const albumPageSize = 4;
   const artistPageSize = 4;
-  const genrePageSize = isMobile ? 4 : 9;
+  const genrePageSize = 9;
   const pageCount = (length: number, size = PAGE_SIZE) => Math.max(1, Math.min(MAX_PAGES, Math.ceil(length / size)));
   const albumPages = pageCount(albums.length, albumPageSize);
   const artistPages = pageCount(artists.length, artistPageSize);
@@ -105,7 +97,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
       </section>
 
       <section className="mt-10 md:mt-12">
-        <SectionHeader title="Artistas" page={artistPage} pages={artistPages}
+        <SectionHeader title="Artistas" page={artistPage} pages={artistPages} actionHref={allArtistsHref}
           previous={() => setArtistPage(p => Math.max(1, p - 1))}
           next={() => setArtistPage(p => Math.min(artistPages, p + 1))} />
         {artists.length ? (
@@ -120,7 +112,6 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
             ))}
           </div>
         ) : <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Artistas serão exibidos aqui.</p>}
-        {showMoreArtists ? <PageLink href={allArtistsHref} className="mt-3 flex justify-center text-sm font-semibold text-primary hover:underline">Ver mais artistas</PageLink> : null}
       </section>
 
       <section id="estilos-musicais" className="mt-10 scroll-mt-24 md:mt-12">
@@ -128,13 +119,12 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
           previous={() => setGenrePage(p => Math.max(1, p - 1))}
           next={() => setGenrePage(p => Math.min(genrePages, p + 1))} />
         {genres.length ? (
-          <div aria-label="Estilos musicais" className="grid grid-cols-2 gap-2 md:grid-cols-5 md:gap-3 lg:grid-cols-9">
+          <div aria-label="Estilos musicais" className="grid grid-cols-3 gap-1.5 md:grid-cols-5 md:gap-3 lg:grid-cols-9">
             {visibleGenres.map(genre => {
               const Icon = getMusicGenreIcon(genre.name);
-              return <PageLink key={genre.id} href={genre.href} className="group flex min-w-0 flex-col items-start gap-1.5 rounded-lg border border-border bg-card p-3 transition-colors hover:border-primary/40 hover:bg-muted/40">
-                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary"><Icon className="size-4" strokeWidth={1.65} /></span>
-                <span className="block w-full truncate text-xs font-medium md:text-[13px]">{genre.name}</span>
-                <span className="text-[10px] text-muted-foreground">{genre.artistCount} {genre.artistCount === 1 ? "artista" : "artistas"}</span>
+              return <PageLink key={genre.id} href={genre.href} className="group flex min-w-0 items-center gap-1 rounded-lg border border-border bg-card p-1.5 transition-colors hover:border-primary/40 hover:bg-muted/40 md:flex-col md:items-start md:gap-1.5 md:p-3">
+                <span className="grid size-6 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary md:size-8"><Icon className="size-3 md:size-4" strokeWidth={1.65} /></span>
+                <span className="block min-w-0"><span className="block truncate text-[10px] font-medium leading-tight md:text-[13px]">{genre.name}</span><span className="mt-0.5 block truncate text-[9px] leading-tight text-muted-foreground md:text-[10px]">{genre.artistCount} {genre.artistCount === 1 ? "artista" : "artistas"}</span></span>
               </PageLink>;
             })}
             {showMoreGenres ? <PageLink href={allGenresHref} className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-primary/50 bg-primary/[0.04] text-sm font-semibold text-primary">Ver mais</PageLink> : null}
