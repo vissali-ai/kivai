@@ -10,12 +10,12 @@ import { createR2UploadUrl, deleteR2Object, getR2PublicUrl, r2ObjectKeyFromPubli
 
 type ArtistRow = { id:string;slug:string;name:string;bio:string;photo_url:string;cover_url:string;contact_whatsapp:string;contact_message:string;status:MusicArtist["status"];indexable:boolean;include_in_sitemap:boolean;updated_at:string };
 type AlbumRow = { id:string;artist_id:string;artist_name?:string;artist_slug?:string;slug:string;title:string;description:string;cover_url:string;release_date:string|null;published_at?:string|null;created_at?:string;status:MusicAlbum["status"];indexable:boolean;include_in_sitemap:boolean;weekly_highlight_order?:number|null;updated_at:string };
-type TrackRow = { id:string;slug:string;album_id:string;title:string;track_number:number;duration_seconds:number|null;audio_url:string;full_audio:boolean;description:string;play_count:number;status:MusicTrack["status"] };
+type TrackRow = { id:string;slug:string;album_id:string;title:string;track_number:number;duration_seconds:number|null;audio_url:string;full_audio:boolean;description:string;play_count:number;is_starting_track?:boolean;status:MusicTrack["status"] };
 type GenreRow = { id:string;name:string;slug:string;description:string;image_url:string;status:MusicGenre["status"];created_at:string;updated_at:string };
 const mapArtist=(r:ArtistRow & {genre_id?:string|null}):MusicArtist=>({id:r.id,slug:r.slug,name:r.name,bio:r.bio,photoUrl:r.photo_url,coverUrl:r.cover_url,genreId:r.genre_id??null,contactWhatsapp:r.contact_whatsapp,contactMessage:r.contact_message,status:r.status,indexable:r.indexable,includeInSitemap:r.include_in_sitemap,updatedAt:r.updated_at});
 const mapGenre=(r:GenreRow):MusicGenre=>({id:r.id,name:r.name,slug:r.slug,description:r.description,imageUrl:r.image_url,status:r.status,createdAt:r.created_at,updatedAt:r.updated_at});
 const mapAlbum=(r:AlbumRow):MusicAlbum=>({id:r.id,artistId:r.artist_id,artistName:r.artist_name,artistSlug:r.artist_slug,slug:r.slug,title:r.title,description:r.description,coverUrl:r.cover_url,releaseDate:r.release_date,publishedAt:r.published_at??r.created_at??null,status:r.status,indexable:r.indexable,includeInSitemap:r.include_in_sitemap,weeklyHighlightOrder:r.weekly_highlight_order??null,updatedAt:r.updated_at});
-const mapTrack=(r:TrackRow):MusicTrack=>({id:r.id,slug:r.slug,albumId:r.album_id,title:r.title,trackNumber:r.track_number,durationSeconds:r.duration_seconds,audioUrl:r.audio_url,fullAudio:r.full_audio,description:r.description,playCount:Number(r.play_count??0),status:r.status});
+const mapTrack=(r:TrackRow):MusicTrack=>({id:r.id,slug:r.slug,albumId:r.album_id,title:r.title,trackNumber:r.track_number,durationSeconds:r.duration_seconds,audioUrl:r.audio_url,fullAudio:r.full_audio,description:r.description,playCount:Number(r.play_count??0),isStartingTrack:Boolean(r.is_starting_track),status:r.status});
 const enc=encodeURIComponent;
 type AlbumArtistRow = { album_id: string; artist_id: string; artist_slug: string; artist?: { id: string; name: string; slug: string } };
 async function listAlbumArtistLinks(albumIds: string[]) {
@@ -120,14 +120,7 @@ export async function saveMusicAlbum(input:Record<string,unknown>) {
  const status=cleanStatus(input.status),indexable=status==="published"&&Boolean(input.indexable),include=status==="published"&&indexable&&Boolean(input.includeInSitemap);
  const existing=id?await supabaseRest<Array<{published_at:string|null;weekly_highlight_order:number|null}>>(`music_albums?select=published_at,weekly_highlight_order&id=eq.${enc(id)}`):[];
  const publishedAt=status==="published"?(existing[0]?.published_at??new Date().toISOString()):null;
- const wantsHighlight=(input.weeklyHighlight===true||input.weeklyHighlight==="true")&&status==="published";
- let weeklyHighlightOrder:number|null=wantsHighlight?(existing[0]?.weekly_highlight_order??null):null;
- if(wantsHighlight&&weeklyHighlightOrder===null){
-  const selected=await supabaseRest<Array<{weekly_highlight_order:number}>>("music_albums?select=weekly_highlight_order&weekly_highlight_order=not.is.null&order=weekly_highlight_order.asc");
-  const occupied=new Set(selected.map(row=>Number(row.weekly_highlight_order)));
-  weeklyHighlightOrder=Array.from({length:14},(_,index)=>index+1).find(position=>!occupied.has(position))??null;
-  if(weeklyHighlightOrder===null)throw new Error("Os 14 espaços de Destaques da Semana já estão ocupados.");
- }
+ const weeklyHighlightOrder:number|null=status==="published"?(existing[0]?.weekly_highlight_order??null):null;
  const body={artist_id:artistId,slug,title,description:String(input.description??"").slice(0,8000),cover_url:clean(input.coverUrl,1000),release_date:clean(input.releaseDate,10)||null,status,indexable,include_in_sitemap:include,published_at:publishedAt,weekly_highlight_order:weeklyHighlightOrder};
  const rows=await supabaseRest<AlbumRow[]>(id?`music_albums?id=eq.${enc(id)}`:"music_albums",{method:id?"PATCH":"POST",body:JSON.stringify(body)});
  const saved=mapAlbum(rows[0]);
@@ -135,6 +128,39 @@ export async function saveMusicAlbum(input:Record<string,unknown>) {
  const selectedArtistIds=Array.isArray(input.artistIds)?input.artistIds.map(value=>clean(value,64)).filter(Boolean):[];
  return {...saved,artistIds:[...new Set([artistId,...selectedArtistIds])]};
 }
+export async function setMusicAlbumWeeklyHighlight(id:string, selected:boolean) {
+ if(!musicUuid.test(id))throw new Error("Identificador inválido.");
+ const current=await supabaseRest<Array<{id:string;status:MusicAlbum["status"];weekly_highlight_order:number|null}>>(
+  `music_albums?select=id,status,weekly_highlight_order&id=eq.${enc(id)}&limit=1`,
+ );
+ const album=current[0];
+ if(!album)throw new Error("Álbum não encontrado.");
+ if(!selected){await supabaseRest(`music_albums?id=eq.${enc(id)}`,{method:"PATCH",body:JSON.stringify({weekly_highlight_order:null})});return {selected:false,order:null};}
+ if(album.status!=="published")throw new Error("Publique o álbum antes de selecioná-lo como Destaque da Semana.");
+ if(album.weekly_highlight_order!==null)return {selected:true,order:album.weekly_highlight_order};
+ const occupiedRows=await supabaseRest<Array<{weekly_highlight_order:number}>>("music_albums?select=weekly_highlight_order&weekly_highlight_order=not.is.null&order=weekly_highlight_order.asc");
+ const occupied=new Set(occupiedRows.map(row=>Number(row.weekly_highlight_order)));
+ const order=Array.from({length:14},(_,index)=>index+1).find(position=>!occupied.has(position));
+ if(!order)throw new Error("Os 14 espaços de Destaque da Semana já estão ocupados.");
+ await supabaseRest(`music_albums?id=eq.${enc(id)}`,{method:"PATCH",body:JSON.stringify({weekly_highlight_order:order})});
+ return {selected:true,order};
+}
+
+export async function setMusicTrackStarting(id:string, selected:boolean) {
+ if(!musicUuid.test(id))throw new Error("Identificador inválido.");
+ const rows=await supabaseRest<Array<{id:string;status:MusicTrack["status"];audio_url:string;is_starting_track:boolean}>>(
+  `music_tracks?select=id,status,audio_url,is_starting_track&id=eq.${enc(id)}&limit=1`,
+ );
+ const track=rows[0];
+ if(!track)throw new Error("Faixa não encontrada.");
+ if(selected&&(track.status!=="published"||!track.audio_url))throw new Error("Publique a faixa e confirme o arquivo de áudio antes de selecioná-la.");
+ if(!selected){await supabaseRest(`music_tracks?id=eq.${enc(id)}`,{method:"PATCH",body:JSON.stringify({is_starting_track:false})});return {selected:false};}
+ if(track.is_starting_track)return {selected:true};
+ await supabaseRest("music_tracks?is_starting_track=eq.true",{method:"PATCH",body:JSON.stringify({is_starting_track:false})});
+ await supabaseRest(`music_tracks?id=eq.${enc(id)}`,{method:"PATCH",body:JSON.stringify({is_starting_track:true})});
+ return {selected:true};
+}
+
 export async function saveMusicGenre(input:Record<string,unknown>) {
  const id=clean(input.id,64),name=clean(input.name,80),slug=slugify(clean(input.slug||name,80));
  if(name.length<2||!slug)throw new Error("Informe nome e slug válidos para o estilo.");

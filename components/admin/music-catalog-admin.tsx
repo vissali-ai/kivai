@@ -75,6 +75,7 @@ export function MusicCatalogAdmin() {
   const [batchAlbumId, setBatchAlbumId] = useState("");
   const [batchFiles, setBatchFiles] = useState<Array<{ file: File; title: string; duration: number }>>([]);
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0, percent: 0, label: "" });
+  const [selectionBusy, setSelectionBusy] = useState("");
 
   async function refresh() {
     const response = await fetch("/api/admin/music", { cache: "no-store" });
@@ -106,6 +107,32 @@ export function MusicCatalogAdmin() {
 
   useEffect(() => { void refresh(); }, []);
 
+  async function updateSelection(selection: "weeklyHighlight" | "startingTrack", rowId: string, selected: boolean) {
+    const key = `${selection}:${rowId}`;
+    setSelectionBusy(key);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/music", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "selection", selection, id: rowId, selected }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Não foi possível atualizar a seleção.");
+      if (selection === "weeklyHighlight") {
+        setData(current => ({ ...current, albums: current.albums.map(album => album.id === rowId ? { ...album, weeklyHighlightOrder: result.order ?? null } : album) }));
+      } else {
+        setData(current => ({ ...current, tracks: current.tracks.map(track => ({ ...track, isStartingTrack: track.id === rowId ? Boolean(result.selected) : false })) }));
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível atualizar a seleção.");
+    } finally {
+      setSelectionBusy("");
+    }
+  }
+
+
+
   function edit(type: MusicKind, row?: MusicRow) {
     setKind(type);
     setId(row?.id ?? "");
@@ -116,7 +143,7 @@ export function MusicCatalogAdmin() {
     }
     const values = row as unknown as Record<string, unknown>;
     const mapped = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null && value !== undefined && !Array.isArray(value)).map(([key, value]) => [key, String(value)]));
-    if (type === "album") { const album = row as MusicAlbum; mapped.artistIds = (album.artistIds ?? [album.artistId]).join(","); mapped.artistSlugs = JSON.stringify(album.artistSlugs ?? Object.fromEntries((album.artistIds ?? [album.artistId]).map(artistId => [artistId, album.slug]))); mapped.weeklyHighlight = String(Boolean(album.weeklyHighlightOrder)); }
+    if (type === "album") { const album = row as MusicAlbum; mapped.artistIds = (album.artistIds ?? [album.artistId]).join(","); mapped.artistSlugs = JSON.stringify(album.artistSlugs ?? Object.fromEntries((album.artistIds ?? [album.artistId]).map(artistId => [artistId, album.slug]))); }
     setFields(mapped);
   }
 
@@ -323,7 +350,7 @@ export function MusicCatalogAdmin() {
             <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span><strong>{artist.name}</strong><small className="ml-2 text-muted-foreground">{albums.length} álbuns · {tracksCount} músicas · {data.tracks.filter(track => albums.some(album => album.id === track.albumId)).reduce((total, track) => total + (track.playCount ?? 0), 0).toLocaleString("pt-BR")} plays</small></span><span className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();edit("artist",artist);}}>Editar</Button><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();setId("");setKind("album");setFields({status:"draft",artistId:artist.id});}}>Novo álbum</Button><Button type="button" size="sm" variant="destructive" onClick={event => {event.preventDefault();event.stopPropagation();askDelete("artist",artist);}}>Excluir artista</Button></span></summary>
             <div className="mt-3 space-y-2 border-l pl-3">{albums.map(album => {
               const tracks = data.tracks.filter(track => track.albumId === album.id).sort((a,b)=>a.trackNumber-b.trackNumber);
-              return <details key={album.id} className="rounded-lg border border-border/70 p-3"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span><strong className="text-sm">{album.title}</strong><small className="ml-2 text-muted-foreground">{tracks.length} músicas · {tracks.reduce((total, track) => total + (track.playCount ?? 0), 0).toLocaleString("pt-BR")} plays · {statusLabels[album.status]}</small></span><span className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={event=>{event.preventDefault();edit("album",album);}}>Editar álbum</Button><Button type="button" size="sm" variant="outline" onClick={event => {
+              return <details key={album.id} className="rounded-lg border border-border/70 p-3"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="min-w-0"><strong className="text-sm">{album.title}</strong><small className="ml-2 text-muted-foreground">{tracks.length} músicas · {tracks.reduce((total, track) => total + (track.playCount ?? 0), 0).toLocaleString("pt-BR")} plays · {statusLabels[album.status]}</small></span><span className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-1.5 whitespace-nowrap text-xs" onClick={event => event.stopPropagation()}><input type="checkbox" checked={Boolean(album.weeklyHighlightOrder)} disabled={Boolean(selectionBusy)} onChange={event => void updateSelection("weeklyHighlight", album.id, event.target.checked)} />Destaque da Semana</label><Button type="button" size="sm" variant="outline" onClick={event=>{event.preventDefault();edit("album",album);}}>Editar álbum</Button><Button type="button" size="sm" variant="outline" onClick={event => {
                   event.preventDefault();
                   setId("");
                   setKind("track");
@@ -333,7 +360,7 @@ export function MusicCatalogAdmin() {
                   setBatchProgress({ current: 0, total: 0, percent: 0, label: "" });
                   setMessage(`Selecione um ou vários arquivos MP3 para o álbum "${album.title}".`);
                 }}>Adicionar músicas</Button></span></summary>
-                <div className="mt-2 space-y-1">{tracks.map(track=><div key={track.id} className="flex items-center justify-between gap-2 rounded bg-muted/40 px-2 py-1.5 text-sm"><span className="min-w-0 truncate">{String(track.trackNumber).padStart(2,"0")}. {track.title}</span><span className="flex shrink-0 items-center gap-1"><small className="text-muted-foreground">{(track.playCount ?? 0).toLocaleString("pt-BR")} reproduções · {track.durationSeconds?formatDuration(track.durationSeconds):"Duração indisponível"}</small><Button type="button" size="sm" variant="ghost" onClick={()=>edit("track",track)}>Editar</Button><Button type="button" size="sm" variant="destructive" onClick={()=>askDelete("track",track)}>Excluir</Button></span></div>)}</div>
+                <div className="mt-2 space-y-1">{tracks.map(track=><div key={track.id} className="flex items-center justify-between gap-2 rounded bg-muted/40 px-2 py-1.5 text-sm"><span className="min-w-0 truncate">{String(track.trackNumber).padStart(2,"0")}. {track.title}</span><span className="flex shrink-0 flex-wrap items-center gap-1"><small className="text-muted-foreground">{(track.playCount ?? 0).toLocaleString("pt-BR")} reproduções · {track.durationSeconds?formatDuration(track.durationSeconds):"Duração indisponível"}</small><label className="ml-1 flex items-center gap-1.5 whitespace-nowrap text-xs" onClick={event => event.stopPropagation()}><input type="checkbox" checked={Boolean(track.isStartingTrack)} disabled={Boolean(selectionBusy)} onChange={event => void updateSelection("startingTrack", track.id, event.target.checked)} />Música para começar</label><Button type="button" size="sm" variant="ghost" onClick={()=>edit("track",track)}>Editar</Button><Button type="button" size="sm" variant="destructive" onClick={()=>askDelete("track",track)}>Excluir</Button></span></div>)}</div>
               </details>;
             })}{!albums.length&&<p className="text-xs text-muted-foreground">Este artista ainda não possui álbuns.</p>}</div>
           </details>;
@@ -397,7 +424,7 @@ export function MusicCatalogAdmin() {
               </label>;
             })}
           </div>
-          {label("title", "Título")}{label("slug", "Slug")}<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fields.weeklyHighlight === "true"} onChange={event => setFields(current => ({ ...current, weeklyHighlight: String(event.target.checked) }))} />Destaque da Semana</label>{label("description", "Descrição")}{label("releaseDate", "Data de lançamento", "date")}{uploadField("coverUrl", "Capa do álbum", "image/jpeg,image/png,image/webp", "cover", true)}
+          {label("title", "Título")}{label("slug", "Slug")}{label("description", "Descrição")}{label("releaseDate", "Data de lançamento", "date")}{uploadField("coverUrl", "Capa do álbum", "image/jpeg,image/png,image/webp", "cover", true)}
         </> : null}
         {kind === "track" ? <>
           <label className="block space-y-1 text-sm">Álbum<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.albumId ?? ""} onChange={event => setFields(current => ({ ...current, albumId: event.target.value }))}><option value="">Selecione...</option>{data.albums.map(album => <option key={album.id} value={album.id}>{data.artists.find(artist => artist.id === album.artistId)?.name ?? "Artista"} · {album.title}</option>)}</select></label>
