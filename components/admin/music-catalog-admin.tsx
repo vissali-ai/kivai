@@ -71,6 +71,7 @@ export function MusicCatalogAdmin() {
   const [busy, setBusy] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [catalogSearch, setCatalogSearch] = useState("");
+  const [artistPage, setArtistPage] = useState(1);
   const [participantSearch, setParticipantSearch] = useState("");
   const [batchAlbumId, setBatchAlbumId] = useState("");
   const [batchFiles, setBatchFiles] = useState<Array<{ file: File; title: string; duration: number }>>([]);
@@ -335,13 +336,16 @@ export function MusicCatalogAdmin() {
       || albums.some(album => album.title.toLocaleLowerCase("pt-BR").includes(term)
         || data.tracks.some(track => track.albumId === album.id && track.title.toLocaleLowerCase("pt-BR").includes(term)));
   });
-  const visibleArtists = catalogSearch.trim() ? filteredArtists : filteredArtists.slice(0, 10);
+  const artistsPerPage = 30;
+  const totalArtistPages = Math.max(1, Math.ceil(filteredArtists.length / artistsPerPage));
+  const currentArtistPage = Math.min(artistPage, totalArtistPages);
+  const visibleArtists = filteredArtists.slice((currentArtistPage - 1) * artistsPerPage, currentArtistPage * artistsPerPage);
 
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
       <section className="space-y-4" aria-label="Catálogo musical">
         <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">Artistas e lançamentos</h2><p className="text-xs text-muted-foreground">Abra cada artista para visualizar os álbuns e suas músicas.</p></div><Button type="button" onClick={() => edit("artist")}>Novo artista</Button></div>
-        <Input value={catalogSearch} onChange={event => setCatalogSearch(event.target.value)} placeholder="Buscar artista, álbum ou música..." />
+        <Input value={catalogSearch} onChange={event => { setCatalogSearch(event.target.value); setArtistPage(1); }} placeholder="Buscar artista, álbum ou música..." />
         {message && <p role="status" className="rounded-lg border border-border p-3 text-sm">{message}</p>}
         <div className="space-y-3">{visibleArtists.map(artist => {
           const albums = data.albums.filter(album => (album.artistIds ?? [album.artistId]).includes(artist.id));
@@ -365,6 +369,11 @@ export function MusicCatalogAdmin() {
             })}{!albums.length&&<p className="text-xs text-muted-foreground">Este artista ainda não possui álbuns.</p>}</div>
           </details>;
         })}{!filteredArtists.length&&<p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum artista ou álbum encontrado.</p>}</div>
+        {totalArtistPages > 1 && <nav className="flex items-center justify-center gap-3 pt-2" aria-label="Paginação de artistas">
+          <Button type="button" size="sm" variant="outline" aria-label="Página anterior" disabled={currentArtistPage <= 1} onClick={() => setArtistPage(currentArtistPage - 1)}>←</Button>
+          <span className="text-sm text-muted-foreground">{currentArtistPage} / {totalArtistPages}</span>
+          <Button type="button" size="sm" variant="outline" aria-label="Próxima página" disabled={currentArtistPage >= totalArtistPages} onClick={() => setArtistPage(currentArtistPage + 1)}>→</Button>
+        </nav>}
         {pendingDelete && <div className="space-y-3 rounded-lg border border-destructive/40 p-4"><p className="text-sm font-semibold">Excluir definitivamente “{pendingDelete.label}”?</p><p className="text-sm">{pendingDelete.impact}</p><p className="text-xs text-muted-foreground">O cadastro e seus registros dependentes serão removidos, incluindo mídias Kivai vinculadas.</p><div className="flex gap-2"><Button type="button" variant="destructive" disabled={busy} onClick={()=>void remove()}>Confirmar exclusão</Button><Button type="button" variant="outline" disabled={busy} onClick={()=>setPendingDelete(null)}>Cancelar</Button></div></div>}
       </section>
 
