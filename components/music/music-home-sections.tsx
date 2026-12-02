@@ -126,7 +126,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
               return <div key={genre.id} className="group flex min-w-0 flex-col rounded-lg border border-border bg-card p-1.5 transition-colors hover:border-primary/40 hover:bg-muted/40 md:p-3"><PageLink href={genre.href} className="flex min-w-0 items-center gap-1 md:flex-col md:items-start md:gap-1.5">
                 <span className="grid size-6 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary md:size-8"><Icon className="size-3 md:size-4" strokeWidth={1.65} /></span>
                 <span className="block min-w-0"><span className="block truncate text-[10px] font-medium leading-tight md:text-[13px]">{genre.name}</span><span className="mt-0.5 block truncate text-[9px] leading-tight text-muted-foreground md:text-[10px]">{genre.artistCount} {genre.artistCount === 1 ? "artista" : "artistas"}</span></span>
-              </PageLink>;
+              </PageLink><div className="mt-1"><MusicEntitySave kind="genre" entityId={genre.id} entityTitle={genre.name} compact /></div></div>;
             })}
             {showMoreGenres ? <PageLink href={allGenresHref} className="flex min-h-24 items-center justify-center rounded-lg border border-dashed border-primary/50 bg-primary/[0.04] text-sm font-semibold text-primary">Ver mais</PageLink> : null}
           </div>

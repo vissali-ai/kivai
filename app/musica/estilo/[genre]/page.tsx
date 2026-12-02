@@ -39,7 +39,7 @@ export default async function MusicGenrePage({ params }: { params: Promise<{ gen
                 <article key={artist.id} className="group overflow-hidden rounded-2xl border border-border bg-card"><Link href={musicPath(prefix, artist.slug)} className="block">
                   <div className="relative aspect-[16/9] bg-muted">{(artist.coverUrl || artist.photoUrl) ? <Image src={artist.coverUrl || artist.photoUrl} alt={`Imagem de ${artist.name}`} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-cover transition-transform group-hover:scale-[1.02]" /> : null}</div>
                   <div className="p-5"><h3 className="text-xl font-semibold">{artist.name}</h3><p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{artist.bio}</p><p className="mt-4 text-xs text-primary">{albums.length} {albums.length === 1 ? "álbum" : "álbuns"}</p></div>
-                </Link>
+                </Link><div className="p-4 pt-0"><MusicEntitySave kind="artist" entityId={artist.id} entityTitle={artist.name} compact /></div></article>
               ))}
             </div>
           ) : <p className="mt-4 rounded-xl border border-dashed p-6 text-sm text-muted-foreground">Ainda não há artistas associados a este estilo. Volte em breve.</p>}
