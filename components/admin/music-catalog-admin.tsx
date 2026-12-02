@@ -369,8 +369,7 @@ export function MusicCatalogAdmin() {
                   {!filteredParticipantArtists.length && <p className="col-span-full py-3 text-center text-xs text-muted-foreground">Nenhum artista encontrado para essa pesquisa.</p>}
                 </div>
               </>
-            ) : (
-            )}
+            ) : null}
           </fieldset>
           <div className="space-y-3 rounded-lg border border-border p-3">
             <p className="text-sm font-medium">URL de cada artista</p>
