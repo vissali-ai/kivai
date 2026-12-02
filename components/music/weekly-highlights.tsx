@@ -61,7 +61,6 @@ export function WeeklyHighlights({ albums }: Props) {
                 <span className="block truncate text-[7px] font-bold leading-tight text-white sm:text-[10px]">{album.title}</span>
               </span>
             </Link>
-            <span aria-hidden="true" className="absolute left-1 top-1 z-10 grid size-4 place-items-center rounded-full border border-amber-200/60 bg-[#24113f]/90 text-[8px] font-bold text-amber-100 shadow sm:left-1.5 sm:top-1.5 sm:size-5 sm:text-[9px]">{album.highlightNumber}</span>
             <button
               type="button"
               aria-label={hasTracks ? `Reproduzir ${album.title}` : `Sem faixas disponíveis em ${album.title}`}
