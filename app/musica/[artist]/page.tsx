@@ -8,6 +8,7 @@ import { MessageCircle } from "lucide-react";
 import { MusicShareButton } from "@/components/music/music-share-button";
 import { listSiteHubs } from "@/lib/site-cms/repository";
 import { getMusicPathPrefix, musicPath } from "@/lib/music/paths";
+import { MusicEntitySave, MusicAlbumSave } from "@/components/music/music-account-features";
 
 export async function generateMetadata({ params }: { params: Promise<{ artist: string }> }): Promise<Metadata> {
   const { artist: slug } = await params;
@@ -57,7 +58,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ artist:
         <div className="min-w-0">
           <p className="text-xs uppercase tracking-widest text-muted-foreground">Artista</p>
           <h1 className="mt-1 break-words text-2xl font-bold sm:text-3xl">{artist.name}</h1>
-          <p className="mt-1 text-xs text-muted-foreground">{artistPlayCount.toLocaleString("pt-BR")} reproduções</p>
+          <p className="mt-1 text-xs text-muted-foreground">{artistPlayCount.toLocaleString("pt-BR")} reproduções</p><div className="mt-2"><MusicEntitySave kind="artist" entityId={artist.id} entityTitle={artist.name} /></div>
         </div>
       </div>
       {artist.bio && <p className="mt-5 max-w-4xl whitespace-pre-line border-t border-border pt-4 leading-7 text-muted-foreground">{artist.bio}</p>}
@@ -67,7 +68,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ artist:
       {whatsappHref ? <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"><MessageCircle className="size-4" />Contratar artista</a> : null}
     </section>
     <h2 className="mt-10 text-2xl font-semibold">Álbuns</h2>
-    <div aria-label="Álbuns do artista" className="-mx-4 mt-4 flex snap-x snap-proximity touch-pan-x gap-3 overflow-x-auto overscroll-x-contain scroll-smooth px-4 pb-4 [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:gap-4 sm:px-0">{albums.map((album) => <Link key={album.id} href={musicPath(pathPrefix, artist.slug, album.slug)} className="group flex w-[min(72vw,270px)] shrink-0 snap-start gap-3 rounded-xl border border-border bg-card p-2.5 transition-colors hover:border-primary/40"><div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-muted"><span className="sr-only">Capa do álbum</span>{album.coverUrl && <Image src={album.coverUrl} alt={`Capa de ${album.title}`} fill sizes="56px" className="object-cover" />}</div><div className="min-w-0 self-center"><h3 className="truncate text-base font-semibold">{album.title}</h3><p className="mt-0.5 text-sm text-muted-foreground">{album.tracks.length} faixas</p><p className="mt-1 text-[13px] text-primary group-hover:underline">Ver álbum →</p></div></Link>)}</div>
+    <div aria-label="Álbuns do artista" className="-mx-4 mt-4 flex snap-x snap-proximity touch-pan-x gap-3 overflow-x-auto overscroll-x-contain scroll-smooth px-4 pb-4 [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:gap-4 sm:px-0">{albums.map((album) => <article key={album.id} className="group flex w-[min(72vw,270px)] shrink-0 snap-start flex-col rounded-xl border border-border bg-card p-2.5 transition-colors hover:border-primary/40"><Link href={musicPath(pathPrefix, artist.slug, album.slug)} className="flex gap-3"><div className="relative size-14 shrink-0 overflow-hidden rounded-md bg-muted"><span className="sr-only">Capa do álbum</span>{album.coverUrl && <Image src={album.coverUrl} alt={`Capa de ${album.title}`} fill sizes="56px" className="object-cover" />}</div><div className="min-w-0 self-center"><h3 className="truncate text-base font-semibold">{album.title}</h3><p className="mt-0.5 text-sm text-muted-foreground">{album.tracks.length} faixas</p><p className="mt-1 text-[13px] text-primary group-hover:underline">Ver álbum →</p></div></Link><div className="mt-2"><MusicAlbumSave albumId={album.id} albumTitle={album.title} compact /></div></article>)}</div>
     <MusicArtistComments artistSlug={artist.slug} />
   </div></main>;
 }

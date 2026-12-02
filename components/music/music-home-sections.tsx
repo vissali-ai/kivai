@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { MusicArtist, MusicGenre } from "@/lib/music/types";
 import { getMusicGenreIcon } from "@/lib/music/genre-icon";
+import { MusicEntitySave, MusicAlbumSave } from "@/components/music/music-account-features";
 
 type AlbumItem = {
   id: string;
@@ -88,7 +89,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
                   </div>
                   <h3 className="mt-1.5 truncate text-sm font-semibold md:text-base">{album.title}</h3>
                 </PageLink>
-                <PageLink href={album.artistHref} className="mt-0.5 block truncate text-xs text-muted-foreground hover:text-primary hover:underline md:text-sm">{album.artist.name}</PageLink>
+                <PageLink href={album.artistHref} className="mt-0.5 block truncate text-xs text-muted-foreground hover:text-primary hover:underline md:text-sm">{album.artist.name}</PageLink><div className="mt-1"><MusicAlbumSave albumId={album.id} albumTitle={album.title} compact /></div>
               </article>
             ))}
           </div>
@@ -103,7 +104,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
         {artists.length ? (
           <div aria-label="Artistas" className="grid grid-cols-4 gap-3 md:grid-cols-4 md:gap-5">
             {visibleArtists.map(artist => (
-              <PageLink key={artist.id} href={artist.href} className="group min-w-0">
+              <div key={artist.id} className="group min-w-0"><PageLink href={artist.href} className="block min-w-0">
                 <div className="relative mx-auto aspect-square w-[92%] overflow-hidden rounded-full bg-muted">
                   {artist.photoUrl ? <Image src={artist.photoUrl} alt={artist.name} fill sizes="(max-width:640px) 17vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : <span className="flex h-full w-full items-center justify-center text-3xl font-semibold text-muted-foreground">{artist.name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</span>}
                 </div>
@@ -122,7 +123,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
           <div aria-label="Estilos musicais" className="grid grid-cols-3 gap-1.5 md:grid-cols-5 md:gap-3 lg:grid-cols-9">
             {visibleGenres.map(genre => {
               const Icon = getMusicGenreIcon(genre.name);
-              return <PageLink key={genre.id} href={genre.href} className="group flex min-w-0 items-center gap-1 rounded-lg border border-border bg-card p-1.5 transition-colors hover:border-primary/40 hover:bg-muted/40 md:flex-col md:items-start md:gap-1.5 md:p-3">
+              return <div key={genre.id} className="group flex min-w-0 flex-col rounded-lg border border-border bg-card p-1.5 transition-colors hover:border-primary/40 hover:bg-muted/40 md:p-3"><PageLink href={genre.href} className="flex min-w-0 items-center gap-1 md:flex-col md:items-start md:gap-1.5">
                 <span className="grid size-6 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary md:size-8"><Icon className="size-3 md:size-4" strokeWidth={1.65} /></span>
                 <span className="block min-w-0"><span className="block truncate text-[10px] font-medium leading-tight md:text-[13px]">{genre.name}</span><span className="mt-0.5 block truncate text-[9px] leading-tight text-muted-foreground md:text-[10px]">{genre.artistCount} {genre.artistCount === 1 ? "artista" : "artistas"}</span></span>
               </PageLink>;

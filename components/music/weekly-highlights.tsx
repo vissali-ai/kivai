@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, Play } from "lucide-react";
 import { useMusicPlayer } from "@/components/music/music-player-provider";
 import type { MusicAlbumListingItem } from "@/lib/music/repository";
 import type { MusicTrack } from "@/lib/music/types";
+import { MusicAlbumSave } from "@/components/music/music-account-features";
 
 type Props = {
   albums: Array<MusicAlbumListingItem & { href: string; highlightNumber: number }>;
@@ -49,7 +50,7 @@ export function WeeklyHighlights({ albums }: Props) {
             <span className="mt-0.5 block truncate text-[10px] font-medium leading-tight text-white/95 drop-shadow md:text-[10px]">{album.artist.name}</span>
           </span>
         </Link>
-        <button type="button" aria-label={hasTracks ? `Reproduzir ${album.title}` : `Sem faixas disponíveis em ${album.title}`} title={hasTracks ? "Reproduzir álbum" : "Nenhuma faixa publicada"} disabled={!hasTracks} onClick={() => playAlbum(album)}
+        <div className="absolute right-2 top-2 z-20"><MusicAlbumSave albumId={album.id} albumTitle={album.title} compact /></div>\n        <button type="button" aria-label={hasTracks ? `Reproduzir ${album.title}` : `Sem faixas disponíveis em ${album.title}`} title={hasTracks ? "Reproduzir álbum" : "Nenhuma faixa publicada"} disabled={!hasTracks} onClick={() => playAlbum(album)}
           className="absolute left-1/2 top-[40%] z-10 grid size-10 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/90 bg-[#24113f]/95 text-white shadow-lg shadow-black/40 transition hover:scale-110 hover:bg-[#41216d] disabled:cursor-not-allowed disabled:opacity-40 md:size-9">
           <Play className="ml-0.5 size-4 fill-current md:size-4" />
         </button>

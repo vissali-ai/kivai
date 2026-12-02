@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getMusicGenreBySlug } from "@/lib/music/repository";
 import { getMusicPathPrefix, musicPath } from "@/lib/music/paths";
+import { MusicEntitySave } from "@/components/music/music-account-features";
 
 export async function generateMetadata({ params }: { params: Promise<{ genre: string }> }): Promise<Metadata> {
   const { genre: slug } = await params;
@@ -28,14 +29,14 @@ export default async function MusicGenrePage({ params }: { params: Promise<{ gen
         <header className="mt-5 relative flex min-h-56 items-end overflow-hidden rounded-3xl border border-border bg-muted p-6 sm:min-h-72 sm:p-10">
           {data.genre.imageUrl ? <Image src={data.genre.imageUrl} alt="" fill priority sizes="100vw" className="object-cover" /> : null}
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />
-          <div className="relative z-10 text-white"><p className="text-xs font-semibold uppercase tracking-[.2em] text-white/75">Estilo musical</p><h1 className="mt-2 text-4xl font-bold sm:text-6xl">{data.genre.name}</h1>{data.genre.description ? <p className="mt-3 max-w-2xl text-sm leading-6 text-white/85">{data.genre.description}</p> : null}<p className="mt-3 text-xs text-white/75">{data.artists.length} {data.artists.length === 1 ? "artista" : "artistas"}</p></div>
+          <div className="relative z-10 text-white"><p className="text-xs font-semibold uppercase tracking-[.2em] text-white/75">Estilo musical</p><h1 className="mt-2 text-4xl font-bold sm:text-6xl">{data.genre.name}</h1>{data.genre.description ? <p className="mt-3 max-w-2xl text-sm leading-6 text-white/85">{data.genre.description}</p> : null}<p className="mt-3 text-xs text-white/75">{data.artists.length} {data.artists.length === 1 ? "artista" : "artistas"}</p><div className="mt-3"><MusicEntitySave kind="genre" entityId={data.genre.id} entityTitle={data.genre.name} /></div></div>
         </header>
         <section className="mt-9">
           <h2 className="text-2xl font-semibold">Artistas de {data.genre.name}</h2>
           {data.artists.length ? (
             <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {data.artists.map(({ artist, albums }) => (
-                <Link key={artist.id} href={musicPath(prefix, artist.slug)} className="group overflow-hidden rounded-2xl border border-border bg-card">
+                <article key={artist.id} className="group overflow-hidden rounded-2xl border border-border bg-card"><Link href={musicPath(prefix, artist.slug)} className="block">
                   <div className="relative aspect-[16/9] bg-muted">{(artist.coverUrl || artist.photoUrl) ? <Image src={artist.coverUrl || artist.photoUrl} alt={`Imagem de ${artist.name}`} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-cover transition-transform group-hover:scale-[1.02]" /> : null}</div>
                   <div className="p-5"><h3 className="text-xl font-semibold">{artist.name}</h3><p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{artist.bio}</p><p className="mt-4 text-xs text-primary">{albums.length} {albums.length === 1 ? "álbum" : "álbuns"}</p></div>
                 </Link>

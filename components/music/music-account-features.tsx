@@ -74,6 +74,74 @@ export function MusicAlbumSave({ albumId, albumTitle }: { albumId: string; album
   </div>;
 }
 
+
+type SavedEntityKind = "artist" | "genre";
+type SavedEntityRow = { entity_id: string };
+
+export function MusicEntitySave({ entityId, entityTitle, kind, compact = false }: {
+  entityId: string; entityTitle: string; kind: SavedEntityKind; compact?: boolean;
+}) {
+  const table = kind === "artist" ? "music_user_saved_artists" : "music_user_saved_genres";
+  const noun = kind === "artist" ? "artista" : "estilo";
+  const [saved, setSaved] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    if (!getStoredSession()?.access_token) { setLoaded(true); return; }
+    supabaseUserFetch(`/rest/v1/${table}?select=entity_id&entity_id=eq.${entityId}`)
+      .then(async response => {
+        if (!response.ok) throw new Error("Não foi possível consultar seus favoritos.");
+        const rows = await response.json() as SavedEntityRow[];
+        if (active) setSaved(rows.length > 0);
+      })
+      .catch(() => { if (active) setMessage("Não foi possível carregar o favorito."); })
+      .finally(() => { if (active) setLoaded(true); });
+    return () => { active = false; };
+  }, [entityId, table]);
+
+  async function toggle() {
+    if (!getStoredSession()?.access_token) {
+      const next = `${window.location.pathname}${window.location.search}`;
+      window.location.assign(`/conta/login?next=${encodeURIComponent(next)}`);
+      return;
+    }
+    if (!loaded || busy) return;
+    setBusy(true); setMessage("");
+    try {
+      if (saved) {
+        const response = await supabaseUserFetch(`/rest/v1/${table}?entity_id=eq.${entityId}`, { method: "DELETE" });
+        if (!response.ok) throw new Error("Não foi possível remover dos favoritos.");
+        setSaved(false); setMessage(`${noun} removido dos salvos.`);
+      } else {
+        const user = await getCurrentUser();
+        if (!user?.id) throw new Error("Sua sessão expirou. Entre novamente.");
+        const response = await supabaseUserFetch(`/rest/v1/${table}`, {
+          method: "POST", headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ user_id: user.id, entity_id: entityId }),
+        });
+        if (!response.ok && response.status !== 409) throw new Error("Não foi possível salvar nos favoritos.");
+        setSaved(true); setMessage(`${noun} salvo na sua biblioteca.`);
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível atualizar o favorito.");
+    } finally { setBusy(false); }
+  }
+
+  return <span className={compact ? "inline-flex flex-col items-center" : "inline-flex flex-col items-start"}>
+    <Button type="button" size={compact ? "icon" : "sm"} variant="outline" disabled={!loaded || busy}
+      onClick={toggle} aria-label={saved ? `Remover ${entityTitle} dos favoritos` : `Salvar ${entityTitle} nos favoritos`}
+      aria-pressed={saved} title={saved ? "Remover dos salvos" : "Salvar nos favoritos"}
+      className={compact ? "size-8 rounded-full border-white/70 bg-black/55 text-white hover:bg-black/75" : "min-h-9 rounded-full px-3"}>
+      <Star className={`size-4 ${saved ? "fill-amber-400 text-amber-500" : ""}`} />
+      {!compact ? (saved ? "Salvo" : "Salvar") : null}
+    </Button>
+    {message ? <span role="status" className="max-w-40 text-[10px] text-muted-foreground">{message}</span> : null}
+  </span>;
+}
+
 export function MusicPlaylistAdd({ trackId }: { trackId: string }) {
   const [items, setItems] = useState<Playlist[]>([]);
   const [selected, setSelected] = useState("");
