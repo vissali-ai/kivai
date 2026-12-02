@@ -40,9 +40,9 @@ export function createMediaEmbedFromUrl(rawUrl: string): MediaEmbedAttributes | 
   }
 
   if (isHost(host, ["facebook.com", "fb.watch"])) {
-    const isVideo = /\/videos?\/|\/watch\/?|fb\.watch/i.test(url.pathname + url.hostname);
+    const isVideo = /\/videos?\/|\/watch\/?|\/reels?\/?|fb\.watch/i.test(url.pathname + url.hostname);
     const plugin = isVideo ? "video" : "post";
-    return { provider: "facebook", src: `https://www.facebook.com/plugins/${plugin}.php?href=${encodeURIComponent(originalUrl)}&show_text=0`, originalUrl, aspectRatio: "16:9" };
+    return { provider: "facebook", src: `https://www.facebook.com/plugins/${plugin}.php?href=${encodeURIComponent(originalUrl)}&show_text=0`, originalUrl, aspectRatio: /\/reels?\//i.test(url.pathname) ? "9:16" : "16:9" };
   }
 
   if (isHost(host, ["tiktok.com"])) {
@@ -115,6 +115,7 @@ export const MediaEmbed = Node.create({
         allow: "autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share",
         allowfullscreen: "true",
         referrerpolicy: "strict-origin-when-cross-origin",
+        scrolling: "no",
       }],
       ["figcaption", {}, caption || "Vídeo incorporado", " · ", ["a", { href: originalUrl, target: "_blank", rel: "noopener noreferrer" }, "Abrir na plataforma"]],
     ];
