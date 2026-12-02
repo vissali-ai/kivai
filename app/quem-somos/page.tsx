@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Heart, Music2, Radio } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Quem Somos | Streaming Kivai",
-  description: "Conheça o propósito do Streaming Kivai: uma plataforma gratuita e sem anúncios para descobrir e divulgar artistas independentes.",
+  description: "Conheça o Streaming Kivai, uma plataforma gratuita e sem anúncios dedicada à descoberta e divulgação de artistas independentes.",
   alternates: { canonical: "https://streaming.kivai.com.br/quem-somos" },
 };
 
 export default function StreamingAboutPage() {
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-16 pt-52 text-foreground sm:px-6 sm:pt-28">
-      <Link href="/" className="inline-flex min-h-9 items-center gap-2 text-sm text-muted-foreground transition hover:text-foreground">
-        <ArrowLeft aria-hidden="true" className="size-4" /> Voltar ao streaming
+    <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-16 pt-32 text-foreground sm:px-6 sm:pt-28">
+      <Link href="/" className="inline-flex min-h-9 items-center text-sm text-muted-foreground transition hover:text-foreground">
+        Voltar ao streaming
       </Link>
 
       <header className="mt-8 border-b border-border pb-8">
@@ -23,55 +22,56 @@ export default function StreamingAboutPage() {
         </p>
       </header>
 
-      <div className="mt-8 space-y-7 text-sm leading-7 text-muted-foreground sm:text-base">
+      <div className="mt-8 space-y-8 text-sm leading-7 text-muted-foreground sm:text-base">
         <section>
           <h2 className="text-xl font-semibold text-foreground">Sobre o Streaming Kivai</h2>
           <p className="mt-3">
             O Streaming Kivai é uma plataforma gratuita e sem anúncios, criada para divulgar artistas independentes e facilitar
-            a descoberta de novas músicas. Nosso objetivo é aproximar quem cria música de quem gosta de conhecer novos sons,
+            a descoberta de novas músicas. Queremos aproximar quem cria música de quem gosta de conhecer novos sons,
             oferecendo um espaço digital simples e acessível para explorar artistas, álbuns e estilos musicais.
           </p>
         </section>
+
         <section>
           <h2 className="text-xl font-semibold text-foreground">Por que existimos</h2>
           <p className="mt-3">
             Acreditamos que talento existe em todos os lugares e que a música independente merece ser encontrada por novos
-            públicos. Queremos contribuir para que mais artistas tenham sua obra conhecida e para que os ouvintes encontrem
-            músicas e projetos que talvez ainda não façam parte de suas playlists.
+            públicos. Nosso propósito é ampliar as oportunidades de descoberta, dar visibilidade a diferentes trajetórias
+            musicais e aproximar artistas e ouvintes.
           </p>
         </section>
 
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-border bg-card p-4">
-            <Music2 aria-hidden="true" className="size-5 text-primary" />
-            <h2 className="mt-3 font-semibold text-foreground">Descoberta</h2>
-            <p className="mt-1 text-xs leading-5">Facilitar a descoberta de artistas, estilos e lançamentos musicais.</p>
+        <section>
+          <h2 className="text-xl font-semibold text-foreground">O que orienta nosso trabalho</h2>
+          <div className="mt-4 space-y-5">
+            <div>
+              <h3 className="font-semibold text-foreground">Descoberta</h3>
+              <p>Facilitar o encontro entre ouvintes, artistas, álbuns, estilos e novos lançamentos.</p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground">Valorização</h3>
+              <p>Contribuir para que a diversidade e a criatividade de artistas independentes alcancem novos públicos.</p>
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground">Acesso</h3>
+              <p>Oferecer uma experiência gratuita, simples e sem anúncios comerciais durante a reprodução das músicas.</p>
+            </div>
           </div>
-          <div className="rounded-xl border border-border bg-card p-4">
-            <Heart aria-hidden="true" className="size-5 text-primary" />
-            <h2 className="mt-3 font-semibold text-foreground">Valorização</h2>
-            <p className="mt-1 text-xs leading-5">Ampliar a visibilidade da diversidade e da criatividade independente.</p>
-          </div>
-          <div className="rounded-xl border border-border bg-card p-4">
-            <Radio aria-hidden="true" className="size-5 text-primary" />
-            <h2 className="mt-3 font-semibold text-foreground">Acesso</h2>
-            <p className="mt-1 text-xs leading-5">Manter uma experiência gratuita, direta e sem anúncios.</p>
-          </div>
-        </div>
+        </section>
 
         <section>
           <h2 className="text-xl font-semibold text-foreground">Parte do Ecossistema Kivai</h2>
           <p className="mt-3">
-            O Streaming Kivai integra o Ecossistema Kivai, uma iniciativa que reúne projetos e soluções digitais. Cada projeto
-            tem sua própria finalidade, e o streaming mantém seu compromisso com a música e com a divulgação de artistas
-            independentes.
+            O Streaming Kivai integra o Ecossistema Kivai, uma iniciativa que reúne projetos e soluções digitais.
+            Cada projeto tem sua própria finalidade, e o streaming mantém seu compromisso com a música e com a
+            divulgação de artistas independentes.
           </p>
         </section>
       </div>
 
       <div className="mt-9 flex flex-wrap gap-3">
-        <Link href="/" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:opacity-90">
-          Explorar músicas
+        <Link href="/como-funciona" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-5 text-sm font-semibold text-primary-foreground transition hover:opacity-90">
+          Conhecer a plataforma
         </Link>
         <a href="https://kivai.com.br" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-5 text-sm font-semibold text-foreground transition hover:border-primary/50 hover:text-primary">
           Conhecer o Ecossistema Kivai
