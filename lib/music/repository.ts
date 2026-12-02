@@ -317,7 +317,7 @@ export async function listWeeklyHighlightAlbums(limit = 14): Promise<MusicAlbumL
 }
 
 export async function listRecentMusicAlbums(limit = 8): Promise<MusicAlbumListingItem[]> {
-  const safeLimit = Math.max(1, Math.min(50, Math.floor(limit) || 8));
+  const safeLimit = Math.max(1, Math.min(90, Math.floor(limit) || 8));
   const rows = await supabaseRest<Array<AlbumRow & {
     artist: { name: string; slug: string; status: string };
   }>>(
