@@ -27,7 +27,7 @@ type Props = {
   allGenresHref: string;
 };
 
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 5;
 const MAX_PAGES = 10;
 
 function SectionHeader({ title, page, pages, previous, next }: {
@@ -79,9 +79,9 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
           previous={() => setAlbumPage(p => Math.max(1, p - 1))}
           next={() => setAlbumPage(p => Math.min(albumPages, p + 1))} />
         {albums.length ? (
-          <div aria-label="Álbuns recentes" className="flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-3 [scrollbar-width:thin] sm:grid sm:grid-cols-5 sm:gap-x-3.5 sm:overflow-visible sm:pb-0 lg:grid-cols-9">
+          <div aria-label="Álbuns recentes" className="grid grid-cols-5 gap-2 sm:gap-3.5">
             {visibleAlbums.map(album => (
-              <article key={album.id + "-" + album.artist.slug} className="group w-[38%] min-w-[38%] snap-start sm:w-auto sm:min-w-0">
+              <article key={album.id + "-" + album.artist.slug} className="group min-w-0">
                 <PageLink href={album.href} className="block">
                   <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
                     {album.coverUrl ? <Image src={album.coverUrl} alt={`Capa do álbum ${album.title}`} fill sizes="(max-width:640px) 38vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : null}
@@ -91,7 +91,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
                 <PageLink href={album.artistHref} className="mt-0.5 block truncate text-[11px] text-muted-foreground hover:text-primary hover:underline sm:text-xs">{album.artist.name}</PageLink>
               </article>
             ))}
-            {showMoreAlbums ? <PageLink href={allAlbumsHref} className="flex w-[38%] min-w-[38%] snap-start items-center justify-center rounded-lg border border-dashed border-primary/50 bg-primary/[0.04] text-sm font-semibold text-primary sm:w-auto sm:min-w-0">Ver mais</PageLink> : null}
+            {showMoreAlbums ? <PageLink href={allAlbumsHref} className="mt-3 flex justify-center text-sm font-semibold text-primary hover:underline">Ver mais álbuns</PageLink> : null}
           </div>
         ) : <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Novos lançamentos serão exibidos aqui.</p>}
       </section>
@@ -110,7 +110,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
                 <h3 className="mt-2 truncate text-center text-xs font-semibold sm:text-[13px]">{artist.name}</h3>
               </PageLink>
             ))}
-            {showMoreArtists ? <PageLink href={allArtistsHref} className="flex w-[38%] min-w-[38%] snap-start flex-col items-center justify-center gap-2 text-center text-sm font-semibold text-primary"><span className="aspect-square w-[88%] rounded-full border border-dashed border-primary/50 bg-primary/[0.04]" /><span>Ver mais</span></PageLink> : null}
+            {showMoreArtists ? <PageLink href={allArtistsHref} className="mt-3 flex justify-center text-sm font-semibold text-primary hover:underline">Ver mais artistas</PageLink> : null}
           </div>
         ) : <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Artistas serão exibidos aqui.</p>}
       </section>
