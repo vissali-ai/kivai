@@ -66,7 +66,7 @@ export function MusicGenresAdmin() {
   return (
     <section className="mt-8 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
-        <div><p className="text-[11px] font-medium uppercase tracking-[.16em] text-muted-foreground">Catálogo musical</p><h2 className="mt-1 text-lg font-semibold">Estilos musicais</h2><p className="mt-1 text-xs text-muted-foreground">Cada estilo recebe um ícone discreto automaticamente.</p></div>
+        <div><p className="text-[11px] font-medium uppercase tracking-[.16em] text-muted-foreground">Catálogo musical</p><h2 className="mt-1 text-lg font-semibold">Estilos musicais</h2></div>
         <span className="rounded-lg border border-border bg-muted/40 p-2 text-muted-foreground"><Plus className="size-4" /></span>
       </div>
       {message ? <p role="status" className="rounded-lg border border-border bg-muted/30 p-3 text-sm">{message}</p> : null}
