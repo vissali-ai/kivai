@@ -35,7 +35,7 @@ function SectionHeader({ title, page, pages, previous, next }: {
 }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <div className="flex min-w-0 items-baseline gap-2"><h2 className="truncate text-xl font-semibold sm:text-2xl">{title}</h2><span className="hidden shrink-0 text-xs tabular-nums text-muted-foreground sm:inline">{page}/{pages}</span></div>
+      <h2 className="min-w-0 truncate text-xl font-semibold sm:text-2xl">{title}</h2>
       <div className="flex shrink-0 items-center gap-2">
         <button type="button" onClick={previous} disabled={page <= 1} aria-label={`Página anterior: ${title}`}
           className="grid size-11 touch-manipulation place-items-center rounded-full border border-border bg-background text-foreground shadow-sm transition-colors hover:bg-muted active:scale-95 disabled:opacity-35 sm:size-10">
@@ -66,15 +66,16 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  const genrePageSize = isMobile ? 4 : PAGE_SIZE;
+  const albumPageSize = isMobile ? 4 : PAGE_SIZE;
+  const genrePageSize = isMobile ? 4 : 9;
   const pageCount = (length: number, size = PAGE_SIZE) => Math.max(1, Math.min(MAX_PAGES, Math.ceil(length / size)));
-  const albumPages = pageCount(albums.length);
+  const albumPages = pageCount(albums.length, albumPageSize);
   const artistPages = pageCount(artists.length);
   const genrePages = pageCount(genres.length, genrePageSize);
-  const visibleAlbums = albums.slice((albumPage - 1) * PAGE_SIZE, albumPage * PAGE_SIZE);
+  const visibleAlbums = albums.slice((albumPage - 1) * albumPageSize, albumPage * albumPageSize);
   const visibleArtists = artists.slice((artistPage - 1) * PAGE_SIZE, artistPage * PAGE_SIZE);
   const visibleGenres = genres.slice((genrePage - 1) * genrePageSize, genrePage * genrePageSize);
-  const showMoreAlbums = albumPage === albumPages && (albums.length > albumPage * PAGE_SIZE || albumPages === MAX_PAGES);
+  const showMoreAlbums = albumPage === albumPages && (albums.length > albumPage * albumPageSize || albumPages === MAX_PAGES);
   const showMoreArtists = artistPage === artistPages && (artists.length > artistPage * PAGE_SIZE || artistPages === MAX_PAGES);
   const showMoreGenres = genrePage === genrePages && (genres.length > genrePage * genrePageSize || genrePages === MAX_PAGES);
 

@@ -43,7 +43,7 @@ export default async function MusicPage() {
             <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-violet-500/15 blur-3xl" />
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-amber-400/10 blur-3xl" />
             <div className="relative mb-3 flex items-center gap-2.5 sm:mb-4">
-              <h2 className="text-lg font-bold tracking-tight text-white sm:text-xl">Destaques da Semana</h2>
+              <h2 className="text-lg font-bold tracking-tight text-white sm:text-xl">Recomendados</h2>
               <span className="ml-auto h-px flex-1 bg-gradient-to-r from-violet-200/55 to-transparent" />
             </div>
             <div className="relative">

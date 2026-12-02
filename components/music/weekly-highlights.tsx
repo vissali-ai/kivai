@@ -61,18 +61,18 @@ export function WeeklyHighlights({ albums }: Props) {
     <>
       <div className="mb-3 flex items-center justify-end gap-2 sm:hidden">
         <button type="button" onClick={() => setMobilePage(page => Math.max(0, page - 1))} disabled={mobilePage === 0}
-          aria-label="Destaques anteriores" className="grid size-10 touch-manipulation place-items-center rounded-full border border-white/30 bg-white/10 text-white shadow-sm disabled:opacity-35">
+          aria-label="Recomendados anteriores" className="grid size-10 touch-manipulation place-items-center rounded-full border border-white/30 bg-white/10 text-white shadow-sm disabled:opacity-35">
           <ChevronLeft className="size-5" />
         </button>
         <button type="button" onClick={() => setMobilePage(page => Math.min(mobilePages - 1, page + 1))} disabled={mobilePage >= mobilePages - 1}
-          aria-label="Próximos destaques" className="grid size-10 touch-manipulation place-items-center rounded-full border border-white/30 bg-white/10 text-white shadow-sm disabled:opacity-35">
+          aria-label="Próximos recomendados" className="grid size-10 touch-manipulation place-items-center rounded-full border border-white/30 bg-white/10 text-white shadow-sm disabled:opacity-35">
           <ChevronRight className="size-5" />
         </button>
       </div>
-      <div aria-label="Destaques da Semana" className="grid grid-cols-2 gap-3 sm:hidden">
+      <div aria-label="Recomendados" className="grid grid-cols-2 gap-3 sm:hidden">
         {mobileAlbums.map(renderAlbum)}
       </div>
-      <div aria-label="Destaques da Semana" className="hidden grid-cols-2 gap-3 sm:grid sm:grid-cols-4 sm:gap-2.5 md:grid-cols-5 lg:grid-cols-7">
+      <div aria-label="Recomendados" className="hidden grid-cols-2 gap-3 sm:grid sm:grid-cols-4 sm:gap-2.5 md:grid-cols-5 lg:grid-cols-7">
         {albums.map(renderAlbum)}
       </div>
     </>
