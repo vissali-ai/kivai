@@ -486,4 +486,3 @@ body:not(.kivai-streaming-host) :is(button, a, input, select, textarea, [role="b
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-}
