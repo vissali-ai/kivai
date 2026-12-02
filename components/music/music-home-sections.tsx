@@ -35,10 +35,7 @@ function SectionHeader({ title, page, pages, previous, next }: {
 }) {
   return (
     <div className="mb-4 flex items-center justify-between gap-3">
-      <div className="flex min-w-0 items-baseline gap-2">
-        <h2 className="truncate text-xl font-semibold sm:text-2xl">{title}</h2>
-        <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{page}/{pages}</span>
-      </div>
+      <h2 className="min-w-0 truncate text-xl font-semibold sm:text-2xl">{title}</h2>
       <div className="flex shrink-0 items-center gap-2">
         <button type="button" onClick={previous} disabled={page <= 1} aria-label={`Página anterior: ${title}`}
           className="grid size-11 touch-manipulation place-items-center rounded-full border border-border bg-background text-foreground shadow-sm transition-colors hover:bg-muted active:scale-95 disabled:opacity-35 sm:size-10">
@@ -84,7 +81,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
               <article key={album.id + "-" + album.artist.slug} className="group min-w-0">
                 <PageLink href={album.href} className="block">
                   <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
-                    {album.coverUrl ? <Image src={album.coverUrl} alt={`Capa do álbum ${album.title}`} fill sizes="(max-width:640px) 38vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : null}
+                    {album.coverUrl ? <Image src={album.coverUrl} alt={`Capa do álbum ${album.title}`} fill sizes="(max-width:640px) 19vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : null}
                   </div>
                   <h3 className="mt-1.5 truncate text-xs font-semibold sm:text-[13px]">{album.title}</h3>
                 </PageLink>
@@ -93,7 +90,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
             ))}
           </div>
         ) : <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Novos lançamentos serão exibidos aqui.</p>}
-      {showMoreAlbums ? <PageLink href={allAlbumsHref} className="mt-3 flex justify-center text-sm font-semibold text-primary hover:underline">Ver mais álbuns</PageLink> : null}
+        {showMoreAlbums ? <PageLink href={allAlbumsHref} className="mt-3 flex justify-center text-sm font-semibold text-primary hover:underline">Ver mais álbuns</PageLink> : null}
       </section>
 
       <section className="mt-10 sm:mt-12">
@@ -105,14 +102,14 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
             {visibleArtists.map(artist => (
               <PageLink key={artist.id} href={artist.href} className="group min-w-0">
                 <div className="relative mx-auto aspect-square w-[88%] overflow-hidden rounded-full bg-muted">
-                  {artist.photoUrl ? <Image src={artist.photoUrl} alt={artist.name} fill sizes="(max-width:640px) 34vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : <span className="flex h-full w-full items-center justify-center text-3xl font-semibold text-muted-foreground">{artist.name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</span>}
+                  {artist.photoUrl ? <Image src={artist.photoUrl} alt={artist.name} fill sizes="(max-width:640px) 17vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : <span className="flex h-full w-full items-center justify-center text-3xl font-semibold text-muted-foreground">{artist.name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</span>}
                 </div>
                 <h3 className="mt-2 truncate text-center text-xs font-semibold sm:text-[13px]">{artist.name}</h3>
               </PageLink>
             ))}
           </div>
         ) : <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Artistas serão exibidos aqui.</p>}
-      {showMoreArtists ? <PageLink href={allArtistsHref} className="mt-3 flex justify-center text-sm font-semibold text-primary hover:underline">Ver mais artistas</PageLink> : null}
+        {showMoreArtists ? <PageLink href={allArtistsHref} className="mt-3 flex justify-center text-sm font-semibold text-primary hover:underline">Ver mais artistas</PageLink> : null}
       </section>
 
       <section id="estilos-musicais" className="mt-10 scroll-mt-24 sm:mt-12">
