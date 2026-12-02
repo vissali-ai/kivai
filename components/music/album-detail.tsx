@@ -3,10 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { Play, Pause } from "lucide-react";
+import { Play, Pause, Star } from "lucide-react";
 import { useMusicPlayer } from "@/components/music/music-player-provider";
 import { MusicShareButton } from "@/components/music/music-share-button";
-import { MusicPlaylistAdd } from "@/components/music/music-account-features";
+import { MusicPlaylistAdd, MusicAlbumSave } from "@/components/music/music-account-features";
 import type { MusicCatalog } from "@/lib/music/types";
 
 export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
@@ -52,6 +52,7 @@ export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
             {album.description && <p className="mt-4 whitespace-pre-line text-sm leading-6 text-muted-foreground">{album.description}</p>}
             <div className="mt-6 flex flex-wrap gap-2">
               <button disabled={!queue.length} onClick={() => player.play(queue, 0)} className="inline-flex min-h-12 w-fit items-center gap-2 rounded-full bg-primary px-6 font-semibold text-primary-foreground disabled:opacity-50"><Play className="size-4" />Ouvir álbum</button>
+              <MusicAlbumSave albumId={album.id} albumTitle={album.title} />
               <MusicShareButton title={`${album.title} | ${artistLabel}`} text={`Ouça o álbum ${album.title}, de ${artistLabel}, no Kivai Música.`} url={albumHref} />
             </div>
           </div>

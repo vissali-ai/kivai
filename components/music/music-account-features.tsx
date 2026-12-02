@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ListPlus, LogOut, Play, Plus, Trash2 } from "lucide-react";
+import { ListPlus, LogOut, Play, Plus, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getCurrentUser, getStoredSession, signOut, supabaseUserFetch } from "@/lib/user-auth";
@@ -12,6 +12,67 @@ import { useMusicPlayer } from "@/components/music/music-player-provider";
 type Playlist = { id: string; name: string; created_at?: string };
 type Entry = { playlist_id: string; track_id: string; position: number };
 type TrackRow = { id: string; slug: string; album_id: string; title: string; track_number: number; duration_seconds: number | null; audio_url: string; full_audio: boolean; description: string; status: "draft" | "published" | "archived"; album: { title: string; cover_url: string | null; artist: { name: string; slug: string } | null } | null };
+
+type SavedAlbum = { album_id: string };
+
+export function MusicAlbumSave({ albumId, albumTitle }: { albumId: string; albumTitle: string }) {
+  const [saved, setSaved] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    if (!getStoredSession()?.access_token) { setLoaded(true); return; }
+    supabaseUserFetch(`/rest/v1/music_user_saved_albums?select=album_id&album_id=eq.${albumId}`)
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Não foi possível verificar seus álbuns salvos.");
+        const rows = await response.json() as SavedAlbum[];
+        if (active) setSaved(rows.length > 0);
+      })
+      .catch(() => { if (active) setMessage("Não foi possível carregar o status do favorito."); })
+      .finally(() => { if (active) setLoaded(true); });
+    return () => { active = false; };
+  }, [albumId]);
+
+  async function toggleSaved() {
+    if (!getStoredSession()?.access_token) {
+      const next = `${window.location.pathname}${window.location.search}`;
+      window.location.assign(`/conta/login?next=${encodeURIComponent(next)}`);
+      return;
+    }
+    if (busy || !loaded) return;
+    setBusy(true); setMessage("");
+    try {
+      if (saved) {
+        const response = await supabaseUserFetch(`/rest/v1/music_user_saved_albums?album_id=eq.${albumId}`, { method: "DELETE" });
+        if (!response.ok) throw new Error("Não foi possível remover dos favoritos.");
+        setSaved(false);
+        setMessage("Álbum removido dos salvos.");
+      } else {
+        const user = await getCurrentUser();
+        if (!user?.id) throw new Error("Sua sessão expirou. Entre novamente.");
+        const response = await supabaseUserFetch("/rest/v1/music_user_saved_albums", {
+          method: "POST",
+          headers: { Prefer: "return=minimal" },
+          body: JSON.stringify({ user_id: user.id, album_id: albumId }),
+        });
+        if (!response.ok && response.status !== 409) throw new Error("Não foi possível salvar o álbum.");
+        setSaved(true);
+        setMessage("Álbum salvo na sua biblioteca.");
+      }
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível atualizar o favorito.");
+    } finally { setBusy(false); }
+  }
+
+  return <div className="flex flex-col items-start gap-1">
+    <Button type="button" variant="outline" disabled={!loaded || busy} onClick={toggleSaved} aria-label={saved ? `Remover ${albumTitle} dos salvos` : `Salvar ${albumTitle}`} aria-pressed={saved} className="min-h-12 rounded-full px-4">
+      <Star className={`size-4 ${saved ? "fill-amber-400 text-amber-500" : ""}`} />{saved ? "Salvo" : "Salvar álbum"}
+    </Button>
+    {message ? <span role="status" className="text-[11px] text-muted-foreground">{message}</span> : null}
+  </div>;
+}
 
 export function MusicPlaylistAdd({ trackId }: { trackId: string }) {
   const [items, setItems] = useState<Playlist[]>([]);
