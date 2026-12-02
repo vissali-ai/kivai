@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { MusicArtist, MusicGenre } from "@/lib/music/types";
 import { getMusicGenreIcon } from "@/lib/music/genre-icon";
 import { MusicEntitySave, MusicAlbumSave } from "@/components/music/music-account-features";
+import { AlbumPlayButton } from "@/components/music/album-play-button";
 
 type AlbumItem = {
   id: string;
@@ -83,13 +84,16 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
           <div aria-label="Álbuns recentes" className="grid grid-cols-4 gap-3 md:grid-cols-4 md:gap-5">
             {visibleAlbums.map(album => (
               <article key={album.id + "-" + album.artist.slug} className="group min-w-0">
-                <PageLink href={album.href} className="block">
-                  <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
-                    {album.coverUrl ? <Image src={album.coverUrl} alt={`Capa do álbum ${album.title}`} fill sizes="(max-width:640px) 19vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : null}
-                    <div className="absolute left-2 top-2 z-10"><MusicAlbumSave albumId={album.id} albumTitle={album.title} compact /></div>
-                  </div>
-                  <h3 className="mt-1.5 truncate text-sm font-semibold md:text-base">{album.title}</h3>
-                </PageLink>
+                <div>
+  <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
+    <PageLink href={album.href} className="absolute inset-0 block">
+      {album.coverUrl ? <Image src={album.coverUrl} alt={"Capa do álbum " + album.title} fill sizes="(max-width:640px) 19vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : null}
+    </PageLink>
+    <div className="absolute left-2 top-2 z-10"><MusicAlbumSave albumId={album.id} albumTitle={album.title} compact /></div>
+    <AlbumPlayButton artistSlug={album.artist.slug} albumSlug={album.slug} albumTitle={album.title} artistName={album.artist.name} coverUrl={album.coverUrl} />
+  </div>
+  <PageLink href={album.href} className="mt-1.5 block truncate text-sm font-semibold md:text-base">{album.title}</PageLink>
+</div>
                 <PageLink href={album.artistHref} className="mt-0.5 block truncate text-xs text-muted-foreground hover:text-primary hover:underline md:text-sm">{album.artist.name}</PageLink>
               </article>
             ))}
