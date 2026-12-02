@@ -146,7 +146,7 @@ export async function saveMusicTrack(input:Record<string,unknown>) {
  if(conflicts.length){let suffix=2;const base=slug;while((await supabaseRest<Array<{id:string}>>(`music_tracks?select=id&album_id=eq.${enc(albumId)}&slug=eq.${enc(`${base}-${suffix}`)}${id?`&id=neq.${enc(id)}`:""}`)).length)suffix++;slug=`${base}-${suffix}`;}
  let restoredPlayCount=0;
  if(!id){
-  const albums=await supabaseRest<Array<{slug:string;artist:{slug:string}|null}>>(`music_albums?select=slug,artist:music_artists!inner(slug)&id=eq.${enc(albumId)}&limit=1`);
+  const albums=await supabaseRest<Array<{slug:string;artist:{slug:string}|null}>>(`music_albums?select=slug,artist:music_artists!music_albums_artist_id_fkey!inner(slug)&id=eq.${enc(albumId)}&limit=1`);
   const album=albums[0];
   if(album?.artist?.slug){
    const titleKey=title.toLowerCase().trim().replace(/\s+/g," ");
