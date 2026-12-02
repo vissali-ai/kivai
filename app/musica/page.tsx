@@ -43,10 +43,10 @@ export default async function MusicPage() {
   }));
 
   return (
-    <main className="min-h-screen bg-background px-4 pb-28 pt-52 text-foreground sm:px-6 sm:pt-20">
+    <main className="bg-background px-4 pb-28 pt-32 text-foreground sm:px-6 sm:pt-20">
       <div className="mx-auto max-w-6xl">
         {highlights.length ? (
-          <section className="relative mt-4 overflow-hidden rounded-2xl border border-violet-300/40 bg-gradient-to-br from-[#21113d] via-[#29134b] to-[#17152f] p-3 shadow-[0_14px_45px_rgba(71,35,125,0.18)] sm:rounded-3xl sm:p-5">
+          <section className="relative mt-2 overflow-hidden rounded-2xl border border-violet-300/40 bg-gradient-to-br from-[#21113d] via-[#29134b] to-[#17152f] p-3 shadow-[0_14px_45px_rgba(71,35,125,0.18)] sm:mt-4 sm:rounded-3xl sm:p-5">
             <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 size-64 rounded-full bg-violet-500/15 blur-3xl" />
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 left-1/3 size-56 rounded-full bg-amber-400/10 blur-3xl" />
             <div className="relative mb-3 flex items-center gap-2.5 sm:mb-4">

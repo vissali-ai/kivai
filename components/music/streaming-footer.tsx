@@ -4,30 +4,26 @@ import { ArrowUpRight } from "lucide-react";
 export function StreamingFooter() {
   return (
     <footer className="mt-auto border-t border-border bg-background/95">
-      <div className="mx-auto w-full max-w-none px-4 py-6 pb-36 sm:px-6 md:py-8 md:pb-8">
+      <div className="mx-auto w-full max-w-none px-4 py-5 pb-32 sm:px-6 md:py-7 md:pb-8">
         <div className="w-full text-center">
           <p className="text-sm font-semibold tracking-tight text-foreground">Streaming Kivai</p>
-          <p className="mx-auto mt-2 w-full max-w-none text-xs leading-6 text-muted-foreground md:text-sm">
-            Uma plataforma gratuita e sem anúncios, criada para ampliar a descoberta e a divulgação de artistas independentes.
-            Nosso propósito é aproximar artistas e ouvintes e dar visibilidade a novos talentos.
+          <p className="mx-auto mt-1.5 w-full max-w-none text-xs leading-5 text-muted-foreground md:mt-2 md:text-sm md:leading-6">
+            Plataforma gratuita e sem anúncios dedicada à descoberta e divulgação de artistas independentes.
+            Conectamos artistas e ouvintes para dar visibilidade a novos talentos.
           </p>
         </div>
 
-        <nav aria-label="Links institucionais do Streaming Kivai" className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-3 text-[11px] text-muted-foreground md:gap-x-5 md:text-xs">
+        <nav aria-label="Links institucionais do Streaming Kivai" className="mx-auto mt-4 grid max-w-md grid-cols-2 items-center justify-items-center gap-x-3 gap-y-2.5 text-[11px] text-muted-foreground md:mt-5 md:flex md:max-w-none md:flex-wrap md:justify-center md:gap-x-5 md:gap-y-2 md:text-xs">
           <Link href="/quem-somos" className="font-medium text-foreground transition hover:text-primary hover:underline">Quem Somos</Link>
-          <span aria-hidden="true" className="text-border">•</span>
           <a href="https://kivai.com.br" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium text-foreground transition hover:text-primary hover:underline">
             Ecossistema Kivai <ArrowUpRight aria-hidden="true" className="size-3" />
           </a>
-          <span aria-hidden="true" className="text-border">•</span>
           <Link href="/privacidade" className="transition hover:text-foreground hover:underline">Privacidade</Link>
-          <span aria-hidden="true" className="text-border">•</span>
           <Link href="/termos" className="transition hover:text-foreground hover:underline">Termos de uso</Link>
-          <span aria-hidden="true" className="text-border">•</span>
-          <Link href="/contato" className="transition hover:text-foreground hover:underline">Contato</Link>
+          <Link href="/contato" className="col-span-2 justify-self-center transition hover:text-foreground hover:underline md:col-span-1">Contato</Link>
         </nav>
 
-        <p className="mt-4 text-center text-[10px] text-muted-foreground/75">
+        <p className="mt-3 text-center text-[10px] text-muted-foreground/75 md:mt-4">
           © {new Date().getFullYear()} Streaming Kivai. Todos os direitos reservados.
         </p>
       </div>
