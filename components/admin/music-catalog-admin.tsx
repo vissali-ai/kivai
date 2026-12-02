@@ -116,7 +116,7 @@ export function MusicCatalogAdmin() {
     }
     const values = row as unknown as Record<string, unknown>;
     const mapped = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null && value !== undefined && !Array.isArray(value)).map(([key, value]) => [key, String(value)]));
-    if (type === "album") { const album = row as MusicAlbum; mapped.artistIds = (album.artistIds ?? [album.artistId]).join(","); mapped.artistSlugs = JSON.stringify(album.artistSlugs ?? Object.fromEntries((album.artistIds ?? [album.artistId]).map(artistId => [artistId, album.slug]))); }
+    if (type === "album") { const album = row as MusicAlbum; mapped.artistIds = (album.artistIds ?? [album.artistId]).join(","); mapped.artistSlugs = JSON.stringify(album.artistSlugs ?? Object.fromEntries((album.artistIds ?? [album.artistId]).map(artistId => [artistId, album.slug]))); mapped.weeklyHighlight = String(Boolean(album.weeklyHighlightOrder)); }
     setFields(mapped);
   }
 
