@@ -66,17 +66,18 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
     media.addEventListener("change", update);
     return () => media.removeEventListener("change", update);
   }, []);
-  const albumPageSize = isMobile ? 4 : PAGE_SIZE;
+  const albumPageSize = 4;
+  const artistPageSize = isMobile ? PAGE_SIZE : 4;
   const genrePageSize = isMobile ? 4 : 9;
   const pageCount = (length: number, size = PAGE_SIZE) => Math.max(1, Math.min(MAX_PAGES, Math.ceil(length / size)));
   const albumPages = pageCount(albums.length, albumPageSize);
-  const artistPages = pageCount(artists.length);
+  const artistPages = pageCount(artists.length, artistPageSize);
   const genrePages = pageCount(genres.length, genrePageSize);
   const visibleAlbums = albums.slice((albumPage - 1) * albumPageSize, albumPage * albumPageSize);
-  const visibleArtists = artists.slice((artistPage - 1) * PAGE_SIZE, artistPage * PAGE_SIZE);
+  const visibleArtists = artists.slice((artistPage - 1) * artistPageSize, artistPage * artistPageSize);
   const visibleGenres = genres.slice((genrePage - 1) * genrePageSize, genrePage * genrePageSize);
   const showMoreAlbums = albumPage === albumPages && (albums.length > albumPage * albumPageSize || albumPages === MAX_PAGES);
-  const showMoreArtists = artistPage === artistPages && (artists.length > artistPage * PAGE_SIZE || artistPages === MAX_PAGES);
+  const showMoreArtists = artistPage === artistPages && (artists.length > artistPage * artistPageSize || artistPages === MAX_PAGES);
   const showMoreGenres = genrePage === genrePages && (genres.length > genrePage * genrePageSize || genrePages === MAX_PAGES);
 
   return (
@@ -86,16 +87,16 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
           previous={() => setAlbumPage(p => Math.max(1, p - 1))}
           next={() => setAlbumPage(p => Math.min(albumPages, p + 1))} />
         {albums.length ? (
-          <div aria-label="Álbuns recentes" className="grid grid-cols-5 gap-2 sm:gap-3.5">
+          <div aria-label="Álbuns recentes" className="grid grid-cols-5 gap-2 sm:grid-cols-4 sm:gap-5">
             {visibleAlbums.map(album => (
               <article key={album.id + "-" + album.artist.slug} className="group min-w-0">
                 <PageLink href={album.href} className="block">
                   <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
                     {album.coverUrl ? <Image src={album.coverUrl} alt={`Capa do álbum ${album.title}`} fill sizes="(max-width:640px) 19vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : null}
                   </div>
-                  <h3 className="mt-1.5 truncate text-xs font-semibold sm:text-[13px]">{album.title}</h3>
+                  <h3 className="mt-1.5 truncate text-xs font-semibold sm:text-base">{album.title}</h3>
                 </PageLink>
-                <PageLink href={album.artistHref} className="mt-0.5 block truncate text-[11px] text-muted-foreground hover:text-primary hover:underline sm:text-xs">{album.artist.name}</PageLink>
+                <PageLink href={album.artistHref} className="mt-0.5 block truncate text-[11px] text-muted-foreground hover:text-primary hover:underline sm:text-sm">{album.artist.name}</PageLink>
               </article>
             ))}
           </div>
@@ -108,13 +109,13 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
           previous={() => setArtistPage(p => Math.max(1, p - 1))}
           next={() => setArtistPage(p => Math.min(artistPages, p + 1))} />
         {artists.length ? (
-          <div aria-label="Artistas" className="grid grid-cols-5 gap-2 sm:gap-3.5">
+          <div aria-label="Artistas" className="grid grid-cols-5 gap-2 sm:grid-cols-4 sm:gap-5">
             {visibleArtists.map(artist => (
               <PageLink key={artist.id} href={artist.href} className="group min-w-0">
-                <div className="relative mx-auto aspect-square w-[88%] overflow-hidden rounded-full bg-muted">
+                <div className="relative mx-auto aspect-square w-[92%] overflow-hidden rounded-full bg-muted">
                   {artist.photoUrl ? <Image src={artist.photoUrl} alt={artist.name} fill sizes="(max-width:640px) 17vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : <span className="flex h-full w-full items-center justify-center text-3xl font-semibold text-muted-foreground">{artist.name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</span>}
                 </div>
-                <h3 className="mt-2 truncate text-center text-xs font-semibold sm:text-[13px]">{artist.name}</h3>
+                <h3 className="mt-2 truncate text-center text-xs font-semibold sm:text-base">{artist.name}</h3>
               </PageLink>
             ))}
           </div>
