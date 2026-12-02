@@ -48,8 +48,11 @@ function putMusicFile(url: string, file: File, mime: string, progress?: (value: 
     xhr.open("PUT", url);
     xhr.setRequestHeader("Content-Type", mime);
     xhr.upload.onprogress = event => { if (event.lengthComputable) progress?.(Math.round(event.loaded / event.total * 100)); };
-    xhr.onload = () => xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error("O armazenamento não aceitou o MP3."));
-    xhr.onerror = () => reject(new Error("Falha de conexão durante o envio."));
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new Error(`Armazenamento recusou o arquivo (HTTP ${xhr.status})${xhr.responseText ? `: ${xhr.responseText.slice(0, 240)}` : "."}`));
+    };
+    xhr.onerror = () => reject(new Error("Falha de rede/CORS ao enviar para o armazenamento. Verifique a política CORS do bucket R2 para permitir PUT a partir de https://kivai.com.br com o cabeçalho Content-Type."));
     xhr.send(file);
   });
 }
@@ -178,9 +181,11 @@ export function MusicCatalogAdmin() {
     setBusy(true);
     let nextNumber = Math.max(0, ...data.tracks.filter(track => track.albumId === batchAlbumId).map(track => track.trackNumber)) + 1;
     const failed: typeof batchFiles = [];
+    const failures: string[] = [];
     let completed = 0;
-    for (const item of batchFiles) {
-      setBatchProgress({ current: completed + failed.length + 1, total: batchFiles.length, percent: 0, label: item.file.name });
+    for (let index = 0; index < batchFiles.length; index++) {
+      const item = batchFiles[index];
+      setBatchProgress({ current: index + 1, total: batchFiles.length, percent: 0, label: item.file.name });
       try {
         const duration = item.duration || await readAudioDuration(item.file);
         const mime = item.file.type === "audio/mp3" ? "audio/mp3" : "audio/mpeg";
@@ -193,12 +198,17 @@ export function MusicCatalogAdmin() {
         if (!saved.ok) throw new Error(result.error ?? "Falha ao salvar faixa.");
         nextNumber += 1;
         completed += 1;
-      } catch { failed.push(item); }
+      } catch (error) {
+        failed.push(item);
+        failures.push(`${item.file.name}: ${error instanceof Error ? error.message : "erro desconhecido"}`);
+      }
     }
     await refresh();
     setBatchFiles(failed);
-    setBatchProgress({ current: completed + failed.length, total: completed + failed.length, percent: 100, label: "" });
-    setMessage(failed.length ? `${completed} música(s) adicionada(s). ${failed.length} falharam e ficaram disponíveis para nova tentativa.` : `${completed} música(s) adicionada(s) ao álbum com duração identificada automaticamente.`);
+    setBatchProgress({ current: batchFiles.length, total: batchFiles.length, percent: 100, label: "" });
+    setMessage(failed.length
+      ? `${completed} música(s) adicionada(s). ${failed.length} falharam e ficaram disponíveis para nova tentativa. Detalhes: ${failures.slice(0, 3).join(" | ")}`
+      : `${completed} música(s) adicionada(s) ao álbum com duração identificada automaticamente.`);
     setBusy(false);
   }
 
