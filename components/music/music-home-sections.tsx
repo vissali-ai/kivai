@@ -86,6 +86,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
                 <PageLink href={album.href} className="block">
                   <div className="relative aspect-square overflow-hidden rounded-lg bg-muted">
                     {album.coverUrl ? <Image src={album.coverUrl} alt={`Capa do álbum ${album.title}`} fill sizes="(max-width:640px) 19vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : null}
+                    <div className="absolute left-2 top-2 z-10"><MusicAlbumSave albumId={album.id} albumTitle={album.title} compact /></div>
                   </div>
                   <h3 className="mt-1.5 truncate text-sm font-semibold md:text-base">{album.title}</h3>
                 </PageLink>
@@ -107,10 +108,10 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
               <div key={artist.id} className="group min-w-0"><PageLink href={artist.href} className="block min-w-0">
                 <div className="relative mx-auto aspect-square w-[92%] overflow-hidden rounded-full bg-muted">
                   {artist.photoUrl ? <Image src={artist.photoUrl} alt={artist.name} fill sizes="(max-width:640px) 17vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : <span className="flex h-full w-full items-center justify-center text-3xl font-semibold text-muted-foreground">{artist.name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</span>}
+                  <div className="absolute left-2 top-2 z-10"><MusicEntitySave kind="artist" entityId={artist.id} entityTitle={artist.name} compact /></div>
                 </div>
                 <h3 className="mt-2 truncate text-center text-sm font-semibold md:text-base">{artist.name}</h3>
               </PageLink>
-                <div className="mt-1 flex justify-center"><MusicEntitySave kind="artist" entityId={artist.id} entityTitle={artist.name} compact /></div>
               </div>
             ))}
           </div>
