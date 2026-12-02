@@ -10,7 +10,7 @@ const STREAMING_RESERVED_PATHS = new Set([
   "admin", "ads.txt", "ajuda", "api", "aprovar", "blog", "cadastro",
   "conta", "contato", "creditos", "dashboard", "ferramentas", "login",
   "manifest.webmanifest", "metodologia", "noticias", "paginas", "pdf", "planos",
-  "premium", "privacidade", "recursos", "robots.txt", "seguranca",
+  "premium", "privacidade", "quem-somos", "recursos", "robots.txt", "seguranca",
   "servicos", "sobre", "sitemap.xml", "termos", "trafego", "sw.js",
   "opengraph-image", "twitter-image", "pwa-icon",
 ]);
