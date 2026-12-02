@@ -1,11 +1,12 @@
 import Link from "next/link";
 import Image from "next/image";
-import { listMusicArtists, listRecentMusicAlbums, listMusicGenres } from "@/lib/music/repository";
+import { listMusicArtists, listRecentMusicAlbums, listMusicGenres, listWeeklyHighlightAlbums } from "@/lib/music/repository";
 import { getMusicPathPrefix, musicPath } from "@/lib/music/paths";
 import { getMusicGenreIcon } from "@/lib/music/genre-icon";
 
 export default async function MusicPage() {
-  const [recentAlbums, artists, genres, pathPrefix] = await Promise.all([
+  const [highlightAlbums, recentAlbums, artists, genres, pathPrefix] = await Promise.all([
+    listWeeklyHighlightAlbums(14),
     listRecentMusicAlbums(8),
     listMusicArtists(),
     listMusicGenres(),
@@ -20,6 +21,46 @@ export default async function MusicPage() {
     <main className="min-h-screen bg-background px-4 pb-28 pt-24 text-foreground sm:px-6 sm:pt-20">
       <div className="mx-auto max-w-6xl">
         <section className="mt-4">
+          <div className="mb-4"><h2 className="text-2xl font-semibold">Destaques da Semana</h2></div>
+          {highlightAlbums.length ? (
+            <div aria-label="Destaques da Semana" className="grid grid-cols-1 gap-3 sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-7 sm:gap-4">
+              {highlightAlbums.map((album, index) => {
+                const styles = [
+                  "border-violet-400/40 bg-gradient-to-br from-violet-950 via-violet-800 to-indigo-700",
+                  "border-amber-300/50 bg-gradient-to-br from-amber-950 via-orange-800 to-rose-700",
+                  "border-cyan-300/40 bg-gradient-to-br from-slate-950 via-cyan-900 to-blue-700",
+                  "border-fuchsia-300/40 bg-gradient-to-br from-fuchsia-950 via-purple-800 to-pink-700",
+                  "border-emerald-300/40 bg-gradient-to-br from-emerald-950 via-teal-800 to-cyan-700",
+                  "border-rose-300/40 bg-gradient-to-br from-rose-950 via-red-800 to-orange-700",
+                  "border-sky-300/40 bg-gradient-to-br from-sky-950 via-blue-800 to-indigo-700",
+                  "border-lime-300/40 bg-gradient-to-br from-lime-950 via-green-800 to-emerald-700",
+                  "border-pink-300/40 bg-gradient-to-br from-pink-950 via-rose-800 to-red-700",
+                  "border-indigo-300/40 bg-gradient-to-br from-indigo-950 via-blue-900 to-slate-700",
+                  "border-orange-300/40 bg-gradient-to-br from-orange-950 via-amber-800 to-yellow-700",
+                  "border-teal-300/40 bg-gradient-to-br from-teal-950 via-emerald-800 to-green-700",
+                  "border-purple-300/40 bg-gradient-to-br from-purple-950 via-fuchsia-800 to-violet-700",
+                  "border-blue-300/40 bg-gradient-to-br from-blue-950 via-indigo-800 to-violet-700",
+                ];
+                return (
+                  <Link key={album.id} href={musicPath(pathPrefix, album.artist.slug, album.slug)} className={`group relative flex min-h-[104px] items-center gap-3 overflow-hidden rounded-2xl border p-3 text-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${styles[index % styles.length]}`}>
+                    <span aria-hidden="true" className="absolute -right-5 -top-8 size-28 rounded-full border-[12px] border-white/20 opacity-30" />
+                    <span className="relative size-[76px] shrink-0 overflow-hidden rounded-xl bg-black/20 shadow-lg ring-1 ring-white/25">
+                      {album.coverUrl ? <Image src={album.coverUrl} alt={`Capa do álbum ${album.title}`} fill sizes="76px" className="object-cover transition-transform duration-500 group-hover:scale-110" /> : null}
+                    </span>
+                    <span className="relative min-w-0 flex-1">
+                      <span className="block truncate text-[11px] font-semibold uppercase tracking-[.14em] text-white/70">{album.artist.name}</span>
+                      <span className="mt-1 block line-clamp-2 text-sm font-bold leading-tight sm:text-base">{album.title}</span>
+                      <span className="mt-2 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-white/75">Ouvir álbum <span aria-hidden="true">↗</span></span>
+                    </span>
+                    <span aria-hidden="true" className="relative ml-auto grid size-8 shrink-0 place-items-center rounded-full border border-white/25 bg-white/10 text-lg backdrop-blur transition group-hover:scale-110 group-hover:bg-white/20">▶</span>
+                  </Link>
+                );
+              })}
+            </div>
+          ) : null}
+        </section>
+
+        <section className="mt-12">
           <div className="mb-4 flex items-end justify-between gap-3">
             <div><h2 className="text-2xl font-semibold">Mais recentes</h2></div>
             <Link
