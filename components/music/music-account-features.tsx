@@ -15,7 +15,7 @@ type TrackRow = { id: string; slug: string; album_id: string; title: string; tra
 
 type SavedAlbum = { album_id: string };
 
-export function MusicAlbumSave({ albumId, albumTitle, compact = false }: { albumId: string; albumTitle: string; compact?: boolean }) {
+export function MusicAlbumSave({ albumId, albumTitle, compact = true }: { albumId: string; albumTitle: string; compact?: boolean }) {
   const [saved, setSaved] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -82,7 +82,7 @@ export function MusicAlbumSave({ albumId, albumTitle, compact = false }: { album
 type SavedEntityKind = "artist" | "genre";
 type SavedEntityRow = { entity_id: string };
 
-export function MusicEntitySave({ entityId, entityTitle, kind, compact = false }: {
+export function MusicEntitySave({ entityId, entityTitle, kind, compact = true }: {
   entityId: string; entityTitle: string; kind: SavedEntityKind; compact?: boolean;
 }) {
   const table = kind === "artist" ? "music_user_saved_artists" : "music_user_saved_genres";
