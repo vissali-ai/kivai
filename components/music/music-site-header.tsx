@@ -22,6 +22,7 @@ export function MusicSiteHeader() {
         <Button asChild size="sm" variant="ghost" className="hidden sm:inline-flex"><Link href="/noticias" target="_blank" rel="noopener noreferrer" aria-label="Notícias"><Newspaper className="size-4 sm:mr-1" /><span className="hidden sm:inline">Notícias</span></Link></Button>
         <Button asChild size="sm" variant="ghost"><Link href="https://kivai.com.br" target="_blank" rel="noopener noreferrer" aria-label="Ferramentas Kivai"><Wrench className="size-4 sm:mr-1" /><span className="hidden sm:inline">Ferramentas Kivai</span></Link></Button>
         <StreamingHomeActions compact compactLabel="" />
+        <Button asChild size="sm" variant="outline" className="px-2.5 text-xs sm:px-3 sm:text-sm"><Link href="/lancamentos" aria-label="Biblioteca">Biblioteca</Link></Button>
         <Button asChild size="sm" variant={loggedIn ? "default" : "outline"}><Link aria-label={loggedIn ? "Minha biblioteca" : "Entrar na conta"} href={loggedIn ? "/minha-biblioteca" : "/conta/login?next=%2Fminha-biblioteca"}>{loggedIn ? <Library className="size-4" /> : <LogIn className="size-4" />}<span className="hidden sm:inline">{loggedIn ? "Minha biblioteca" : "Entrar"}</span></Link></Button>
       </nav>
       <div className="order-3 h-8 w-full pb-0 sm:order-2 sm:h-auto sm:w-[min(38vw,360px)]"><MusicGlobalSearch /></div>
