@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { MusicAlbum, MusicArtist, MusicTrack } from "@/lib/music/types";
+import { slugify } from "@/lib/blog/slug";
 
 type MusicKind = "artist" | "album" | "track";
 type MusicRow = MusicArtist | MusicAlbum | MusicTrack;
@@ -139,7 +140,7 @@ export function MusicCatalogAdmin() {
     setId(row?.id ?? "");
     setPendingDelete(null);
     if (!row) {
-      setFields({ status: "draft", ...(type === "album" ? { weeklyHighlight: "false" } : {}), ...(type === "track" ? { trackNumber: String(data.tracks.length + 1) } : {}) });
+      setFields({ status: type === "track" ? "published" : "draft", ...(type === "album" ? { weeklyHighlight: "false" } : {}), ...(type === "track" ? { trackNumber: String(data.tracks.length + 1) } : {}) });
       return;
     }
     const values = row as unknown as Record<string, unknown>;
@@ -221,7 +222,7 @@ export function MusicCatalogAdmin() {
         const signed = await prepared.json();
         if (!prepared.ok) throw new Error(signed.error ?? "Falha ao preparar upload.");
         await putMusicFile(signed.uploadUrl, item.file, mime, percent => setBatchProgress(current => ({ ...current, percent })));
-        const saved = await fetch("/api/admin/music", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "track", albumId: batchAlbumId, title: item.title.trim() || item.file.name.replace(/\.mp3$/i, ""), trackNumber: nextNumber, durationSeconds: duration, audioUrl: signed.publicUrl, status: fields.status ?? "draft" }) });
+        const saved = await fetch("/api/admin/music", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "track", albumId: batchAlbumId, title: item.title.trim() || item.file.name.replace(/\.mp3$/i, ""), slug: slugify(`${(item.title.trim() || item.file.name.replace(/\.mp3$/i, "")).replace(/^\s*\d+\s*[-._)]\s*/, "")} ${data.albums.find(album => album.id === batchAlbumId)?.title ?? ""}`), trackNumber: nextNumber, durationSeconds: duration, audioUrl: signed.publicUrl, status: "published" }) });
         const result = await saved.json();
         if (!saved.ok) throw new Error(result.error ?? "Falha ao salvar faixa.");
         nextNumber += 1;
@@ -358,7 +359,7 @@ export function MusicCatalogAdmin() {
                   event.preventDefault();
                   setId("");
                   setKind("track");
-                  setFields({ status: "draft", albumId: album.id, trackNumber: String(Math.max(0, ...tracks.map(track => track.trackNumber)) + 1) });
+                  setFields({ status: "published", albumId: album.id, trackNumber: String(Math.max(0, ...tracks.map(track => track.trackNumber)) + 1) });
                   setBatchAlbumId(album.id);
                   setBatchFiles([]);
                   setBatchProgress({ current: 0, total: 0, percent: 0, label: "" });
