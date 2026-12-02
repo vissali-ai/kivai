@@ -1,6 +1,15 @@
 import sanitizeHtml from "sanitize-html";
 
-const allowedIframeHost = /^(www\.)?(youtube\.com|youtube-nocookie\.com)$/i;
+const allowedIframeHosts = new Set([
+  "www.youtube.com",
+  "www.youtube-nocookie.com",
+  "www.instagram.com",
+  "www.facebook.com",
+  "facebook.com",
+  "www.tiktok.com",
+  "platform.twitter.com",
+  "player.vimeo.com",
+]);
 
 export function sanitizePostHtml(value: string) {
   return sanitizeHtml(value, {
@@ -11,7 +20,8 @@ export function sanitizePostHtml(value: string) {
     allowedAttributes: {
       a: ["href", "target", "rel"],
       img: ["src", "alt", "title", "width", "height", "loading"],
-      iframe: ["src", "title", "allow", "allowfullscreen", "loading"],
+      iframe: ["src", "title", "allow", "allowfullscreen", "loading", "referrerpolicy", "width", "height"],
+      figure: ["data-media-embed", "data-provider", "data-aspect-ratio", "data-original-url", "class"],
       div: ["data-youtube-video"],
     },
     allowedSchemes: ["http", "https", "mailto"],
@@ -27,7 +37,7 @@ export function sanitizePostHtml(value: string) {
       iframe: (_tagName, attribs) => {
         try {
           const url = new URL(attribs.src ?? "");
-          if (!allowedIframeHost.test(url.hostname)) return { tagName: "p", attribs: {}, text: "" };
+          if (url.protocol !== "https:" || !allowedIframeHosts.has(url.hostname.toLowerCase())) return { tagName: "p", attribs: {}, text: "" };
         } catch {
           return { tagName: "p", attribs: {}, text: "" };
         }
