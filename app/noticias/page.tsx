@@ -16,7 +16,7 @@ export default async function StreamingNewsPage() {
   const host = (await headers()).get("host")?.split(":")[0]?.toLowerCase();
   if (host !== "streaming.kivai.com.br") notFound();
   const posts = filterIndexablePosts(await listPublishedPosts("kivai_streaming"));
-  return <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 pt-12 sm:px-6 lg:px-8">
+  return <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-16 pt-52 sm:px-6 sm:pt-24 lg:px-8">
     <header className="border-b border-border pb-8">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Streaming Kivai</p>
       <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Notícias</h1>

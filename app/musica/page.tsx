@@ -43,7 +43,7 @@ export default async function MusicPage() {
   }));
 
   return (
-    <main className="min-h-screen bg-background px-4 pb-28 pt-24 text-foreground sm:px-6 sm:pt-20">
+    <main className="min-h-screen bg-background px-4 pb-28 pt-52 text-foreground sm:px-6 sm:pt-20">
       <div className="mx-auto max-w-6xl">
         {highlights.length ? (
           <section className="relative mt-4 overflow-hidden rounded-2xl border border-violet-300/40 bg-gradient-to-br from-[#21113d] via-[#29134b] to-[#17152f] p-3 shadow-[0_14px_45px_rgba(71,35,125,0.18)] sm:rounded-3xl sm:p-5">
