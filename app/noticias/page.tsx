@@ -20,7 +20,7 @@ export default async function StreamingNewsPage() {
     <header className="border-b border-border pb-8">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Streaming Kivai</p>
       <h1 className="mt-3 text-4xl font-semibold tracking-tight sm:text-5xl">Notícias</h1>
-      <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground">Novidades, notícias e conteúdos editoriais publicados no Streaming Kivai.</p>
+      <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground">Novidades, notícias e conteúdos sobre música e entretenimento.</p>
     </header>
     {posts.length ? <PostList posts={posts} hrefPrefix="/noticias" /> : <div className="mt-8 border border-border p-8"><h2 className="font-semibold">Em breve, novas notícias.</h2><p className="mt-2 text-sm text-muted-foreground">As publicações destinadas ao Streaming Kivai aparecerão nesta página.</p></div>}
   </main>;

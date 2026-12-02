@@ -18,23 +18,39 @@ export function useMusicPlayer() {
   return value;
 }
 
-export function MusicPlayerProvider({ children, isStreamingHost }: { children: React.ReactNode; isStreamingHost: boolean }) {
+export function MusicPlayerProvider({ children, isStreamingHost, initialQueue = [] }: { children: React.ReactNode; isStreamingHost: boolean; initialQueue?: Item[] }) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const playRequestRef = useRef(0);
   const activeAudioUrlRef = useRef<string | null>(null);
   const listenedSecondsRef = useRef(0);
   const lastPlaybackTimeRef = useRef<number | null>(null);
   const countedTrackRef = useRef<string | null>(null);
-  const queueRef = useRef<Item[]>([]);
-  const indexRef = useRef(-1);
-  const [queue, setQueue] = useState<Item[]>([]);
-  const [index, setIndex] = useState(-1);
+  const queueRef = useRef<Item[]>(initialQueue);
+  const indexRef = useRef(initialQueue.length ? 0 : -1);
+  const [queue, setQueue] = useState<Item[]>(initialQueue);
+  const [index, setIndex] = useState(initialQueue.length ? 0 : -1);
   const [playing, setPlaying] = useState(false);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
   const [playbackError, setPlaybackError] = useState(false);
   const item = queue[index];
+
+  // No streaming host, a primeira faixa publicada dos álbuns recomendados
+  // já fica selecionada. Carregamos apenas os metadados; nunca iniciamos áudio
+  // automaticamente, respeitando as políticas dos navegadores móveis.
+  useEffect(() => {
+    if (!isStreamingHost || !initialQueue.length) return;
+    const firstTrack = initialQueue[0];
+    const audio = audioRef.current;
+    if (!firstTrack || !audio) return;
+    const audioUrl = new URL(firstTrack.audioUrl, window.location.href).href;
+    queueRef.current = initialQueue;
+    indexRef.current = 0;
+    activeAudioUrlRef.current = audioUrl;
+    if (audio.src !== audioUrl) audio.src = audioUrl;
+    audio.preload = "metadata";
+  }, [initialQueue, isStreamingHost]);
 
   const selectTrack = useCallback((nextQueue: Item[], nextIndex: number, start: boolean) => {
     const audio = audioRef.current;
@@ -94,7 +110,15 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
     if (!audio) return;
     if (audio.paused) {
       const requestId = ++playRequestRef.current;
-      const audioUrl = activeAudioUrlRef.current;
+      let audioUrl = activeAudioUrlRef.current;
+      if (!audioUrl) {
+        const selected = queueRef.current[indexRef.current];
+        if (selected?.audioUrl) {
+          audioUrl = new URL(selected.audioUrl, window.location.href).href;
+          activeAudioUrlRef.current = audioUrl;
+          if (audio.src !== audioUrl) audio.src = audioUrl;
+        }
+      }
       setPlaybackError(false);
       void audio.play().then(() => {
         if (requestId !== playRequestRef.current || activeAudioUrlRef.current !== audioUrl) return;
@@ -167,7 +191,7 @@ export function MusicPlayerProvider({ children, isStreamingHost }: { children: R
       {children}
       <audio
         ref={audioRef}
-        preload="auto"
+        preload="metadata"
         onPlay={(event) => {
           const audio = event.currentTarget;
           if (activeAudioUrlRef.current && audio.currentSrc && audio.currentSrc !== activeAudioUrlRef.current) return;
