@@ -110,6 +110,8 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
                 </div>
                 <h3 className="mt-2 truncate text-center text-sm font-semibold md:text-base">{artist.name}</h3>
               </PageLink>
+                <div className="mt-1 flex justify-center"><MusicEntitySave kind="artist" entityId={artist.id} entityTitle={artist.name} compact /></div>
+              </div>
             ))}
           </div>
         ) : <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">Artistas serão exibidos aqui.</p>}

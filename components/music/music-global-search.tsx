@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Disc3, Loader2, Mic2, Music2, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { MusicAlbumSave, MusicEntitySave, MusicTrackSave } from "@/components/music/music-account-features";
 
 type MusicSearchItem = {
   id: string;
@@ -130,14 +131,17 @@ export function MusicGlobalSearch() {
       {showResults ? (
         <div id={id} role={results.length ? "listbox" : "status"} aria-label="Resultados da busca musical" className="absolute left-0 top-[calc(100%+8px)] z-[80] max-h-[65vh] w-full overflow-y-auto rounded-lg border border-border bg-card p-1.5 shadow-lg shadow-black/10">
           {results.length ? <div className="space-y-1">
-            {results.map((item, index) => <Link key={item.id} id={`${id}-option-${index}`} href={item.href} role="option" aria-selected={selectedIndex === index} onMouseEnter={() => setSelectedIndex(index)} onClick={() => setFocused(false)} className={`flex items-start gap-2.5 rounded-lg px-3 py-2.5 transition ${selectedIndex === index ? "bg-primary/10 text-foreground" : "hover:bg-muted/70"}`}>
-              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-primary"><ItemIcon type={item.type} /></span>
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2"><span className="text-sm font-medium text-foreground">{item.title}</span><span className="rounded-full border border-border px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-muted-foreground">{labels[item.type]}</span></span>
-                <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{item.artist}</span>
-                {item.description ? <span className="mt-1 line-clamp-1 block text-xs text-muted-foreground">{item.description}</span> : null}
-              </span>
-            </Link>)}
+            {results.map((item, index) => <div key={item.id} className="flex items-center gap-1 rounded-lg pr-2">
+              <Link id={id + "-option-" + index} href={item.href} role="option" aria-selected={selectedIndex === index} onMouseEnter={() => setSelectedIndex(index)} onClick={() => setFocused(false)} className={"flex min-w-0 flex-1 items-start gap-2.5 rounded-lg px-3 py-2.5 transition " + (selectedIndex === index ? "bg-primary/10 text-foreground" : "hover:bg-muted/70")}>
+                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/60 text-primary"><ItemIcon type={item.type} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex flex-wrap items-center gap-2"><span className="text-sm font-medium text-foreground">{item.title}</span><span className="rounded-full border border-border px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-muted-foreground">{labels[item.type]}</span></span>
+                  <span className="mt-0.5 block truncate text-[11px] text-muted-foreground">{item.artist}</span>
+                  {item.description ? <span className="mt-1 line-clamp-1 block text-xs text-muted-foreground">{item.description}</span> : null}
+                </span>
+              </Link>
+              {item.type === "album" ? <MusicAlbumSave albumId={item.id} albumTitle={item.title} compact /> : item.type === "artist" ? <MusicEntitySave kind="artist" entityId={item.id} entityTitle={item.title} compact /> : <MusicTrackSave trackId={item.id} trackTitle={item.title} compact />}
+            </div>)}
           </div> : <div className="px-4 py-6 text-center"><p className="text-sm font-medium text-foreground">Nenhum resultado encontrado.</p><p className="mt-1 text-xs text-muted-foreground">Tente buscar pelo nome do artista, álbum ou música.</p></div>}
         </div>
       ) : null}
