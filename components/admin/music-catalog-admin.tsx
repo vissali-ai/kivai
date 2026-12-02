@@ -397,7 +397,7 @@ export function MusicCatalogAdmin() {
               </label>;
             })}
           </div>
-          {label("title", "Título")}{label("slug", "Slug")}<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fields.weeklyHighlight === "true"} disabled={fields.status !== "published"} onChange={event => setFields(current => ({ ...current, weeklyHighlight: String(event.target.checked) }))} />Destaque da Semana</label>{label("description", "Descrição")}{label("releaseDate", "Data de lançamento", "date")}{uploadField("coverUrl", "Capa do álbum", "image/jpeg,image/png,image/webp", "cover", true)}
+          {label("title", "Título")}{label("slug", "Slug")}<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fields.weeklyHighlight === "true"} onChange={event => setFields(current => ({ ...current, weeklyHighlight: String(event.target.checked) }))} />Destaque da Semana</label>{label("description", "Descrição")}{label("releaseDate", "Data de lançamento", "date")}{uploadField("coverUrl", "Capa do álbum", "image/jpeg,image/png,image/webp", "cover", true)}
         </> : null}
         {kind === "track" ? <>
           <label className="block space-y-1 text-sm">Álbum<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.albumId ?? ""} onChange={event => setFields(current => ({ ...current, albumId: event.target.value }))}><option value="">Selecione...</option>{data.albums.map(album => <option key={album.id} value={album.id}>{data.artists.find(artist => artist.id === album.artistId)?.name ?? "Artista"} · {album.title}</option>)}</select></label>
