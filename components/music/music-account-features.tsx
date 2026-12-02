@@ -15,7 +15,7 @@ type TrackRow = { id: string; slug: string; album_id: string; title: string; tra
 
 type SavedAlbum = { album_id: string };
 
-export function MusicAlbumSave({ albumId, albumTitle }: { albumId: string; albumTitle: string }) {
+export function MusicAlbumSave({ albumId, albumTitle, compact = false }: { albumId: string; albumTitle: string; compact?: boolean }) {
   const [saved, setSaved] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
