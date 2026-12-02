@@ -12,15 +12,19 @@ export function StreamingFooter() {
           </p>
         </div>
 
-        <nav aria-label="Links institucionais do Streaming Kivai" className="mx-auto mt-4 grid max-w-md grid-cols-2 items-center justify-items-center gap-x-3 gap-y-2.5 text-[11px] text-muted-foreground md:mt-5 md:flex md:max-w-none md:flex-wrap md:justify-center md:gap-x-5 md:gap-y-2 md:text-xs">
+        <nav aria-label="Links institucionais do Streaming Kivai" className="mx-auto mt-4 flex max-w-xl flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-muted-foreground md:mt-5 md:gap-x-6 md:text-xs">
           <Link href="/quem-somos" className="font-medium text-foreground transition hover:text-primary hover:underline">Quem Somos</Link>
           <Link href="/como-funciona" className="font-medium text-foreground transition hover:text-primary hover:underline">Como Funciona</Link>
-          <a href="https://kivai.com.br" target="_blank" rel="noopener noreferrer" className="font-medium text-foreground transition hover:text-primary hover:underline">
-            Ecossistema Kivai
-          </a>
-          <Link href="/privacidade" className="transition hover:text-foreground hover:underline">Privacidade</Link>
-          <Link href="/termos" className="transition hover:text-foreground hover:underline">Termos de uso</Link>
-          <Link href="/contato" className="col-span-2 justify-self-center transition hover:text-foreground hover:underline md:col-span-1">Contato</Link>
+          <Link href="/contato" className="font-medium text-foreground transition hover:text-primary hover:underline">Contato</Link>
+          <details className="relative">
+            <summary className="cursor-pointer list-none font-medium text-foreground transition hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary">
+              Informações legais
+            </summary>
+            <div className="absolute bottom-full left-1/2 z-20 mb-2 flex min-w-40 -translate-x-1/2 flex-col rounded-lg border border-border bg-card p-2 text-left shadow-lg">
+              <Link href="/privacidade" className="rounded px-3 py-2 transition hover:bg-muted hover:text-foreground">Privacidade</Link>
+              <Link href="/termos" className="rounded px-3 py-2 transition hover:bg-muted hover:text-foreground">Termos de uso</Link>
+            </div>
+          </details>
         </nav>
 
         <p className="mt-3 text-center text-[10px] text-muted-foreground/75 md:mt-4">
