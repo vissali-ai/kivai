@@ -13,7 +13,7 @@ import { formatFileSize } from "@/lib/tool-files";
 
 const MAX_AUDIO_SIZE = 150 * 1024 * 1024;
 const MAX_AI_AUDIO_SIZE = 150 * 1024 * 1024;
-const AI_UPLOAD_CHUNK_SIZE = 2 * 1024 * 1024;
+const AI_UPLOAD_CHUNK_SIZE = 4 * 1024 * 1024;
 const MIN_SEGMENT_SECONDS = 1;
 const SUPPORTED_EXTENSIONS = new Set(["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "webm"]);
 
