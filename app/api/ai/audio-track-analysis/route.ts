@@ -4,7 +4,6 @@ export const maxDuration = 180;
 // Keep the multipart request under the serverless function body limit; inline
 // Base64 expansion happens after this upload reaches the function.
 const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
-const MAX_DURATION_SECONDS = 20 * 60;
 const noCache = { "Cache-Control": "private, no-store" };
 const AUDIO_TYPES = new Set(["audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/aac", "audio/flac", "audio/ogg", "audio/opus", "audio/webm", "audio/x-m4a"]);
 
@@ -26,8 +25,8 @@ export async function POST(request: Request) {
   if (!mimeType) return fail("O arquivo enviado não parece ser um áudio compatível com a análise por IA.", 415);
 
   const duration = Number(form?.get("duration"));
-  if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_DURATION_SECONDS) {
-    return fail("Para análise com IA, a gravação deve ter até 20 minutos.", 422);
+  if (!Number.isFinite(duration) || duration <= 0) {
+    return fail("Não foi possível identificar a duração do áudio.", 422);
   }
 
   const prompt = `Analise a gravação de áudio completa, com duração de ${duration.toFixed(2)} segundos. Identifique mudanças entre músicas, mesmo quando a gravação é contínua. Tente reconhecer título, artista e álbum apenas quando houver evidência audível suficiente; use strings vazias em campos incertos, sem inventar. Retorne JSON com a propriedade tracks, uma lista ordenada de faixas com start e end em segundos, title, artist e album. Os limites devem cobrir a gravação sem sobreposição, ter no mínimo 15 segundos por faixa e ficar dentro de 0 até ${duration.toFixed(2)}. Ignore fala entre músicas como faixa independente, a menos que seja claramente parte do conteúdo musical. Se não conseguir sugerir divisões, retorne uma lista vazia.`;
