@@ -98,7 +98,9 @@ export default function SeparateAudioBySilenceClient() {
   const [file, setFile] = useState<File | null>(null);
   const [sourceUrl, setSourceUrl] = useState("");
   const [thresholdDb, setThresholdDb] = useState(-42);
-  const [minimumSilence, setMinimumSilence] = useState(2.5);
+  const [minimumSilence, setMinimumSilence] = useState(2.0);
+  const [recordingPreset, setRecordingPreset] = useState("live");
+  const [preserveFullAudio, setPreserveFullAudio] = useState(false);
   const [status, setStatus] = useState<ToolStatus>("idle");
   const [progress, setProgress] = useState(0);
   const [progressMessage, setProgressMessage] = useState("Analisando o áudio...");
@@ -207,8 +209,8 @@ export default function SeparateAudioBySilenceClient() {
       body: JSON.stringify({ size: targetFile.size, mimeType, displayName: targetFile.name }),
       cache: "no-store",
     });
-    const startResult = await startResponse.json() as { uploadTicket?: string; uploadUrl?: string; error?: string };
-    if (!startResponse.ok || !startResult.uploadTicket || !startResult.uploadUrl) {
+    const startResult = await startResponse.json() as { uploadTicket?: string; error?: string };
+    if (!startResponse.ok || !startResult.uploadTicket) {
       throw new Error(startResult.error || "Não foi possível iniciar o envio ao Gemini.");
     }
 
@@ -219,43 +221,30 @@ export default function SeparateAudioBySilenceClient() {
       setProgress(35 + Math.round((end / targetFile.size) * 10));
       let uploadResponse: Response;
       try {
-        uploadResponse = await fetch(startResult.uploadUrl, {
-          method: "POST",
+        // O navegador envia ao próprio Kivai. O servidor encaminha o bloco ao
+        // Gemini, evitando bloqueios de CORS e mantendo a sessão fora do cliente.
+        uploadResponse = await fetch("/api/ai/audio-track-upload", {
+          method: "PUT",
           headers: {
             "Content-Type": "application/octet-stream",
-            "X-Goog-Upload-Offset": String(offset),
-            "X-Goog-Upload-Command": end === targetFile.size ? "upload, finalize" : "upload",
+            "X-Kivai-Upload-Ticket": startResult.uploadTicket,
+            "X-Kivai-Upload-Offset": String(offset),
           },
           body: targetFile.slice(offset, end),
           cache: "no-store",
         });
       } catch {
-        throw new Error("O navegador não conseguiu conectar ao Gemini para enviar o áudio. A detecção e os cortes locais continuam disponíveis.");
+        throw new Error("Não foi possível conectar ao servidor do Kivai para enviar o áudio. Verifique sua conexão e tente novamente.");
       }
+      const uploadResult = await uploadResponse.json().catch(() => null) as { fileToken?: string; error?: string; nextOffset?: number } | null;
       if (!uploadResponse.ok) {
-        const provider = await uploadResponse.json().catch(() => null) as { error?: { message?: string } } | null;
-        const detail = provider?.error?.message?.slice(0, 240);
-        if (detail?.toLowerCase().includes("chunk granularity")) {
-          throw new Error("O Gemini recusou o tamanho do bloco de envio. Atualize a página e tente novamente.");
-        }
-        throw new Error("O Gemini recusou o envio do áudio (HTTP " + uploadResponse.status + ")." + (detail ? " Detalhe: " + detail : " Confira o formato e tente novamente."));
+        throw new Error(uploadResult?.error || "O servidor não conseguiu encaminhar o áudio ao Gemini (HTTP " + uploadResponse.status + ").");
       }
       if (end === targetFile.size) {
-        const uploadResult = await uploadResponse.json().catch(() => null) as { file?: { name?: string } } | null;
-        const fileName = uploadResult?.file?.name;
-        if (!fileName) throw new Error("O Gemini não confirmou o arquivo enviado.");
-
-        const completeResponse = await fetch("/api/ai/audio-track-upload", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "complete", uploadTicket: startResult.uploadTicket, fileName }),
-          cache: "no-store",
-        });
-        const completeResult = await completeResponse.json() as { fileToken?: string; error?: string };
-        if (!completeResponse.ok || !completeResult.fileToken) {
-          throw new Error(completeResult.error || "Não foi possível confirmar o áudio enviado ao Gemini.");
-        }
-        fileToken = completeResult.fileToken;
+        if (!uploadResult?.fileToken) throw new Error("O Gemini não confirmou o arquivo enviado.");
+        fileToken = uploadResult.fileToken;
+      } else if (uploadResult?.nextOffset !== end) {
+        throw new Error("O envio do áudio foi interrompido antes de concluir. Tente novamente.");
       }
     }
 
@@ -288,7 +277,7 @@ export default function SeparateAudioBySilenceClient() {
     const generated: AudioPart[] = [];
     try {
       const detected = await detectSilence(file);
-      const ranges = detected.segments;
+      const ranges = preserveFullAudio ? [{ start: 0, end: detected.duration }] : detected.segments;
 
       let trackMetadata: TrackMetadata[] = ranges.map(() => ({ title: "", artist: "", album: "" }));
       setProgressMessage("Identificando os nomes das músicas...");
@@ -415,9 +404,32 @@ export default function SeparateAudioBySilenceClient() {
           <audio controls preload="metadata" src={sourceUrl} className="w-full" />
         </div>}
 
-        {file && <div className="grid gap-5 rounded-lg border border-border bg-muted/10 p-4 sm:grid-cols-2">
-          <label className="space-y-2 text-sm"><span className="flex items-center justify-between gap-2 font-medium"><span>Limite de silêncio</span><span className="tabular-nums text-muted-foreground">{thresholdDb} dB</span></span><input aria-label="Limite de volume do silêncio" type="range" min="-60" max="-30" step="1" value={thresholdDb} onChange={(event) => setThresholdDb(Number(event.target.value))} disabled={status === "processing"} className="w-full accent-primary" /><span className="block text-xs leading-5 text-muted-foreground">Um valor mais negativo exige um trecho mais silencioso para considerar uma pausa.</span></label>
-          <label className="space-y-2 text-sm"><span className="block font-medium">Duração mínima da pausa</span><span className="flex items-center gap-2"><input aria-label="Duração mínima de silêncio em segundos" type="range" min="1" max="8" step="0.5" value={minimumSilence} onChange={(event) => setMinimumSilence(Number(event.target.value))} disabled={status === "processing"} className="w-full accent-primary" /><output className="w-14 text-right tabular-nums text-muted-foreground">{minimumSilence.toFixed(1)} s</output></span><span className="block text-xs leading-5 text-muted-foreground">Pausas menores não dividem o áudio, e trechos menores que 30 segundos são unidos à faixa vizinha para evitar fragmentos.</span></label>
+        {file && <div className="space-y-4 rounded-lg border border-border bg-muted/10 p-4">
+          <div className="space-y-2">
+            <label htmlFor="recording-preset" className="text-sm font-medium">Tipo de gravação</label>
+            <select id="recording-preset" value={recordingPreset} disabled={status === "processing"} onChange={(event) => {
+              const preset = event.target.value;
+              setRecordingPreset(preset);
+              setPreserveFullAudio(false);
+              if (preset === "live") { setThresholdDb(-35); setMinimumSilence(2); }
+              else if (preset === "studio") { setThresholdDb(-30); setMinimumSilence(1); }
+              else if (preset === "acoustic") { setThresholdDb(-32); setMinimumSilence(1.5); }
+            }} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm">
+              <option value="live">Ao vivo — plateia e ambiente</option>
+              <option value="studio">Estúdio — gravação controlada</option>
+              <option value="acoustic">Acústico — voz e instrumentos</option>
+              <option value="custom">Personalizado — ajustar manualmente</option>
+            </select>
+            <p className="text-xs leading-5 text-muted-foreground">{recordingPreset === "live" ? "Configuração mais conservadora para evitar cortes por aplausos, ruídos e sons de plateia." : recordingPreset === "studio" ? "Detecta pausas menores em gravações com menos ruído ambiente." : recordingPreset === "acoustic" ? "Equilibra pausas naturais entre frases e o decaimento dos instrumentos." : "Ajuste os controles abaixo conforme a dinâmica e o ruído da gravação."}</p>
+          </div>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" checked={preserveFullAudio} disabled={status === "processing"} onChange={(event) => setPreserveFullAudio(event.target.checked)} className="mt-0.5 accent-primary" />
+            <span><span className="font-medium">Preservar áudio integral (não dividir)</span><span className="block text-xs leading-5 text-muted-foreground">Gera um único MP3 com a gravação inteira, sem remover pausas. Útil para ouvir e analisar a apresentação completa.</span></span>
+          </label>
+          <div className={preserveFullAudio ? "grid gap-5 opacity-50 sm:grid-cols-2" : "grid gap-5 sm:grid-cols-2"}>
+            <label className="space-y-2 text-sm"><span className="flex items-center justify-between gap-2 font-medium"><span>Limite de silêncio</span><span className="tabular-nums text-muted-foreground">{thresholdDb} dB</span></span><input aria-label="Limite de volume do silêncio" type="range" min="-60" max="-20" step="1" value={thresholdDb} onChange={(event) => { setThresholdDb(Number(event.target.value)); setRecordingPreset("custom"); }} disabled={status === "processing" || preserveFullAudio} className="w-full accent-primary" /><span className="block text-xs leading-5 text-muted-foreground">Mais negativo = só silêncios muito baixos são reconhecidos. Menos negativo = trechos baixos também podem ser considerados silêncio.</span></label>
+            <label className="space-y-2 text-sm"><span className="block font-medium">Duração mínima da pausa</span><span className="flex items-center gap-2"><input aria-label="Duração mínima de silêncio em segundos" type="range" min="0.5" max="8" step="0.5" value={minimumSilence} onChange={(event) => { setMinimumSilence(Number(event.target.value)); setRecordingPreset("custom"); }} disabled={status === "processing" || preserveFullAudio} className="w-full accent-primary" /><output className="w-14 text-right tabular-nums text-muted-foreground">{minimumSilence.toFixed(1)} s</output></span><span className="block text-xs leading-5 text-muted-foreground">A pausa precisa durar pelo menos esse tempo para provocar uma divisão. Fragmentos menores que 30 segundos são unidos à faixa vizinha.</span></label>
+          </div>
         </div>}
 
         {file && <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-4">
