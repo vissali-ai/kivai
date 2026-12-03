@@ -4,6 +4,7 @@ export type VideoLocalToolEditorialSlug =
   | "alterar-volume-video"
   | "redimensionar-video"
   | "dividir-video"
+  | "separar-audio-por-silencio"
   | "video-para-audio"
   | "girar-video"
   | "espelhar-video"
@@ -27,6 +28,7 @@ const related = [
   { href: "/ferramentas/alterar-volume-video", label: "Alterar Volume" },
   { href: "/ferramentas/redimensionar-video", label: "Redimensionar Vídeo" },
   { href: "/ferramentas/dividir-video", label: "Dividir Vídeo" },
+  { href: "/ferramentas/separar-audio-por-silencio", label: "Separar Áudio por Silêncio" },
   { href: "/ferramentas/video-para-audio", label: "Vídeo para Áudio" },
   { href: "/ferramentas/girar-video", label: "Girar Vídeo" },
   { href: "/ferramentas/espelhar-video", label: "Espelhar Vídeo" },
@@ -171,6 +173,33 @@ export const videoLocalToolEditorialContent: Record<VideoLocalToolEditorialSlug,
       { question: "O corte é feito sem recodificação?", answer: "Não. A ferramenta recodifica localmente para produzir as duas saídas." },
       { question: "O áudio é mantido?", answer: "Quando o navegador consegue capturar a faixa de áudio, ela pode acompanhar as duas partes." },
       { question: "O arquivo é enviado para servidor?", answer: "Não nesta ferramenta. O processamento acontece no dispositivo." },
+    ],
+  }),
+  "separar-audio-por-silencio": withRelated("separar-audio-por-silencio", {
+    overview: [
+      "Separar Áudio por Silêncio analisa o volume do áudio para localizar pausas em uma gravação longa. Os intervalos detectados sugerem onde uma faixa termina e a próxima começa, como em uma sequência de músicas gravada em um único arquivo.",
+      "Antes de gerar os arquivos, revise a quantidade e a duração das faixas sugeridas. O limite de volume e o tempo mínimo de silêncio ajudam a evitar cortes em pausas curtas ou trechos silenciosos da própria gravação.",
+    ],
+    useCases: [
+      { title: "Separar músicas de uma gravação", description: "Divida uma apresentação, lado de disco ou sequência de faixas quando houver pausas entre as músicas." },
+      { title: "Organizar gravações longas", description: "Encontre intervalos de silêncio em entrevistas, aulas ou sessões gravadas para propor cortes." },
+      { title: "Preparar faixas para ouvir", description: "Gere arquivos MP3 separados e confira cada resultado antes de baixar o pacote." },
+    ],
+    steps: ["Selecione um arquivo de áudio compatível.", "Ajuste o nível de silêncio e a duração mínima da pausa.", "Clique em Detectar pausas e confira os cortes sugeridos.", "Gere as faixas em MP3 e ouça cada resultado.", "Baixe uma faixa ou o pacote ZIP."],
+    specifications: [
+      { label: "Detecção", value: "Analisa o nível médio do áudio em intervalos curtos e agrupa pausas que atendam ao limite configurado." },
+      { label: "Ajustes", value: "Limite de volume em decibéis e duração mínima do intervalo de silêncio." },
+      { label: "Saída", value: "Faixas individuais em MP3 e pacote ZIP opcional." },
+      { label: "Processamento", value: "Análise, recorte e conversão realizados localmente no navegador." },
+    ],
+    privacy: "O arquivo é processado localmente no navegador. O Kivai não recebe o áudio; os arquivos MP3 e o pacote ZIP são gerados no dispositivo.",
+    limitations: ["A detecção depende do volume da gravação: músicas com pausas suaves podem exigir um limite menor.", "Pausas dentro de uma música também podem ser identificadas como corte; revise a lista antes de exportar.", "O MP3 é recodificado e pode ter qualidade diferente do original.", "A leitura dos formatos e a velocidade de processamento dependem do navegador, dos codecs disponíveis e da memória do dispositivo."],
+    faqs: [
+      { question: "Como a ferramenta encontra onde dividir as músicas?", answer: "Ela mede o volume em intervalos curtos e considera como pausa um trecho abaixo do limite configurado pela duração mínima escolhida." },
+      { question: "Posso ajustar os pontos de corte?", answer: "Nesta versão, você ajusta os critérios de detecção e revisa as faixas encontradas antes de exportar." },
+      { question: "O que acontece com o silêncio entre as faixas?", answer: "Os intervalos detectados são removidos das faixas exportadas para separar os trechos de áudio." },
+      { question: "A ferramenta envia meu áudio para algum servidor?", answer: "Não. A análise e a geração dos arquivos acontecem localmente no navegador." },
+      { question: "Qual é o formato das faixas?", answer: "As faixas são recodificadas em MP3 e podem ser baixadas individualmente ou juntas em um ZIP." },
     ],
   }),
   "video-para-audio": withRelated("video-para-audio", {
