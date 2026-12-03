@@ -73,9 +73,11 @@ function safeFilename(value: string) {
 }
 
 function suggestedFilename(track: TrackMetadata, index: number) {
-  const title = track.title.trim() || `Faixa ${String(index + 1).padStart(2, "0")}`;
+  const number = String(index + 1).padStart(2, "0");
+  const enteredTitle = track.title.trim() || `Faixa ${number}`;
+  const title = enteredTitle.replace(new RegExp(`^${number}\\s*[-_.]\\s*`), "").trim() || `Faixa ${number}`;
   const artist = track.artist.trim();
-  return `${String(index + 1).padStart(2, "0")} - ${safeFilename(artist ? `${title} - ${artist}` : title)}.mp3`;
+  return `${number} - ${safeFilename(artist ? `${title} - ${artist}` : title)}.mp3`;
 }
 
 export default function SeparateAudioBySilenceClient() {
@@ -89,7 +91,6 @@ export default function SeparateAudioBySilenceClient() {
   const [error, setError] = useState("");
   const [segments, setSegments] = useState<TimeRange[]>([]);
   const [metadata, setMetadata] = useState<TrackMetadata[]>([]);
-  const [aiConsent, setAiConsent] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiProgressLabel, setAiProgressLabel] = useState("");
   const [previewNonce, setPreviewNonce] = useState(0);
@@ -131,6 +132,7 @@ export default function SeparateAudioBySilenceClient() {
     setStatus("ready");
     setProgress(0);
     setError("");
+    void analyzeWithAi(next, url);
   }
 
   async function detectSilence() {
@@ -205,26 +207,26 @@ export default function SeparateAudioBySilenceClient() {
     }
   }
 
-  async function analyzeWithAi() {
-    if (!file || !sourceUrl || !aiConsent || aiBusy || status === "processing") return;
+  async function analyzeWithAi(targetFile: File, targetSourceUrl: string) {
+    if (!targetFile || !targetSourceUrl || aiBusy || status === "processing") return;
     setAiBusy(true);
     setAiProgressLabel("Preparando o envio ao Gemini...");
     setError("");
     try {
       const duration = await new Promise<number>((resolve, reject) => {
-        const audio = new Audio(sourceUrl);
+        const audio = new Audio(targetSourceUrl);
         audio.addEventListener("loadedmetadata", () => resolve(audio.duration), { once: true });
         audio.addEventListener("error", () => reject(new Error("Não foi possível ler a duração do áudio.")), { once: true });
       });
       if (!Number.isFinite(duration) || duration <= 0) throw new Error("Não foi possível identificar a duração do áudio.");
-      if (file.size > MAX_AI_AUDIO_SIZE) throw new Error("A análise com IA aceita arquivos de até 150 MB.");
-      const mimeType = file.type.toLowerCase();
+      if (targetFile.size > MAX_AI_AUDIO_SIZE) throw new Error("A análise com IA aceita arquivos de até 150 MB.");
+      const mimeType = targetFile.type.toLowerCase();
       if (!mimeType.startsWith("audio/")) throw new Error("Não foi possível identificar o formato deste áudio para análise com IA.");
 
       const startResponse = await fetch("/api/ai/audio-track-upload", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ size: file.size, mimeType, displayName: file.name }),
+        body: JSON.stringify({ size: targetFile.size, mimeType, displayName: targetFile.name }),
         cache: "no-store",
       });
       const startResult = await startResponse.json() as { uploadTicket?: string; error?: string };
@@ -233,9 +235,9 @@ export default function SeparateAudioBySilenceClient() {
       }
 
       let fileToken = "";
-      for (let offset = 0; offset < file.size; offset += AI_UPLOAD_CHUNK_SIZE) {
-        const end = Math.min(file.size, offset + AI_UPLOAD_CHUNK_SIZE);
-        setAiProgressLabel("Enviando áudio ao Gemini... " + Math.round((end / file.size) * 100) + "%");
+      for (let offset = 0; offset < targetFile.size; offset += AI_UPLOAD_CHUNK_SIZE) {
+        const end = Math.min(targetFile.size, offset + AI_UPLOAD_CHUNK_SIZE);
+        setAiProgressLabel("Enviando áudio ao Gemini... " + Math.round((end / targetFile.size) * 100) + "%");
         const uploadResponse = await fetch("/api/ai/audio-track-upload", {
           method: "PUT",
           headers: {
@@ -243,12 +245,12 @@ export default function SeparateAudioBySilenceClient() {
             "X-Kivai-Upload-Ticket": startResult.uploadTicket,
             "X-Kivai-Upload-Offset": String(offset),
           },
-          body: file.slice(offset, end),
+          body: targetFile.slice(offset, end),
           cache: "no-store",
         });
         const uploadResult = await uploadResponse.json() as { fileToken?: string; nextOffset?: number; error?: string };
         if (!uploadResponse.ok) throw new Error(uploadResult.error || "Não foi possível enviar o áudio ao Gemini.");
-        if (end === file.size) {
+        if (end === targetFile.size) {
           if (!uploadResult.fileToken) throw new Error("O Gemini não confirmou o arquivo enviado.");
           fileToken = uploadResult.fileToken;
         } else if (uploadResult.nextOffset !== end) {
@@ -300,7 +302,11 @@ export default function SeparateAudioBySilenceClient() {
 
     const generated: AudioPart[] = [];
     try {
-      const { Input, ALL_FORMATS, BlobSource, Output, Mp3OutputFormat, BufferTarget, Conversion } = await import("mediabunny");
+      const { Input, ALL_FORMATS, BlobSource, Output, Mp3OutputFormat, BufferTarget, Conversion, canEncodeAudio } = await import("mediabunny");
+      if (!(await canEncodeAudio("mp3"))) {
+        const { registerMp3Encoder } = await import("@mediabunny/mp3-encoder");
+        registerMp3Encoder();
+      }
       for (let index = 0; index < segments.length; index++) {
         const segment = segments[index];
         const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
@@ -315,7 +321,15 @@ export default function SeparateAudioBySilenceClient() {
             trim: { start: segment.start, end: segment.end },
             showWarnings: false,
           });
-          if (!conversion.isValid) throw new Error("O navegador não conseguiu preparar a conversão deste arquivo para MP3.");
+          if (!conversion.isValid) throw new Error("Não foi possível preparar a faixa. Confira o formato do áudio e tente novamente.");
+          const trackMetadata = metadata[index] || { title: "", artist: "", album: "" };
+          output.setMetadataTags({
+            title: trackMetadata.title.trim() || `Faixa ${String(index + 1).padStart(2, "0")}`,
+            ...(trackMetadata.artist.trim() ? { artist: trackMetadata.artist.trim() } : {}),
+            ...(trackMetadata.album.trim() ? { album: trackMetadata.album.trim() } : {}),
+            trackNumber: index + 1,
+            tracksTotal: segments.length,
+          });
           conversion.onProgress = (value) => setProgress(Math.round(((index + value) / segments.length) * 90));
           await conversion.execute();
           if (!target.buffer) throw new Error("Não foi possível finalizar uma das faixas MP3.");
@@ -363,7 +377,6 @@ export default function SeparateAudioBySilenceClient() {
     setFile(null);
     setSegments([]);
     setMetadata([]);
-    setAiConsent(false);
     setPreviewNonce(0);
     clearParts();
     setStatus("idle");
@@ -376,7 +389,7 @@ export default function SeparateAudioBySilenceClient() {
     description="Encontre pausas em uma gravação longa, revise os cortes sugeridos e baixe as faixas separadas em MP3."
     categoryName="Vídeos"
     categoryHref="/ferramentas/videos"
-    privacyMessage="A análise por silêncio e a conversão são locais. Se você escolher Analisar com IA e autorizar o envio, o áudio será enviado ao Gemini (Google) para sugerir cortes e tentar identificar as músicas."
+    privacyMessage="Ao selecionar um áudio, ele é enviado em blocos ao Gemini (Google) para análise automática de cortes e tentativa de identificação das músicas. O Kivai solicita a exclusão do arquivo ao final da análise; arquivos interrompidos são excluídos pelo Google em até 48 horas. A detecção de pausas e a conversão MP3 acontecem no navegador."
   >
     <Card>
       <CardHeader>
@@ -388,7 +401,7 @@ export default function SeparateAudioBySilenceClient() {
           accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.webm"
           formats="MP3, WAV, M4A, AAC, FLAC, OGG, Opus e WebM, conforme suporte do navegador"
           maxSizeLabel="150 MB"
-          disabled={status === "processing"}
+          disabled={status === "processing" || aiBusy}
           onFilesSelected={(files) => chooseFile(files[0])}
         />
 
@@ -403,17 +416,17 @@ export default function SeparateAudioBySilenceClient() {
         </div>}
 
         {file && <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
-          <div><h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles aria-hidden="true" className="size-4 text-primary" />Análise com IA para gravações sem pausas</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Tenta sugerir os limites das músicas e reconhecer título, artista e álbum. A análise pode errar, especialmente em gravações ao vivo. Compatível com MP3, WAV, M4A, AAC, FLAC, OGG, Opus ou WebM até 150 MB e 9 horas e 30 minutos. O áudio é enviado em blocos ao Gemini.</p></div>
-          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={aiConsent} onChange={(event) => setAiConsent(event.target.checked)} disabled={aiBusy || status === "processing"} className="mt-1 accent-primary" /><span>Entendo que, ao analisar com IA, o áudio será enviado ao Gemini (Google) em blocos.<span className="mt-1 block text-xs text-muted-foreground">O Kivai solicita a exclusão ao fim da análise; se ela for interrompida, o Google apaga o arquivo em até 48 horas. Use o processamento local se não quiser enviar a gravação.</span></span></label>
-          <Button variant="outline" onClick={() => void analyzeWithAi()} disabled={!aiConsent || status === "processing" || aiBusy}><Sparkles aria-hidden="true" />{aiBusy ? aiProgressLabel || "Analisando com IA..." : "Analisar com IA"}</Button>
+          <div><h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles aria-hidden="true" className="size-4 text-primary" />Análise automática com IA</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Ao selecionar o arquivo, o Gemini analisa o áudio para sugerir limites entre músicas e tentar reconhecer título, artista e álbum. Pode errar, principalmente em gravações ao vivo. Compatível com MP3, WAV, M4A, AAC, FLAC, OGG, Opus ou WebM até 150 MB e 9 horas e 30 minutos. O áudio é enviado em blocos e o Kivai solicita sua exclusão ao concluir; arquivos de análises interrompidas são apagados pelo Google em até 48 horas.</p></div>
+          <p role="status" aria-live="polite" className="text-xs text-muted-foreground">{aiBusy ? aiProgressLabel || "Analisando com IA..." : segments.length >= 2 ? "Análise concluída. Revise os cortes, ouça as prévias e confira os nomes sugeridos." : "A análise começa automaticamente após selecionar o áudio. A detecção local de pausas também está disponível abaixo."}</p>
+          {!aiBusy && segments.length < 2 && <Button variant="outline" onClick={() => { if (file && sourceUrl) void analyzeWithAi(file, sourceUrl); }}><Sparkles aria-hidden="true" />Tentar análise com IA novamente</Button>}
         </div>}
 
         <ToolProcessingStatus status={status} message={progressMessage} progress={progress} />
         {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
 
         <div className="flex flex-wrap gap-3">
-          <Button size="lg" onClick={() => void detectSilence()} disabled={!file || status === "processing"}><Scissors aria-hidden="true" />Detectar pausas</Button>
-          {segments.length >= 2 && parts.length === 0 && <Button size="lg" variant="outline" onClick={() => void exportSegments()} disabled={status === "processing"}><FileAudio aria-hidden="true" />Gerar {segments.length} faixas MP3</Button>}
+          <Button size="lg" onClick={() => void detectSilence()} disabled={!file || status === "processing" || aiBusy}><Scissors aria-hidden="true" />Detectar pausas</Button>
+          {segments.length >= 2 && parts.length === 0 && <Button size="lg" variant="outline" onClick={() => void exportSegments()} disabled={status === "processing" || aiBusy}><FileAudio aria-hidden="true" />Gerar {segments.length} faixas MP3</Button>}
           {(file || parts.length) && <Button size="lg" variant="ghost" onClick={reset} disabled={status === "processing"}><RotateCcw aria-hidden="true" />Limpar</Button>}
         </div>
       </CardContent>
@@ -431,7 +444,7 @@ export default function SeparateAudioBySilenceClient() {
       <CardHeader><CardTitle>Faixas prontas</CardTitle><CardDescription>Ouça os resultados, baixe faixas individuais ou reúna todas no álbum em ZIP.</CardDescription></CardHeader>
       <CardContent className="space-y-4">
         <Button size="lg" onClick={() => void downloadZip()} disabled={zipBusy}><Download aria-hidden="true" />{zipBusy ? "Preparando ZIP..." : "Baixar álbum completo em ZIP"}</Button>
-        <div className="space-y-3">{parts.map((part, index) => <article key={`${part.start}-${index}`} className="rounded-lg border border-border bg-muted/10 p-4"><h3 className="mb-3 break-words text-sm font-semibold">{part.title.trim() || `Faixa ${index + 1}`}{part.artist.trim() ? ` — ${part.artist}` : ""}</h3><div className="grid gap-3 sm:grid-cols-3"><label className="space-y-1"><span className="text-xs text-muted-foreground">Nome do arquivo / música</span><input value={part.title} onChange={(event) => updateMetadata(index, "title", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Artista</span><input value={part.artist} onChange={(event) => updateMetadata(index, "artist", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Álbum</span><input value={part.album} onChange={(event) => updateMetadata(index, "album", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label></div><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-all text-xs text-muted-foreground">{formatDuration(part.end - part.start)} · {formatFileSize(part.blob.size)} · {suggestedFilename(part, index)}</p><Button variant="outline" size="sm" onClick={() => triggerDownload(part.blob, suggestedFilename(part, index))}><Download aria-hidden="true" />Baixar faixa</Button></div><audio controls preload="none" src={part.url} className="mt-3 w-full" /></article>)}</div>
+        <div className="space-y-3">{parts.map((part, index) => <article key={`${part.start}-${index}`} className="rounded-lg border border-border bg-muted/10 p-4"><h3 className="mb-3 break-words text-sm font-semibold">{part.title.trim() || `Faixa ${index + 1}`}{part.artist.trim() ? ` — ${part.artist}` : ""}</h3><div className="grid gap-3 sm:grid-cols-3"><label className="space-y-1"><span className="text-xs text-muted-foreground">Nome do arquivo / música</span><input value={part.title} onChange={(event) => updateMetadata(index, "title", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Artista</span><input value={part.artist} onChange={(event) => updateMetadata(index, "artist", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Álbum</span><input value={part.album} onChange={(event) => updateMetadata(index, "album", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label></div><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-all text-xs text-muted-foreground">{formatDuration(part.end - part.start)} · {formatFileSize(part.blob.size)} · {suggestedFilename(part, index)}</p><a href={part.url} download={suggestedFilename(part, index)} className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-3 text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Download aria-hidden="true" className="size-4" />Baixar faixa</a></div><audio controls preload="none" src={part.url} className="mt-3 w-full" /></article>)}</div>
       </CardContent>
     </Card>}
 
