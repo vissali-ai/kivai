@@ -123,9 +123,7 @@ export async function POST(request: Request) {
       .join("\n");
     if (!text) return fail("A IA não retornou sugestões para este áudio.", 503);
 
-    const cleaned = text.startsWith("```json")
-      ? text.slice(7).replace(/```$/, "").trim()
-      : text.replace(/^```/, "").replace(/```$/, "").trim();
+    const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
     const parsed = JSON.parse(cleaned) as { tracks?: unknown };
     if (!Array.isArray(parsed.tracks)) return fail("Não foi possível interpretar as sugestões da IA.", 503);
     const tracks: TrackSuggestion[] = parsed.tracks.slice(0, 80).flatMap((item) => {
