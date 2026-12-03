@@ -9,7 +9,7 @@ const noCache = { "Cache-Control": "private, no-store" };
 const AUDIO_TYPES = new Set(["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/mp4", "audio/aac", "audio/flac", "audio/ogg", "audio/opus", "audio/webm", "audio/x-m4a"]);
 
 type SignedFile = { kind: "file"; name: string; uri: string; mimeType: string; size: number; expiresAt: number };
-type TrackSuggestion = { start: number; end: number; title: string; artist: string; album: string };
+type TrackSuggestion = { title: string; artist: string; album: string };
 
 function fail(error: string, status: number) {
   return Response.json({ error }, { status, headers: noCache });
@@ -73,7 +73,7 @@ export async function POST(request: Request) {
   if (!apiKey) return fail("A análise com IA está temporariamente indisponível.", 503);
   if (Number(request.headers.get("content-length") || 0) > 16_000) return fail("A solicitação de análise é inválida.", 413);
 
-  const body = await request.json().catch(() => null) as { fileToken?: unknown; duration?: unknown } | null;
+  const body = await request.json().catch(() => null) as { fileToken?: unknown; duration?: unknown; segments?: unknown } | null;
   if (!body) return fail("Não foi possível ler os dados da análise.", 400);
   const uploaded = verifyFileToken(body.fileToken);
   if (!uploaded) return fail("O envio do áudio expirou ou é inválido. Envie o arquivo novamente.", 400);
@@ -81,12 +81,32 @@ export async function POST(request: Request) {
   if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_DURATION_SECONDS) {
     return fail("O áudio precisa ter até 9 horas e 30 minutos para análise com IA.", 422);
   }
+  if (!Array.isArray(body.segments) || body.segments.length < 1 || body.segments.length > 80) {
+    return fail("A lista de faixas para identificação é inválida.", 400);
+  }
+  const ranges: Array<{ start: number; end: number }> = [];
+  let previousEnd = 0;
+  for (const item of body.segments) {
+    if (!item || typeof item !== "object") return fail("Um dos intervalos de áudio é inválido.", 400);
+    const range = item as Record<string, unknown>;
+    const start = Number(range.start);
+    const end = Number(range.end);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < previousEnd - 0.05 || end <= start || end > duration + 0.05) {
+      return fail("Os intervalos de áudio precisam estar em ordem e dentro da duração do arquivo.", 400);
+    }
+    ranges.push({ start: Math.max(0, start), end: Math.min(duration, end) });
+    previousEnd = end;
+  }
 
   try {
     await waitUntilFileIsReady(apiKey, uploaded.name);
-    const prompt = "Analise a gravação de áudio completa, com duração de " + duration.toFixed(2) +
-      " segundos. Identifique mudanças entre músicas, mesmo quando a gravação é contínua. Tente reconhecer título, artista e álbum apenas quando houver evidência audível suficiente; use strings vazias em campos incertos, sem inventar. Retorne JSON com a propriedade tracks, uma lista ordenada de faixas com start e end em segundos, title, artist e album. Os limites devem cobrir a gravação sem sobreposição, ter no mínimo 15 segundos por faixa e ficar dentro de 0 até " + duration.toFixed(2) +
-      ". Ignore fala entre músicas como faixa independente, a menos que seja claramente parte do conteúdo musical. Se não conseguir sugerir divisões, retorne uma lista vazia.";
+    const rangesForPrompt = ranges.map((range, index) => ({
+      track: index + 1,
+      start: Number(range.start.toFixed(2)),
+      end: Number(range.end.toFixed(2)),
+    }));
+    const prompt = "Identifique somente as músicas nos intervalos de áudio fornecidos. A detecção de pausas e todos os cortes já foram definidos localmente pelo Kivai e são imutáveis. Não sugira, altere, divida, una ou remova faixas. Para cada intervalo, tente reconhecer título, artista e álbum apenas se houver evidência audível suficiente; use strings vazias em campos incertos, sem inventar. Responda somente com JSON válido, usando a propriedade tracks; cada item deve conter title, artist e album como strings. A lista precisa conter exatamente " + ranges.length +
+      " itens e seguir a mesma ordem dos intervalos. Os tempos abaixo servem apenas para localizar o áudio a identificar e não devem ser incluídos nem modificados na resposta. Intervalos (segundos): " + JSON.stringify(rangesForPrompt);
 
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
@@ -125,15 +145,13 @@ export async function POST(request: Request) {
 
     const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
     const parsed = JSON.parse(cleaned) as { tracks?: unknown };
-    if (!Array.isArray(parsed.tracks)) return fail("Não foi possível interpretar as sugestões da IA.", 503);
-    const tracks: TrackSuggestion[] = parsed.tracks.slice(0, 80).flatMap((item) => {
-      if (!item || typeof item !== "object") return [];
+    if (!Array.isArray(parsed.tracks)) return fail("Não foi possível interpretar os nomes sugeridos pela IA.", 503);
+    const tracks: TrackSuggestion[] = ranges.map((_, index) => {
+      const item = parsed.tracks?.[index];
+      if (!item || typeof item !== "object") return { title: "", artist: "", album: "" };
       const track = item as Record<string, unknown>;
-      const start = Number(track.start);
-      const end = Number(track.end);
-      if (!Number.isFinite(start) || !Number.isFinite(end) || end - start < 15 || start < 0 || end > duration + 1) return [];
       const clean = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 160) : "";
-      return [{ start: Math.max(0, start), end: Math.min(duration, end), title: clean(track.title), artist: clean(track.artist), album: clean(track.album) }];
+      return { title: clean(track.title), artist: clean(track.artist), album: clean(track.album) };
     });
     return Response.json({ tracks, partial: result.status !== "completed" }, { headers: noCache });
   } catch (error) {
