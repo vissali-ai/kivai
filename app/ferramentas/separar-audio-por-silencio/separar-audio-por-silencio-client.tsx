@@ -77,6 +77,29 @@ function findSegments(silence: TimeRange[], duration: number, minSilence: number
   return segments.length ? segments : [{ start: 0, end: duration }];
 }
 
+function parsePastedTrackList(text: string): TrackMetadata[] {
+  return text
+    .split(/\n\s*\n+/)
+    .map((block) => block.trim())
+    .filter(Boolean)
+    .map((block) => {
+      const lines = block.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+      let title = "";
+      let artist = "";
+      for (const line of lines) {
+        const titleMatch = line.match(/^(?:t[ií]tulo|m[uú]sica|faixa)\s*:\s*(.+)$/i);
+        const artistMatch = line.match(/^artista\s*:\s*(.+)$/i);
+        if (titleMatch) title = titleMatch[1].trim();
+        if (artistMatch) artist = artistMatch[1].trim();
+      }
+      if (!title) {
+        const firstContentLine = lines.find((line) => !/^artista\s*:/i.test(line));
+        title = firstContentLine?.replace(/^(?:\d+[.)-]\s*)/, "").trim() || "";
+      }
+      return { title, artist, album: "" };
+    });
+}
+
 function triggerDownload(blob: Blob, filename: string) {
   downloadBlob(blob, filename);
 }
@@ -99,6 +122,7 @@ export default function SeparateAudioBySilenceClient() {
   const [thresholdDb, setThresholdDb] = useState(-35);
   const [minimumSilence, setMinimumSilence] = useState(2.0);
   const [recordingPreset, setRecordingPreset] = useState("live");
+  const [lyricsText, setLyricsText] = useState("");
   const [status, setStatus] = useState<ToolStatus>("idle");
   const [progress, setProgress] = useState(0);
   const [progressMessage, setProgressMessage] = useState("Analisando o áudio...");
@@ -277,16 +301,26 @@ export default function SeparateAudioBySilenceClient() {
       const ranges = detected.segments;
 
       let trackMetadata: TrackMetadata[] = ranges.map(() => ({ title: "", artist: "", album: "" }));
-      setProgressMessage("Identificando os nomes das músicas...");
-      setAiBusy(true);
-      try {
-        trackMetadata = await identifyWithAi(file, detected.duration, ranges);
-      } catch (cause) {
-        const message = cause instanceof Error ? cause.message : "A identificação por IA falhou.";
-        setAiWarning(message + " As faixas serão geradas mesmo assim; você pode editar os nomes.");
-      } finally {
-        setAiBusy(false);
-        setAiProgressLabel("");
+      const pastedTracks = parsePastedTrackList(lyricsText);
+      if (pastedTracks.length > 0) {
+        trackMetadata = ranges.map((_, index) => pastedTracks[index] || { title: "", artist: "", album: "" });
+        if (pastedTracks.length !== ranges.length) {
+          setAiWarning(`Você informou ${pastedTracks.length} bloco(s) de música, mas o áudio foi dividido em ${ranges.length} faixa(s). Os nomes foram associados pela ordem; revise as faixas sem correspondência.`);
+        } else {
+          setAiWarning("Letras associadas às faixas pela ordem informada. Confira os nomes antes de baixar.");
+        }
+      } else {
+        setProgressMessage("Identificando os nomes das músicas...");
+        setAiBusy(true);
+        try {
+          trackMetadata = await identifyWithAi(file, detected.duration, ranges);
+        } catch (cause) {
+          const message = cause instanceof Error ? cause.message : "A identificação por IA falhou.";
+          setAiWarning(message + " As faixas serão geradas mesmo assim; você pode editar os nomes.");
+        } finally {
+          setAiBusy(false);
+          setAiProgressLabel("");
+        }
       }
   
       setProgressMessage("Gerando as faixas MP3...");
@@ -370,6 +404,7 @@ export default function SeparateAudioBySilenceClient() {
     setFile(null);
     clearParts();
     setAiWarning("");
+    setLyricsText("");
     setStatus("idle");
     setProgress(0);
     setError("");
@@ -377,7 +412,7 @@ export default function SeparateAudioBySilenceClient() {
 
   return <ToolPageShell
     title="Separar Áudio por Silêncio"
-    description="Detecte pausas localmente, identifique as músicas com IA e gere as faixas MP3 de uma só vez."
+    description="Detecte pausas localmente, identifique as músicas com IA ou informe os nomes pelas letras e gere as faixas MP3."
     categoryName="Vídeos"
     categoryHref="/ferramentas/videos"
     privacyMessage="Ao clicar em Separar e gerar, o áudio é enviado temporariamente ao armazenamento seguro do Kivai e encaminhado ao Gemini (Google) somente para tentar identificar os nomes das músicas. O arquivo temporário é excluído após o processamento; a detecção de pausas e a conversão MP3 acontecem no navegador."
@@ -422,6 +457,16 @@ export default function SeparateAudioBySilenceClient() {
             <label className="space-y-2 text-sm"><span className="flex items-center justify-between gap-2 font-medium"><span>Limite de silêncio</span><span className="tabular-nums text-muted-foreground">{thresholdDb} dB</span></span><input aria-label="Limite de volume do silêncio" type="range" min="-60" max="-20" step="1" value={thresholdDb} onChange={(event) => { setThresholdDb(Number(event.target.value)); setRecordingPreset("custom"); }} disabled={status === "processing"} className="w-full accent-primary" /><span className="block text-xs leading-5 text-muted-foreground">Mais negativo = só silêncios muito baixos são reconhecidos. Menos negativo = trechos baixos também podem ser considerados silêncio.</span></label>
             <label className="space-y-2 text-sm"><span className="block font-medium">Duração mínima da pausa</span><span className="flex items-center gap-2"><input aria-label="Duração mínima de silêncio em segundos" type="range" min="0.5" max="8" step="0.5" value={minimumSilence} onChange={(event) => { setMinimumSilence(Number(event.target.value)); setRecordingPreset("custom"); }} disabled={status === "processing"} className="w-full accent-primary" /><output className="w-14 text-right tabular-nums text-muted-foreground">{minimumSilence.toFixed(1)} s</output></span><span className="block text-xs leading-5 text-muted-foreground">A pausa precisa durar pelo menos esse tempo para provocar uma divisão. Fragmentos menores que 30 segundos são unidos à faixa vizinha.</span></label>
           </div>
+        </div>}
+
+        {file && <div className="space-y-3 rounded-lg border border-border bg-muted/10 p-4">
+          <div className="space-y-1">
+            <h3 className="text-sm font-semibold">Identificação alternativa por letras</h3>
+            <p className="text-xs leading-5 text-muted-foreground">Se preferir não usar o Gemini, cole as músicas na mesma ordem em que aparecem na gravação. Separe cada música com uma linha em branco. Em cada bloco, informe o título na primeira linha e, opcionalmente, o artista na linha seguinte. O Kivai associa os blocos às faixas pela ordem, sem analisar o conteúdo da letra.</p>
+          </div>
+          <label htmlFor="pasted-lyrics" className="text-sm font-medium">Cole aqui os títulos, artistas e letras</label>
+          <textarea id="pasted-lyrics" value={lyricsText} onChange={(event) => setLyricsText(event.target.value)} disabled={status === "processing"} rows={7} placeholder={"Título: Nome da música\nArtista: Nome do artista\nCole a letra aqui...\n\nTítulo: Segunda música\nArtista: Nome do artista\nCole a letra aqui..."} className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+          {lyricsText.trim() && <p className="text-xs text-muted-foreground">{parsePastedTrackList(lyricsText).length} bloco(s) de música reconhecido(s). Ao preencher este campo, o Kivai usa os nomes informados e não tenta enviar o áudio ao Gemini.</p>}
         </div>}
 
         {file && <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-4">
