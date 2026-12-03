@@ -12,7 +12,7 @@ import { downloadBlob } from "@/lib/image-tools/canvas";
 import { formatFileSize } from "@/lib/tool-files";
 
 const MAX_AUDIO_SIZE = 150 * 1024 * 1024;
-const AI_UPLOAD_CHUNK_SIZE = 4 * 1024 * 1024;
+const AI_UPLOAD_CHUNK_SIZE = 8 * 1024 * 1024;
 const MIN_SEGMENT_SECONDS = 30;
 const SUPPORTED_EXTENSIONS = new Set(["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "webm"]);
 
@@ -207,8 +207,8 @@ export default function SeparateAudioBySilenceClient() {
       body: JSON.stringify({ size: targetFile.size, mimeType, displayName: targetFile.name }),
       cache: "no-store",
     });
-    const startResult = await startResponse.json() as { uploadTicket?: string; error?: string };
-    if (!startResponse.ok || !startResult.uploadTicket) {
+    const startResult = await startResponse.json() as { uploadTicket?: string; uploadUrl?: string; error?: string };
+    if (!startResponse.ok || !startResult.uploadTicket || !startResult.uploadUrl) {
       throw new Error(startResult.error || "Não foi possível iniciar o envio ao Gemini.");
     }
 
@@ -217,23 +217,45 @@ export default function SeparateAudioBySilenceClient() {
       const end = Math.min(targetFile.size, offset + AI_UPLOAD_CHUNK_SIZE);
       setAiProgressLabel("Enviando áudio ao Gemini... " + Math.round((end / targetFile.size) * 100) + "%");
       setProgress(35 + Math.round((end / targetFile.size) * 10));
-      const uploadResponse = await fetch("/api/ai/audio-track-upload", {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/octet-stream",
-          "X-Kivai-Upload-Ticket": startResult.uploadTicket,
-          "X-Kivai-Upload-Offset": String(offset),
-        },
-        body: targetFile.slice(offset, end),
-        cache: "no-store",
-      });
-      const uploadResult = await uploadResponse.json() as { fileToken?: string; nextOffset?: number; error?: string };
-      if (!uploadResponse.ok) throw new Error(uploadResult.error || "Não foi possível enviar o áudio ao Gemini.");
+      let uploadResponse: Response;
+      try {
+        uploadResponse = await fetch(startResult.uploadUrl, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "X-Goog-Upload-Offset": String(offset),
+            "X-Goog-Upload-Command": end === targetFile.size ? "upload, finalize" : "upload",
+          },
+          body: targetFile.slice(offset, end),
+          cache: "no-store",
+        });
+      } catch {
+        throw new Error("O navegador não conseguiu conectar ao Gemini para enviar o áudio. A detecção e os cortes locais continuam disponíveis.");
+      }
+      if (!uploadResponse.ok) {
+        const provider = await uploadResponse.json().catch(() => null) as { error?: { message?: string } } | null;
+        const detail = provider?.error?.message?.slice(0, 240);
+        if (detail?.toLowerCase().includes("chunk granularity")) {
+          throw new Error("O Gemini recusou o tamanho do bloco de envio. Atualize a página e tente novamente.");
+        }
+        throw new Error("O Gemini recusou o envio do áudio (HTTP " + uploadResponse.status + ")." + (detail ? " Detalhe: " + detail : " Confira o formato e tente novamente."));
+      }
       if (end === targetFile.size) {
-        if (!uploadResult.fileToken) throw new Error("O Gemini não confirmou o arquivo enviado.");
-        fileToken = uploadResult.fileToken;
-      } else if (uploadResult.nextOffset !== end) {
-        throw new Error("O envio do áudio foi interrompido. Tente novamente.");
+        const uploadResult = await uploadResponse.json().catch(() => null) as { file?: { name?: string } } | null;
+        const fileName = uploadResult?.file?.name;
+        if (!fileName) throw new Error("O Gemini não confirmou o arquivo enviado.");
+
+        const completeResponse = await fetch("/api/ai/audio-track-upload", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "complete", uploadTicket: startResult.uploadTicket, fileName }),
+          cache: "no-store",
+        });
+        const completeResult = await completeResponse.json() as { fileToken?: string; error?: string };
+        if (!completeResponse.ok || !completeResult.fileToken) {
+          throw new Error(completeResult.error || "Não foi possível confirmar o áudio enviado ao Gemini.");
+        }
+        fileToken = completeResult.fileToken;
       }
     }
 

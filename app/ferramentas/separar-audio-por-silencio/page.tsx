@@ -53,7 +53,7 @@ export default function SeparateAudioBySilencePage() {
         { label: "Saída", value: "Faixas MP3 individuais e álbum completo em ZIP, gratuitamente." },
         { label: "Processamento", value: "Identificação de título, artista e álbum com Gemini; detecção de pausas e conversão de até 150 MB e 4 horas no navegador." },
       ]}
-      privacy="Ao clicar em Separar e gerar, o áudio (até 150 MB) é transmitido em blocos pelo servidor do Kivai ao Gemini/Google somente para tentar identificar título, artista e álbum nos intervalos definidos localmente. O Kivai solicita a exclusão do arquivo ao concluir; se o processo for interrompido, o Google o remove em até 48 horas. Detecção por silêncio, cortes, prévias e conversão MP3 acontecem no navegador. A ferramenta é gratuita e a identificação depende das cotas e da disponibilidade do Gemini."
+      privacy="Ao clicar em Separar e gerar, o áudio (até 150 MB) é enviado diretamente do navegador ao Gemini/Google somente para tentar identificar título, artista e álbum nos intervalos definidos localmente. O Kivai solicita a exclusão do arquivo ao concluir; se o processo for interrompido, o Google o remove em até 48 horas. Detecção por silêncio, cortes, prévias e conversão MP3 acontecem no navegador. A ferramenta é gratuita e a identificação depende das cotas e da disponibilidade do Gemini."
       limitations={[
         "Pausas suaves podem exigir um limite de volume mais alto (menos negativo); revise os resultados após a geração.",
         "Uma pausa longa dentro de uma música também pode ser detectada como divisão.",
