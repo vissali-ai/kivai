@@ -212,7 +212,7 @@ export default function SeparateAudioBySilenceClient() {
         audio.addEventListener("loadedmetadata", () => resolve(audio.duration), { once: true });
         audio.addEventListener("error", () => reject(new Error("Não foi possível ler a duração do áudio.")), { once: true });
       });
-      if (!Number.isFinite(duration) || duration <= 0 || duration > 20 * 60) throw new Error("A análise com IA aceita gravações de até 20 minutos.");
+      if (!Number.isFinite(duration) || duration <= 0) throw new Error("Não foi possível identificar a duração do áudio.");
       if (file.size > 3 * 1024 * 1024) throw new Error("A análise com IA aceita arquivos de até 3 MB.");
 
       const form = new FormData();
@@ -358,7 +358,7 @@ export default function SeparateAudioBySilenceClient() {
         </div>}
 
         {file && <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
-          <div><h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles aria-hidden="true" className="size-4 text-primary" />Análise com IA para gravações sem pausas</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Tenta sugerir os limites das músicas e reconhecer título, artista e álbum. A análise pode errar, especialmente em gravações ao vivo. Compatível com MP3, WAV, M4A, AAC, FLAC, OGG, Opus ou WebM até 3 MB e 20 minutos. A disponibilidade depende das cotas da conta Gemini.</p></div>
+          <div><h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles aria-hidden="true" className="size-4 text-primary" />Análise com IA para gravações sem pausas</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Tenta sugerir os limites das músicas e reconhecer título, artista e álbum. A análise pode errar, especialmente em gravações ao vivo. Compatível com MP3, WAV, M4A, AAC, FLAC, OGG, Opus ou WebM até 3 MB. A duração máxima segue o suporte do Gemini e o tempo de resposta da análise.</p></div>
           <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={aiConsent} onChange={(event) => setAiConsent(event.target.checked)} disabled={aiBusy || status === "processing"} className="mt-1 accent-primary" /><span>Entendo que, ao analisar com IA, o arquivo de áudio será enviado ao Gemini (Google).<span className="mt-1 block text-xs text-muted-foreground">Use o processamento local se não quiser enviar a gravação.</span></span></label>
           <Button variant="outline" onClick={() => void analyzeWithAi()} disabled={!aiConsent || status === "processing" || aiBusy}><Sparkles aria-hidden="true" />{aiBusy ? "Analisando com IA..." : "Analisar com IA"}</Button>
         </div>}
