@@ -96,10 +96,9 @@ function suggestedFilename(track: TrackMetadata, index: number) {
 export default function SeparateAudioBySilenceClient() {
   const [file, setFile] = useState<File | null>(null);
   const [sourceUrl, setSourceUrl] = useState("");
-  const [thresholdDb, setThresholdDb] = useState(-42);
+  const [thresholdDb, setThresholdDb] = useState(-35);
   const [minimumSilence, setMinimumSilence] = useState(2.0);
   const [recordingPreset, setRecordingPreset] = useState("live");
-  const [preserveFullAudio, setPreserveFullAudio] = useState(false);
   const [status, setStatus] = useState<ToolStatus>("idle");
   const [progress, setProgress] = useState(0);
   const [progressMessage, setProgressMessage] = useState("Analisando o áudio...");
@@ -275,7 +274,7 @@ export default function SeparateAudioBySilenceClient() {
     const generated: AudioPart[] = [];
     try {
       const detected = await detectSilence(file);
-      const ranges = preserveFullAudio ? [{ start: 0, end: detected.duration }] : detected.segments;
+      const ranges = detected.segments;
 
       let trackMetadata: TrackMetadata[] = ranges.map(() => ({ title: "", artist: "", album: "" }));
       setProgressMessage("Identificando os nomes das músicas...");
@@ -408,7 +407,6 @@ export default function SeparateAudioBySilenceClient() {
             <select id="recording-preset" value={recordingPreset} disabled={status === "processing"} onChange={(event) => {
               const preset = event.target.value;
               setRecordingPreset(preset);
-              setPreserveFullAudio(false);
               if (preset === "live") { setThresholdDb(-35); setMinimumSilence(2); }
               else if (preset === "studio") { setThresholdDb(-30); setMinimumSilence(1); }
               else if (preset === "acoustic") { setThresholdDb(-32); setMinimumSilence(1.5); }
@@ -420,12 +418,8 @@ export default function SeparateAudioBySilenceClient() {
             </select>
             <p className="text-xs leading-5 text-muted-foreground">{recordingPreset === "live" ? "Configuração mais conservadora para evitar cortes por aplausos, ruídos e sons de plateia." : recordingPreset === "studio" ? "Detecta pausas menores em gravações com menos ruído ambiente." : recordingPreset === "acoustic" ? "Equilibra pausas naturais entre frases e o decaimento dos instrumentos." : "Ajuste os controles abaixo conforme a dinâmica e o ruído da gravação."}</p>
           </div>
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" checked={preserveFullAudio} disabled={status === "processing"} onChange={(event) => setPreserveFullAudio(event.target.checked)} className="mt-0.5 accent-primary" />
-            <span><span className="font-medium">Preservar áudio integral (não dividir)</span><span className="block text-xs leading-5 text-muted-foreground">Gera um único MP3 com a gravação inteira, sem remover pausas. Útil para ouvir e analisar a apresentação completa.</span></span>
-          </label>
-          <div className={preserveFullAudio ? "grid gap-5 opacity-50 sm:grid-cols-2" : "grid gap-5 sm:grid-cols-2"}>
-            <label className="space-y-2 text-sm"><span className="flex items-center justify-between gap-2 font-medium"><span>Limite de silêncio</span><span className="tabular-nums text-muted-foreground">{thresholdDb} dB</span></span><input aria-label="Limite de volume do silêncio" type="range" min="-60" max="-20" step="1" value={thresholdDb} onChange={(event) => { setThresholdDb(Number(event.target.value)); setRecordingPreset("custom"); }} disabled={status === "processing" || preserveFullAudio} className="w-full accent-primary" /><span className="block text-xs leading-5 text-muted-foreground">Mais negativo = só silêncios muito baixos são reconhecidos. Menos negativo = trechos baixos também podem ser considerados silêncio.</span></label>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="space-y-2 text-sm"><span className="flex items-center justify-between gap-2 font-medium"><span>Limite de silêncio</span><span className="tabular-nums text-muted-foreground">{thresholdDb} dB</span></span><input aria-label="Limite de volume do silêncio" type="range" min="-60" max="-20" step="1" value={thresholdDb} onChange={(event) => { setThresholdDb(Number(event.target.value)); setRecordingPreset("custom"); }} disabled={status === "processing"} className="w-full accent-primary" /><span className="block text-xs leading-5 text-muted-foreground">Mais negativo = só silêncios muito baixos são reconhecidos. Menos negativo = trechos baixos também podem ser considerados silêncio.</span></label>
             <label className="space-y-2 text-sm"><span className="block font-medium">Duração mínima da pausa</span><span className="flex items-center gap-2"><input aria-label="Duração mínima de silêncio em segundos" type="range" min="0.5" max="8" step="0.5" value={minimumSilence} onChange={(event) => { setMinimumSilence(Number(event.target.value)); setRecordingPreset("custom"); }} disabled={status === "processing" || preserveFullAudio} className="w-full accent-primary" /><output className="w-14 text-right tabular-nums text-muted-foreground">{minimumSilence.toFixed(1)} s</output></span><span className="block text-xs leading-5 text-muted-foreground">A pausa precisa durar pelo menos esse tempo para provocar uma divisão. Fragmentos menores que 30 segundos são unidos à faixa vizinha.</span></label>
           </div>
         </div>}
