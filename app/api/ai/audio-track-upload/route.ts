@@ -4,9 +4,9 @@ export const runtime = "nodejs";
 export const maxDuration = 180;
 
 const MAX_AUDIO_BYTES = 150 * 1024 * 1024;
-const MAX_CHUNK_BYTES = 2 * 1024 * 1024;
+const MAX_CHUNK_BYTES = 4 * 1024 * 1024;
 const noCache = { "Cache-Control": "private, no-store" };
-const AUDIO_TYPES = new Set(["audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/aac", "audio/flac", "audio/ogg", "audio/opus", "audio/webm", "audio/x-m4a"]);
+const AUDIO_TYPES = new Set(["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/mp4", "audio/aac", "audio/flac", "audio/ogg", "audio/opus", "audio/webm", "audio/x-m4a"]);
 
 type UploadTicket = { kind: "upload"; url: string; size: number; mimeType: string; expiresAt: number };
 
