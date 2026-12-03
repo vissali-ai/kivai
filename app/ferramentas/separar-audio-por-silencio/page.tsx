@@ -51,9 +51,9 @@ export default function SeparateAudioBySilencePage() {
         { label: "Entrada", value: "Áudio MP3, WAV, M4A, AAC, FLAC, OGG, Opus ou WebM, conforme suporte do navegador." },
         { label: "Controles", value: "Limite de volume configurável em decibéis e duração mínima da pausa." },
         { label: "Saída", value: "Faixas MP3 individuais e álbum completo em ZIP, gratuitamente." },
-        { label: "Processamento", value: "Detecção por silêncio e conversão local no navegador; análise Gemini opcional para áudio até 3 MB e 20 minutos, com autorização explícita." },
+        { label: "Processamento", value: "Detecção por silêncio e conversão local no navegador; análise Gemini opcional para áudio até 3 MB, com autorização explícita." },
       ]}
-      privacy="Detecção por silêncio, prévias e conversão acontecem localmente no navegador. Se você autorizar e clicar em Analisar com IA, o áudio (até 3 MB e 20 minutos) será transmitido pelo servidor do Kivai ao Gemini/Google para sugerir cortes e metadados. Os MP3 e o ZIP continuam sendo gerados no dispositivo."
+      privacy="Detecção por silêncio, prévias e conversão acontecem localmente no navegador. Se você autorizar e clicar em Analisar com IA, o áudio (até 3 MB) será transmitido pelo servidor do Kivai ao Gemini/Google para sugerir cortes e metadados. Os MP3 e o ZIP continuam sendo gerados no dispositivo."
       limitations={[
         "Pausas suaves podem exigir um limite de volume menor; revise os cortes antes de exportar.",
         "Uma pausa dentro de uma música também pode ser detectada como divisão.",
