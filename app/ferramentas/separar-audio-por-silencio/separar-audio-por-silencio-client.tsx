@@ -209,44 +209,43 @@ export default function SeparateAudioBySilenceClient() {
       body: JSON.stringify({ size: targetFile.size, mimeType, displayName: targetFile.name }),
       cache: "no-store",
     });
-    const startResult = await startResponse.json() as { uploadTicket?: string; error?: string };
-    if (!startResponse.ok || !startResult.uploadTicket) {
-      throw new Error(startResult.error || "Não foi possível iniciar o envio ao Gemini.");
+    const startResult = await startResponse.json() as { uploadTicket?: string; storageUploadUrl?: string; error?: string };
+    if (!startResponse.ok || !startResult.uploadTicket || !startResult.storageUploadUrl) {
+      throw new Error(startResult.error || "Não foi possível preparar o envio seguro do áudio.");
     }
 
-    let fileToken = "";
-    for (let offset = 0; offset < targetFile.size; offset += AI_UPLOAD_CHUNK_SIZE) {
-      const end = Math.min(targetFile.size, offset + AI_UPLOAD_CHUNK_SIZE);
-      setAiProgressLabel("Enviando áudio ao Gemini... " + Math.round((end / targetFile.size) * 100) + "%");
-      setProgress(35 + Math.round((end / targetFile.size) * 10));
-      let uploadResponse: Response;
-      try {
-        // O navegador envia ao próprio Kivai. O servidor encaminha o bloco ao
-        // Gemini, evitando bloqueios de CORS e mantendo a sessão fora do cliente.
-        uploadResponse = await fetch("/api/ai/audio-track-upload", {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/octet-stream",
-            "X-Kivai-Upload-Ticket": startResult.uploadTicket,
-            "X-Kivai-Upload-Offset": String(offset),
-          },
-          body: targetFile.slice(offset, end),
-          cache: "no-store",
-        });
-      } catch {
-        throw new Error("Não foi possível conectar ao servidor do Kivai para enviar o áudio. Verifique sua conexão e tente novamente.");
-      }
-      const uploadResult = await uploadResponse.json().catch(() => null) as { fileToken?: string; error?: string; nextOffset?: number } | null;
-      if (!uploadResponse.ok) {
-        throw new Error(uploadResult?.error || "O servidor não conseguiu encaminhar o áudio ao Gemini (HTTP " + uploadResponse.status + ").");
-      }
-      if (end === targetFile.size) {
-        if (!uploadResult?.fileToken) throw new Error("O Gemini não confirmou o arquivo enviado.");
-        fileToken = uploadResult.fileToken;
-      } else if (uploadResult?.nextOffset !== end) {
-        throw new Error("O envio do áudio foi interrompido antes de concluir. Tente novamente.");
-      }
+    setAiProgressLabel("Enviando áudio para armazenamento temporário seguro...");
+    setProgress(40);
+    let storageResponse: Response;
+    try {
+      // O arquivo vai direto para o Storage com URL temporária assinada.
+      // Assim, nenhum bloco de 8 MiB atravessa o limite de corpo da Vercel.
+      storageResponse = await fetch(startResult.storageUploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": mimeType, "x-upsert": "false" },
+        body: targetFile,
+        cache: "no-store",
+      });
+    } catch {
+      throw new Error("Não foi possível enviar o áudio ao armazenamento temporário. Verifique sua conexão e tente novamente.");
     }
+    if (!storageResponse.ok) {
+      throw new Error("O armazenamento temporário recusou o áudio (HTTP " + storageResponse.status + "). Tente novamente.");
+    }
+
+    setAiProgressLabel("Encaminhando áudio ao Gemini...");
+    setProgress(45);
+    const completeResponse = await fetch("/api/ai/audio-track-upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "complete", uploadTicket: startResult.uploadTicket }),
+      cache: "no-store",
+    });
+    const completeResult = await completeResponse.json() as { fileToken?: string; error?: string };
+    if (!completeResponse.ok || !completeResult.fileToken) {
+      throw new Error(completeResult.error || "Não foi possível concluir o envio do áudio ao Gemini.");
+    }
+    const fileToken = completeResult.fileToken;
 
     setAiProgressLabel("Identificando as faixas com Gemini...");
     setProgress(48);
