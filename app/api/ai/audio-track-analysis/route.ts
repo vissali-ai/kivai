@@ -6,7 +6,7 @@ export const maxDuration = 180;
 const MAX_AUDIO_BYTES = 150 * 1024 * 1024;
 const MAX_DURATION_SECONDS = 9.5 * 60 * 60;
 const noCache = { "Cache-Control": "private, no-store" };
-const AUDIO_TYPES = new Set(["audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/aac", "audio/flac", "audio/ogg", "audio/opus", "audio/webm", "audio/x-m4a"]);
+const AUDIO_TYPES = new Set(["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/mp4", "audio/aac", "audio/flac", "audio/ogg", "audio/opus", "audio/webm", "audio/x-m4a"]);
 
 type SignedFile = { kind: "file"; name: string; uri: string; mimeType: string; size: number; expiresAt: number };
 type TrackSuggestion = { start: number; end: number; title: string; artist: string; album: string };
