@@ -129,8 +129,13 @@ export async function PUT(request: Request) {
       signal: AbortSignal.timeout(160_000),
     });
     if (!response.ok) {
-      console.warn("[kivai-audio-upload] Gemini chunk HTTP", response.status);
-      return fail(response.status === 429 ? "A cota gratuita do Gemini está temporariamente indisponível. Tente novamente mais tarde." : "Não foi possível enviar este bloco ao Gemini.", response.status === 429 ? 429 : 502);
+      const providerError = (await response.text().catch(() => "")).slice(0, 800);
+      console.warn("[kivai-audio-upload] Gemini chunk HTTP", response.status, providerError);
+      if (response.status === 429) return fail("O Gemini atingiu temporariamente a cota ou a taxa de solicitações disponível. Tente novamente mais tarde.", 429);
+      if (response.status === 403) return fail("O Gemini recusou o envio. Verifique se a chave da API tem acesso ao Gemini e se há cota disponível.", 502);
+      if (response.status === 400) return fail("O Gemini recusou o bloco de áudio. Confira o formato do arquivo e tente novamente.", 502);
+      if (response.status === 413) return fail("O Gemini recusou o tamanho deste bloco. Tente novamente ou use a detecção local de pausas.", 502);
+      return fail("O Gemini não aceitou o bloco de áudio (HTTP " + response.status + "). Tente novamente em instantes.", 502);
     }
     if (!final) return Response.json({ nextOffset: offset + bytes.byteLength }, { headers: noCache });
 
