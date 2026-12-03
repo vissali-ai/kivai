@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
-import { Download, FileAudio, RotateCcw, Scissors } from "lucide-react";
+import { Download, FileAudio, RotateCcw, Scissors, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToolPageShell } from "@/components/tools/tool-page-shell";
@@ -16,7 +16,8 @@ const MIN_SEGMENT_SECONDS = 1;
 const SUPPORTED_EXTENSIONS = new Set(["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "webm"]);
 
 type TimeRange = { start: number; end: number };
-type AudioPart = TimeRange & { blob: Blob; name: string; url: string };
+type TrackMetadata = { title: string; artist: string; album: string };
+type AudioPart = TimeRange & TrackMetadata & { blob: Blob; url: string };
 
 function formatDuration(seconds: number) {
   if (!Number.isFinite(seconds)) return "--:--";
@@ -65,6 +66,16 @@ function triggerDownload(blob: Blob, filename: string) {
   downloadBlob(blob, filename);
 }
 
+function safeFilename(value: string) {
+  return value.normalize("NFKC").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").replace(/[. ]+$/g, "").trim().slice(0, 120) || "faixa";
+}
+
+function suggestedFilename(track: TrackMetadata, index: number) {
+  const title = track.title.trim() || `Faixa ${String(index + 1).padStart(2, "0")}`;
+  const artist = track.artist.trim();
+  return `${String(index + 1).padStart(2, "0")} - ${safeFilename(artist ? `${title} - ${artist}` : title)}.mp3`;
+}
+
 export default function SeparateAudioBySilenceClient() {
   const [file, setFile] = useState<File | null>(null);
   const [sourceUrl, setSourceUrl] = useState("");
@@ -75,6 +86,10 @@ export default function SeparateAudioBySilenceClient() {
   const [progressMessage, setProgressMessage] = useState("Analisando o áudio...");
   const [error, setError] = useState("");
   const [segments, setSegments] = useState<TimeRange[]>([]);
+  const [metadata, setMetadata] = useState<TrackMetadata[]>([]);
+  const [aiConsent, setAiConsent] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [previewNonce, setPreviewNonce] = useState(0);
   const [parts, setParts] = useState<AudioPart[]>([]);
   const [zipBusy, setZipBusy] = useState(false);
   const sourceUrlRef = useRef("");
@@ -108,6 +123,7 @@ export default function SeparateAudioBySilenceClient() {
     setSourceUrl(url);
     setFile(next);
     setSegments([]);
+    setMetadata([]);
     clearParts();
     setStatus("ready");
     setProgress(0);
@@ -121,6 +137,7 @@ export default function SeparateAudioBySilenceClient() {
     setProgressMessage("Lendo e analisando o áudio...");
     setError("");
     setSegments([]);
+    setMetadata([]);
     clearParts();
 
     let input: import("mediabunny").Input | null = null;
@@ -173,6 +190,7 @@ export default function SeparateAudioBySilenceClient() {
       }
 
       setSegments(detectedSegments);
+      setMetadata(detectedSegments.map(() => ({ title: "", artist: "", album: "" })));
       setProgress(100);
       setStatus("success");
     } catch (cause) {
@@ -182,6 +200,49 @@ export default function SeparateAudioBySilenceClient() {
     } finally {
       input?.dispose();
     }
+  }
+
+  async function analyzeWithAi() {
+    if (!file || !sourceUrl || !aiConsent || aiBusy || status === "processing") return;
+    setAiBusy(true);
+    setError("");
+    try {
+      const duration = await new Promise<number>((resolve, reject) => {
+        const audio = new Audio(sourceUrl);
+        audio.addEventListener("loadedmetadata", () => resolve(audio.duration), { once: true });
+        audio.addEventListener("error", () => reject(new Error("Não foi possível ler a duração do áudio.")), { once: true });
+      });
+      if (!Number.isFinite(duration) || duration <= 0 || duration > 20 * 60) throw new Error("A análise com IA aceita gravações de até 20 minutos.");
+      if (file.size > 3 * 1024 * 1024) throw new Error("A análise com IA aceita arquivos de até 3 MB.");
+
+      const form = new FormData();
+      form.append("audio", file);
+      form.append("duration", String(duration));
+      const response = await fetch("/api/ai/audio-track-analysis", { method: "POST", body: form, cache: "no-store" });
+      const result = await response.json() as { tracks?: Array<TimeRange & TrackMetadata>; error?: string };
+      if (!response.ok) throw new Error(result.error || "Não foi possível analisar o áudio com IA.");
+      const tracks = result.tracks || [];
+      if (tracks.length < 2) throw new Error("A IA não sugeriu cortes suficientes para separar este áudio. Você ainda pode detectar pausas pelo método local.");
+      const proposed = tracks.map((track) => ({ start: track.start, end: track.end }));
+      setSegments(proposed);
+      setMetadata(tracks.map(({ title, artist, album }) => ({ title: title || "", artist: artist || "", album: album || "" })));
+      clearParts();
+      setPreviewNonce((current) => current + 1);
+      setStatus("success");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível analisar o áudio com IA.");
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  function updateMetadata(index: number, field: keyof TrackMetadata, value: string) {
+    setMetadata((current) => current.map((track, trackIndex) => trackIndex === index ? { ...track, [field]: value } : track));
+    setParts((current) => current.map((part, partIndex) => {
+      if (partIndex !== index) return part;
+      const next = { ...part, [field]: value };
+      return { ...next, name: suggestedFilename(next, index) };
+    }));
   }
 
   async function exportSegments() {
@@ -215,10 +276,10 @@ export default function SeparateAudioBySilenceClient() {
           if (!target.buffer) throw new Error("Não foi possível finalizar uma das faixas MP3.");
 
           const blob = new Blob([target.buffer], { type: await output.getMimeType() });
-          const name = `${baseName(file.name)}-${String(index + 1).padStart(2, "0")}.mp3`;
           const url = URL.createObjectURL(blob);
           partUrlsRef.current.push(url);
-          generated.push({ ...segment, blob, name, url });
+          const track = metadata[index] || { title: "", artist: "", album: "" };
+          generated.push({ ...segment, ...track, blob, url });
         } finally {
           input.dispose();
         }
@@ -240,7 +301,7 @@ export default function SeparateAudioBySilenceClient() {
     setZipBusy(true);
     try {
       const zip = new JSZip();
-      parts.forEach((part) => zip.file(part.name, part.blob));
+      parts.forEach((part, index) => zip.file(suggestedFilename(part, index), part.blob));
       const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 4 } });
       triggerDownload(blob, `${baseName(file?.name ?? "audio")}-faixas.zip`);
     } catch {
@@ -256,6 +317,9 @@ export default function SeparateAudioBySilenceClient() {
     setSourceUrl("");
     setFile(null);
     setSegments([]);
+    setMetadata([]);
+    setAiConsent(false);
+    setPreviewNonce(0);
     clearParts();
     setStatus("idle");
     setProgress(0);
@@ -267,7 +331,7 @@ export default function SeparateAudioBySilenceClient() {
     description="Encontre pausas em uma gravação longa, revise os cortes sugeridos e baixe as faixas separadas em MP3."
     categoryName="Vídeos"
     categoryHref="/ferramentas/videos"
-    privacyMessage="O áudio é analisado e convertido localmente no navegador. Ele não é enviado ao Kivai."
+    privacyMessage="A análise por silêncio e a conversão são locais. Se você escolher Analisar com IA e autorizar o envio, o áudio será enviado ao Gemini (Google) para sugerir cortes e tentar identificar as músicas."
   >
     <Card>
       <CardHeader>
@@ -293,6 +357,12 @@ export default function SeparateAudioBySilenceClient() {
           <label className="space-y-2 text-sm"><span className="block font-medium">Duração mínima da pausa</span><span className="flex items-center gap-2"><input aria-label="Duração mínima de silêncio em segundos" type="range" min="0.3" max="4" step="0.1" value={minimumSilence} onChange={(event) => setMinimumSilence(Number(event.target.value))} disabled={status === "processing"} className="w-full accent-primary" /><output className="w-14 text-right tabular-nums text-muted-foreground">{minimumSilence.toFixed(1)} s</output></span><span className="block text-xs leading-5 text-muted-foreground">Pausas menores que esse tempo não serão usadas para dividir as faixas.</span></label>
         </div>}
 
+        {file && <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
+          <div><h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles aria-hidden="true" className="size-4 text-primary" />Análise com IA para gravações sem pausas</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Tenta sugerir os limites das músicas e reconhecer título, artista e álbum. A análise pode errar, especialmente em gravações ao vivo. Compatível com MP3, WAV, M4A, AAC, FLAC, OGG, Opus ou WebM até 3 MB e 20 minutos; limite de 10 análises por visitante e 200 no total a cada mês.</p></div>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={aiConsent} onChange={(event) => setAiConsent(event.target.checked)} disabled={aiBusy || status === "processing"} className="mt-1 accent-primary" /><span>Entendo que, ao analisar com IA, o arquivo de áudio será enviado ao Gemini (Google).<span className="mt-1 block text-xs text-muted-foreground">Use o processamento local se não quiser enviar a gravação.</span></span></label>
+          <Button variant="outline" onClick={() => void analyzeWithAi()} disabled={!aiConsent || status === "processing" || aiBusy}><Sparkles aria-hidden="true" />{aiBusy ? "Analisando com IA..." : "Analisar com IA"}</Button>
+        </div>}
+
         <ToolProcessingStatus status={status} message={progressMessage} progress={progress} />
         {error && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
 
@@ -307,16 +377,16 @@ export default function SeparateAudioBySilenceClient() {
     {segments.length >= 2 && <Card>
       <CardHeader><CardTitle>Confira as pausas encontradas</CardTitle><CardDescription>{segments.length} faixas sugeridas. As pausas detectadas serão removidas das saídas; confira os tempos antes de gerar os MP3.</CardDescription></CardHeader>
       <CardContent className="space-y-2">
-        {segments.map((segment, index) => <div key={`${segment.start}-${segment.end}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3 text-sm"><span className="font-medium">Faixa {index + 1}</span><span className="text-muted-foreground">{formatDuration(segment.start)} – {formatDuration(segment.end)} · {formatDuration(segment.end - segment.start)}</span></div>)}
-        <p className="pt-2 text-xs leading-5 text-muted-foreground">A detecção usa o volume configurado; ela não reconhece a estrutura musical. Revise as durações para evitar divisões em pausas internas de uma faixa.</p>
+        {segments.map((segment, index) => <div key={`${previewNonce}-${segment.start}-${segment.end}`} className="grid gap-3 rounded-lg border border-border p-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto]"><div className="grid gap-3 sm:grid-cols-3"><label className="space-y-1"><span className="text-xs text-muted-foreground">Nome do arquivo / música</span><input value={metadata[index]?.title || ""} onChange={(event) => updateMetadata(index, "title", event.target.value)} placeholder={`Faixa ${String(index + 1).padStart(2, "0")}`} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Artista</span><input value={metadata[index]?.artist || ""} onChange={(event) => updateMetadata(index, "artist", event.target.value)} placeholder="Opcional" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Álbum</span><input value={metadata[index]?.album || ""} onChange={(event) => updateMetadata(index, "album", event.target.value)} placeholder="Opcional" className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><p className="text-xs text-muted-foreground sm:col-span-3">Faixa {index + 1} · {formatDuration(segment.start)} – {formatDuration(segment.end)} · {formatDuration(segment.end - segment.start)}</p></div><audio controls preload="none" src={sourceUrl} className="w-full self-center sm:w-56" onLoadedMetadata={(event) => { event.currentTarget.currentTime = segment.start; }} onTimeUpdate={(event) => { const player = event.currentTarget; if (player.currentTime >= segment.end) { player.pause(); player.currentTime = segment.start; } }} /></div>)}
+        <p className="pt-2 text-xs leading-5 text-muted-foreground">Ouça o trecho no player para conferir o corte e a música sugerida. Os metadados podem ser editados antes ou depois de gerar os arquivos.</p>
       </CardContent>
     </Card>}
 
     {parts.length > 0 && <Card>
-      <CardHeader><CardTitle>Faixas prontas</CardTitle><CardDescription>Ouça os resultados, baixe cada MP3 ou reúna todos em um arquivo ZIP.</CardDescription></CardHeader>
+      <CardHeader><CardTitle>Faixas prontas</CardTitle><CardDescription>Ouça os resultados, baixe faixas individuais ou reúna todas no álbum em ZIP.</CardDescription></CardHeader>
       <CardContent className="space-y-4">
-        <Button size="lg" onClick={() => void downloadZip()} disabled={zipBusy}><Download aria-hidden="true" />{zipBusy ? "Preparando ZIP..." : "Baixar todas em ZIP"}</Button>
-        <div className="space-y-3">{parts.map((part, index) => <article key={part.name} className="rounded-lg border border-border bg-muted/10 p-4"><div className="flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><h3 className="truncate text-sm font-semibold">Faixa {index + 1}</h3><p className="mt-1 text-xs text-muted-foreground">{formatDuration(part.end - part.start)} · {formatFileSize(part.blob.size)} · {part.name}</p></div><Button variant="outline" size="sm" onClick={() => triggerDownload(part.blob, part.name)}><Download aria-hidden="true" />Baixar MP3</Button></div><audio controls preload="none" src={part.url} className="mt-3 w-full" /></article>)}</div>
+        <Button size="lg" onClick={() => void downloadZip()} disabled={zipBusy}><Download aria-hidden="true" />{zipBusy ? "Preparando ZIP..." : "Baixar álbum completo em ZIP"}</Button>
+        <div className="space-y-3">{parts.map((part, index) => <article key={`${part.start}-${index}`} className="rounded-lg border border-border bg-muted/10 p-4"><h3 className="mb-3 break-words text-sm font-semibold">{part.title.trim() || `Faixa ${index + 1}`}{part.artist.trim() ? ` — ${part.artist}` : ""}</h3><div className="grid gap-3 sm:grid-cols-3"><label className="space-y-1"><span className="text-xs text-muted-foreground">Nome do arquivo / música</span><input value={part.title} onChange={(event) => updateMetadata(index, "title", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Artista</span><input value={part.artist} onChange={(event) => updateMetadata(index, "artist", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Álbum</span><input value={part.album} onChange={(event) => updateMetadata(index, "album", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label></div><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-all text-xs text-muted-foreground">{formatDuration(part.end - part.start)} · {formatFileSize(part.blob.size)} · {suggestedFilename(part, index)}</p><Button variant="outline" size="sm" onClick={() => triggerDownload(part.blob, suggestedFilename(part, index))}><Download aria-hidden="true" />Baixar faixa</Button></div><audio controls preload="none" src={part.url} className="mt-3 w-full" /></article>)}</div>
       </CardContent>
     </Card>}
 

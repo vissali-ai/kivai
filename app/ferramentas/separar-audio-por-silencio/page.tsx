@@ -5,10 +5,11 @@ import SeparateAudioBySilenceClient from "./separar-audio-por-silencio-client";
 
 const faqs = [
   { question: "Como a ferramenta encontra os pontos para dividir?", answer: "Ela mede o volume do áudio em intervalos curtos e considera uma pausa quando o nível fica abaixo do limite escolhido pelo tempo mínimo configurado." },
-  { question: "Posso revisar as faixas antes de exportar?", answer: "Sim. A ferramenta mostra os intervalos detectados e as durações estimadas antes de gerar os arquivos." },
+  { question: "Posso revisar as faixas antes de exportar?", answer: "Sim. Ouça uma prévia de cada intervalo, confira os tempos e edite título, artista, álbum e nome de arquivo antes de baixar." },
   { question: "O silêncio entre as faixas é mantido?", answer: "Os intervalos identificados como silêncio são removidos das faixas geradas." },
-  { question: "Meu áudio é enviado ao Kivai?", answer: "Não. A análise e a conversão acontecem localmente no navegador." },
-  { question: "Qual é o formato das faixas separadas?", answer: "A ferramenta gera arquivos MP3 e também permite baixar todas as faixas em um ZIP." },
+  { question: "Meu áudio é enviado ao Kivai?", answer: "A detecção por silêncio, a prévia e a conversão acontecem localmente. O arquivo só é enviado ao Gemini (Google) se você marcar a autorização e clicar em Analisar com IA." },
+  { question: "A IA consegue identificar músicas em uma gravação ao vivo?", answer: "A IA pode sugerir cortes e tentar reconhecer título, artista e álbum, mas o reconhecimento e os tempos podem estar incorretos. Confira cada trecho no player e edite os dados antes de baixar." },
+  { question: "Como posso baixar as músicas separadas?", answer: "Baixe cada faixa MP3 individualmente ou reúna o álbum inteiro, com os nomes revisados, em um arquivo ZIP." },
 ];
 
 export async function generateMetadata() {
@@ -19,7 +20,7 @@ export default function SeparateAudioBySilencePage() {
   const schema = buildToolPageSchema({
     name: "Separar Áudio por Silêncio",
     slug: "separar-audio-por-silencio",
-    description: "Detecte pausas em um áudio longo, revise os cortes e baixe as faixas separadas em MP3.",
+    description: "Ferramenta gratuita para separar áudio por silêncio ou sugerir cortes com IA. Revise e ouça as faixas, edite os nomes e baixe MP3 individuais ou o álbum em ZIP.",
     applicationCategory: "MultimediaApplication",
     breadcrumbs: [
       { name: "Início", href: "/" },
@@ -36,25 +37,27 @@ export default function SeparateAudioBySilencePage() {
     <ToolEditorialLayout
       slug="separar-audio-por-silencio"
       overview={[
-        "Separe músicas ou outros trechos de uma gravação longa usando os intervalos de silêncio como referência. A ferramenta analisa o nível de áudio e sugere onde cada faixa começa e termina.",
-        "Você pode ajustar o limite de volume e a duração mínima da pausa. Depois, confira os cortes sugeridos antes de gerar arquivos MP3 individuais e um pacote ZIP.",
+        "Use esta ferramenta gratuita para separar músicas ou outros trechos de uma gravação longa por intervalos de silêncio. A análise local mede o nível do áudio e sugere onde cada faixa começa e termina.",
+        "A detecção por silêncio funciona localmente. Para gravações contínuas, você também pode autorizar o envio do áudio ao Gemini para receber sugestões de cortes e tentar reconhecer título, artista e álbum. Revise os tempos, ouça cada trecho e edite os nomes antes de gerar MP3 individuais ou ZIP.",
       ]}
       useCases={[
-        { title: "Separar músicas", description: "Divida uma sequência de músicas gravada em um único arquivo quando houver pausas entre elas." },
+        { title: "Separar músicas com pausas", description: "Divida uma sequência de músicas gravada em um único arquivo quando houver pausas entre elas, usando detecção local." },
+        { title: "Analisar gravação ao vivo", description: "Autorize a análise opcional com IA para sugerir possíveis transições entre músicas em uma gravação contínua." },
         { title: "Organizar gravações", description: "Localize pausas em entrevistas, aulas ou sessões gravadas para sugerir divisões." },
         { title: "Baixar faixas em lote", description: "Confira os resultados e baixe uma faixa ou todas juntas em ZIP." },
       ]}
-      steps={["Selecione um áudio compatível.", "Ajuste o limite de volume e o tempo mínimo de silêncio.", "Detecte as pausas e revise as faixas sugeridas.", "Gere os MP3 e confira a reprodução de cada trecho.", "Baixe as faixas individualmente ou em um pacote ZIP."]}
+      steps={["Selecione um áudio compatível.", "Detecte pausas localmente ou autorize o envio ao Gemini para sugerir cortes em áudio contínuo.", "Confira o tempo e a prévia de cada faixa; revise os nomes sugeridos.", "Gere os MP3 e edite título, artista, álbum e nome do arquivo.", "Baixe cada faixa individualmente ou o álbum completo em ZIP, gratuitamente."]}
       specifications={[
         { label: "Entrada", value: "Áudio MP3, WAV, M4A, AAC, FLAC, OGG, Opus ou WebM, conforme suporte do navegador." },
         { label: "Controles", value: "Limite de volume configurável em decibéis e duração mínima da pausa." },
-        { label: "Saída", value: "Faixas MP3 individuais e pacote ZIP." },
-        { label: "Processamento", value: "Análise e recodificação local no navegador." },
+        { label: "Saída", value: "Faixas MP3 individuais e álbum completo em ZIP, gratuitamente." },
+        { label: "Processamento", value: "Detecção por silêncio e conversão local no navegador; análise Gemini opcional para áudio até 3 MB e 20 minutos, com autorização explícita." },
       ]}
-      privacy="O arquivo é analisado e convertido localmente no seu navegador. O Kivai não recebe o áudio; os arquivos MP3 e o pacote ZIP são gerados no dispositivo."
+      privacy="Detecção por silêncio, prévias e conversão acontecem localmente no navegador. Se você autorizar e clicar em Analisar com IA, o áudio (até 3 MB e 20 minutos) será transmitido pelo servidor do Kivai ao Gemini/Google para sugerir cortes e metadados. Os MP3 e o ZIP continuam sendo gerados no dispositivo."
       limitations={[
         "Pausas suaves podem exigir um limite de volume menor; revise os cortes antes de exportar.",
         "Uma pausa dentro de uma música também pode ser detectada como divisão.",
+        "Sugestões de cortes, títulos, artistas e álbuns da IA podem conter erros; confira o áudio e revise os campos antes de baixar.",
         "Os arquivos de saída são recodificados em MP3 e podem ter qualidade diferente do original.",
         "A compatibilidade de leitura e a velocidade de processamento variam conforme os codecs e recursos do navegador e do dispositivo.",
       ]}
