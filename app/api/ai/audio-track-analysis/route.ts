@@ -1,6 +1,3 @@
-import { createHash } from "node:crypto";
-import { supabaseRest } from "@/lib/blog/supabase";
-
 export const runtime = "nodejs";
 export const maxDuration = 180;
 
@@ -10,28 +7,11 @@ const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
 const MAX_DURATION_SECONDS = 20 * 60;
 const noCache = { "Cache-Control": "private, no-store" };
 const AUDIO_TYPES = new Set(["audio/mpeg", "audio/wav", "audio/x-wav", "audio/mp4", "audio/aac", "audio/flac", "audio/ogg", "audio/opus", "audio/webm", "audio/x-m4a"]);
-const MAX_MONTHLY_ANALYSES_GLOBAL = 200;
-const MAX_MONTHLY_ANALYSES_PER_VISITOR = 10;
 
 type TrackSuggestion = { start: number; end: number; title: string; artist: string; album: string };
 
 function fail(error: string, status: number) {
   return Response.json({ error }, { status, headers: noCache });
-}
-
-function visitorHash(request: Request) {
-  const salt = process.env.ADMIN_AUTH_SECRET;
-  const ip = request.headers.get("x-vercel-forwarded-for")?.split(",")[0] || request.headers.get("x-real-ip");
-  if (!salt || !ip) throw new Error("VISITOR_CHECK_UNAVAILABLE");
-  return createHash("sha256").update(`${salt}:audio-track-analysis:${ip}`).digest("hex");
-}
-
-async function reserveAnalysis(visitor: string) {
-  const result = await supabaseRest<{ visitor_count: number; global_count: number; reserved: boolean }>(
-    "rpc/kivai_reserve_audio_track_analysis",
-    { method: "POST", body: JSON.stringify({ month: new Date().toISOString().slice(0, 7) + "-01", visitor, visitor_max: MAX_MONTHLY_ANALYSES_PER_VISITOR, global_max: MAX_MONTHLY_ANALYSES_GLOBAL }), allowMissingConfig: true },
-  );
-  return result.reserved === true;
 }
 
 export async function POST(request: Request) {
@@ -49,20 +29,6 @@ export async function POST(request: Request) {
   if (!Number.isFinite(duration) || duration <= 0 || duration > MAX_DURATION_SECONDS) {
     return fail("Para análise com IA, a gravação deve ter até 20 minutos.", 422);
   }
-
-  let visitor: string;
-  try {
-    visitor = visitorHash(request);
-  } catch {
-    return fail("A análise com IA está temporariamente indisponível.", 503);
-  }
-  let allowed: boolean;
-  try {
-    allowed = await reserveAnalysis(visitor);
-  } catch {
-    return fail("A análise com IA está temporariamente indisponível.", 503);
-  }
-  if (!allowed) return fail("O limite mensal de análises gratuitas foi atingido para este acesso. Tente novamente no próximo mês.", 429);
 
   const prompt = `Analise a gravação de áudio completa, com duração de ${duration.toFixed(2)} segundos. Identifique mudanças entre músicas, mesmo quando a gravação é contínua. Tente reconhecer título, artista e álbum apenas quando houver evidência audível suficiente; use strings vazias em campos incertos, sem inventar. Retorne JSON com a propriedade tracks, uma lista ordenada de faixas com start e end em segundos, title, artist e album. Os limites devem cobrir a gravação sem sobreposição, ter no mínimo 15 segundos por faixa e ficar dentro de 0 até ${duration.toFixed(2)}. Ignore fala entre músicas como faixa independente, a menos que seja claramente parte do conteúdo musical. Se não conseguir sugerir divisões, retorne uma lista vazia.`;
 
