@@ -67,15 +67,19 @@ async function streamGeminiUpload(file: Response, uploadUrl: string, size: numbe
   let offset = 0;
   const finalized: { value: { file?: { name?: string; uri?: string; mimeType?: string } } | null } = { value: null };
   const send = async (chunk: Buffer, final: boolean) => {
+    // Copy Buffer into a standalone Uint8Array<ArrayBuffer>, which is a valid
+    // Fetch BodyInit under the current Node/TypeScript DOM typings.
+    const bodyBytes = new Uint8Array(chunk.byteLength);
+    bodyBytes.set(chunk);
     const response = await fetch(uploadUrl, {
       method: "POST",
       headers: {
         "Content-Type": "application/octet-stream",
-        "Content-Length": String(chunk.byteLength),
+        "Content-Length": String(bodyBytes.byteLength),
         "X-Goog-Upload-Offset": String(offset),
         "X-Goog-Upload-Command": final ? "upload, finalize" : "upload",
       },
-      body: chunk,
+      body: bodyBytes,
       cache: "no-store",
       signal: AbortSignal.timeout(160_000),
     });
