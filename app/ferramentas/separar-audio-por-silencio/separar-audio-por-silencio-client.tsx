@@ -12,7 +12,6 @@ import { downloadBlob } from "@/lib/image-tools/canvas";
 import { formatFileSize } from "@/lib/tool-files";
 
 const MAX_AUDIO_SIZE = 150 * 1024 * 1024;
-const AI_UPLOAD_CHUNK_SIZE = 8 * 1024 * 1024;
 const MIN_SEGMENT_SECONDS = 30;
 const SUPPORTED_EXTENSIONS = new Set(["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "webm"]);
 
@@ -382,7 +381,7 @@ export default function SeparateAudioBySilenceClient() {
     description="Detecte pausas localmente, identifique as músicas com IA e gere as faixas MP3 de uma só vez."
     categoryName="Vídeos"
     categoryHref="/ferramentas/videos"
-    privacyMessage="Ao clicar em Separar e gerar, o áudio é enviado em blocos ao Gemini (Google) somente para tentar identificar os nomes das músicas. O Kivai solicita a exclusão do arquivo ao concluir; arquivos de análises interrompidas são excluídos pelo Google em até 48 horas. A detecção de pausas e a conversão MP3 acontecem no navegador."
+    privacyMessage="Ao clicar em Separar e gerar, o áudio é enviado temporariamente ao armazenamento seguro do Kivai e encaminhado ao Gemini (Google) somente para tentar identificar os nomes das músicas. O arquivo temporário é excluído após o processamento; a detecção de pausas e a conversão MP3 acontecem no navegador."
   >
     <Card>
       <CardHeader>
@@ -433,7 +432,7 @@ export default function SeparateAudioBySilenceClient() {
 
         {file && <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles aria-hidden="true" className="size-4 text-primary" />Identificação automática com IA</h3>
-          <p className="text-xs leading-5 text-muted-foreground">A detecção dos cortes é feita localmente por pausas. Ao iniciar, o áudio será enviado ao Gemini (Google) apenas para tentar identificar título, artista e álbum. A análise pode errar, especialmente em gravações ao vivo. Até 150 MB; a duração máxima para processamento local é de 4 horas. A ferramenta é gratuita, sujeita à disponibilidade da cota do Gemini.</p>
+          <p className="text-xs leading-5 text-muted-foreground">A detecção dos cortes é feita localmente por pausas. Ao iniciar, o áudio será enviado temporariamente ao armazenamento seguro do Kivai e encaminhado ao Gemini (Google) apenas para tentar identificar título, artista e álbum. A análise pode errar, especialmente em gravações ao vivo. Até 150 MB; a duração máxima para processamento local é de 4 horas. A ferramenta é gratuita, sujeita à disponibilidade da cota do Gemini.</p>
           {aiBusy && <p role="status" aria-live="polite" className="text-xs text-muted-foreground">{aiProgressLabel || "Identificando faixas..."}</p>}
         </div>}
 
