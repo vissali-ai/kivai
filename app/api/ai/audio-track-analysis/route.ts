@@ -145,9 +145,10 @@ export async function POST(request: Request) {
 
     const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
     const parsed = JSON.parse(cleaned) as { tracks?: unknown };
-    if (!Array.isArray(parsed.tracks)) return fail("Não foi possível interpretar os nomes sugeridos pela IA.", 503);
+    const modelTracks = parsed.tracks;
+    if (!Array.isArray(modelTracks)) return fail("Não foi possível interpretar os nomes sugeridos pela IA.", 503);
     const tracks: TrackSuggestion[] = ranges.map((_, index) => {
-      const item = parsed.tracks?.[index];
+      const item = modelTracks[index];
       if (!item || typeof item !== "object") return { title: "", artist: "", album: "" };
       const track = item as Record<string, unknown>;
       const clean = (value: unknown) => typeof value === "string" ? value.trim().slice(0, 160) : "";
