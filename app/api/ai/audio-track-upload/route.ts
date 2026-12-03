@@ -60,12 +60,12 @@ async function deleteTemp(base: string, key: string, path: string) {
     method: "DELETE", headers: { apikey: key, Authorization: "Bearer " + key }, cache: "no-store",
   }).catch(() => undefined);
 }
-async function streamGeminiUpload(file: Response, uploadUrl: string, size: number, apiKey: string) {
+async function streamGeminiUpload(file: Response, uploadUrl: string, size: number) {
   if (!file.body) throw new Error("O armazenamento não retornou o áudio.");
   const reader = file.body.getReader();
   let pending = Buffer.alloc(0);
   let offset = 0;
-  let finalized: { file?: { name?: string; uri?: string; mimeType?: string } } | null = null;
+  const finalized: { value: { file?: { name?: string; uri?: string; mimeType?: string } } | null } = { value: null };
   const send = async (chunk: Buffer, final: boolean) => {
     const response = await fetch(uploadUrl, {
       method: "POST",
@@ -84,7 +84,7 @@ async function streamGeminiUpload(file: Response, uploadUrl: string, size: numbe
       throw new Error("O Gemini recusou o envio (HTTP " + response.status + "). " + detail);
     }
     offset += chunk.byteLength;
-    if (final) finalized = await response.json() as { file?: { name?: string; uri?: string; mimeType?: string } };
+    if (final) finalized.value = await response.json() as { file?: { name?: string; uri?: string; mimeType?: string } };
   };
   try {
     while (true) {
@@ -102,8 +102,8 @@ async function streamGeminiUpload(file: Response, uploadUrl: string, size: numbe
   } finally {
     reader.releaseLock();
   }
-  if (offset !== size || !finalized?.file?.name) throw new Error("O Gemini não confirmou o arquivo completo.");
-  return finalized.file;
+  if (offset !== size || !finalized.value?.file?.name) throw new Error("O Gemini não confirmou o arquivo completo.");
+  return finalized.value.file;
 }
 export async function POST(request: Request) {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -121,7 +121,7 @@ export async function POST(request: Request) {
       const objectUrl = storage.base + "/storage/v1/object/" + STORAGE_BUCKET + "/" + ticket.path.split("/").map(encodeURIComponent).join("/");
       const source = await fetch(objectUrl, { headers, cache: "no-store", signal: AbortSignal.timeout(30_000) });
       if (!source.ok) return fail("Não foi possível recuperar o áudio temporário enviado.", 502);
-      const file = await streamGeminiUpload(source, await createGeminiSession(ticket, apiKey), ticket.size, apiKey);
+      const file = await streamGeminiUpload(source, await createGeminiSession(ticket, apiKey), ticket.size);
       if (!file.name || !/^files\/[A-Za-z0-9_-]+$/.test(file.name)) return fail("O Gemini retornou um identificador inválido.", 502);
       const metadataResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/" + file.name, {
         headers: { "x-goog-api-key": apiKey }, cache: "no-store", signal: AbortSignal.timeout(15_000),
@@ -155,11 +155,14 @@ export async function POST(request: Request) {
     });
     if (!signedResponse.ok) throw new Error("Não foi possível gerar o link temporário de envio.");
     const signed = await signedResponse.json() as { url?: string; signedURL?: string; token?: string };
+    if (typeof signed.token !== "string" || !signed.token) throw new Error("O armazenamento não retornou um token de envio válido.");
     const relative = signed.url || signed.signedURL;
-    const storageUploadUrl = relative
+    const uploadBase = relative
       ? (relative.startsWith("http") ? relative : storage.base + "/storage/v1" + (relative.startsWith("/") ? relative : "/" + relative))
-      : storage.base + "/storage/v1/object/upload/sign/" + STORAGE_BUCKET + "/" + path + "?token=" + encodeURIComponent(signed.token || "");
-    if (!signed.token && !signed.url && !signed.signedURL) throw new Error("O armazenamento não retornou um link de envio válido.");
+      : storage.base + "/storage/v1/object/upload/sign/" + STORAGE_BUCKET + "/" + path;
+    const signedUrl = new URL(uploadBase);
+    if (!signedUrl.searchParams.has("token")) signedUrl.searchParams.set("token", signed.token);
+    const storageUploadUrl = signedUrl.toString();
     const uploadTicket = sign({ kind: "upload", path, size, mimeType, expiresAt: Date.now() + 20 * 60 * 1000 });
     return Response.json({ uploadTicket, storageUploadUrl }, { headers: noCache });
   } catch (error) {
