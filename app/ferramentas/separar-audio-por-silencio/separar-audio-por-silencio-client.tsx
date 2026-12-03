@@ -426,7 +426,6 @@ export default function SeparateAudioBySilenceClient() {
 
         {file && <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles aria-hidden="true" className="size-4 text-primary" />Identificação automática com IA</h3>
-          <p className="text-xs leading-5 text-muted-foreground">A detecção dos cortes é feita localmente por pausas. Ao iniciar, o áudio será enviado temporariamente ao armazenamento seguro do Kivai e encaminhado ao Gemini (Google) apenas para tentar identificar título, artista e álbum. A análise pode errar, especialmente em gravações ao vivo. Até 150 MB; a duração máxima para processamento local é de 4 horas. A ferramenta é gratuita, sujeita à disponibilidade da cota do Gemini.</p>
           {aiBusy && <p role="status" aria-live="polite" className="text-xs text-muted-foreground">{aiProgressLabel || "Identificando faixas..."}</p>}
         </div>}
 
