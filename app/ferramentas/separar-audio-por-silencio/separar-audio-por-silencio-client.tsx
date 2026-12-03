@@ -12,6 +12,8 @@ import { downloadBlob } from "@/lib/image-tools/canvas";
 import { formatFileSize } from "@/lib/tool-files";
 
 const MAX_AUDIO_SIZE = 150 * 1024 * 1024;
+const MAX_AI_AUDIO_SIZE = 150 * 1024 * 1024;
+const AI_UPLOAD_CHUNK_SIZE = 4 * 1024 * 1024;
 const MIN_SEGMENT_SECONDS = 1;
 const SUPPORTED_EXTENSIONS = new Set(["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "webm"]);
 
@@ -89,6 +91,7 @@ export default function SeparateAudioBySilenceClient() {
   const [metadata, setMetadata] = useState<TrackMetadata[]>([]);
   const [aiConsent, setAiConsent] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
+  const [aiProgressLabel, setAiProgressLabel] = useState("");
   const [previewNonce, setPreviewNonce] = useState(0);
   const [parts, setParts] = useState<AudioPart[]>([]);
   const [zipBusy, setZipBusy] = useState(false);
@@ -205,6 +208,7 @@ export default function SeparateAudioBySilenceClient() {
   async function analyzeWithAi() {
     if (!file || !sourceUrl || !aiConsent || aiBusy || status === "processing") return;
     setAiBusy(true);
+    setAiProgressLabel("Preparando o envio ao Gemini...");
     setError("");
     try {
       const duration = await new Promise<number>((resolve, reject) => {
@@ -213,16 +217,56 @@ export default function SeparateAudioBySilenceClient() {
         audio.addEventListener("error", () => reject(new Error("Não foi possível ler a duração do áudio.")), { once: true });
       });
       if (!Number.isFinite(duration) || duration <= 0) throw new Error("Não foi possível identificar a duração do áudio.");
-      if (file.size > 3 * 1024 * 1024) throw new Error("A análise com IA aceita arquivos de até 3 MB.");
+      if (file.size > MAX_AI_AUDIO_SIZE) throw new Error("A análise com IA aceita arquivos de até 150 MB.");
+      const mimeType = file.type.toLowerCase();
+      if (!mimeType.startsWith("audio/")) throw new Error("Não foi possível identificar o formato deste áudio para análise com IA.");
 
-      const form = new FormData();
-      form.append("audio", file);
-      form.append("duration", String(duration));
-      const response = await fetch("/api/ai/audio-track-analysis", { method: "POST", body: form, cache: "no-store" });
+      const startResponse = await fetch("/api/ai/audio-track-upload", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ size: file.size, mimeType, displayName: file.name }),
+        cache: "no-store",
+      });
+      const startResult = await startResponse.json() as { uploadTicket?: string; error?: string };
+      if (!startResponse.ok || !startResult.uploadTicket) {
+        throw new Error(startResult.error || "Não foi possível iniciar o envio ao Gemini.");
+      }
+
+      let fileToken = "";
+      for (let offset = 0; offset < file.size; offset += AI_UPLOAD_CHUNK_SIZE) {
+        const end = Math.min(file.size, offset + AI_UPLOAD_CHUNK_SIZE);
+        setAiProgressLabel("Enviando áudio ao Gemini... " + Math.round((end / file.size) * 100) + "%");
+        const uploadResponse = await fetch("/api/ai/audio-track-upload", {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "X-Kivai-Upload-Ticket": startResult.uploadTicket,
+            "X-Kivai-Upload-Offset": String(offset),
+          },
+          body: file.slice(offset, end),
+          cache: "no-store",
+        });
+        const uploadResult = await uploadResponse.json() as { fileToken?: string; nextOffset?: number; error?: string };
+        if (!uploadResponse.ok) throw new Error(uploadResult.error || "Não foi possível enviar o áudio ao Gemini.");
+        if (end === file.size) {
+          if (!uploadResult.fileToken) throw new Error("O Gemini não confirmou o arquivo enviado.");
+          fileToken = uploadResult.fileToken;
+        } else if (uploadResult.nextOffset !== end) {
+          throw new Error("O envio do áudio foi interrompido. Tente novamente.");
+        }
+      }
+
+      setAiProgressLabel("Analisando o álbum com Gemini...");
+      const response = await fetch("/api/ai/audio-track-analysis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileToken, duration }),
+        cache: "no-store",
+      });
       const result = await response.json() as { tracks?: Array<TimeRange & TrackMetadata>; error?: string };
       if (!response.ok) throw new Error(result.error || "Não foi possível analisar o áudio com IA.");
       const tracks = result.tracks || [];
-      if (tracks.length < 2) throw new Error("A IA não sugeriu cortes suficientes para separar este áudio. Você ainda pode detectar pausas pelo método local.");
+      if (tracks.length < 2) throw new Error("A IA não sugeriu cortes suficientes para separar este áudio. Você ainda pode detectar pausas localmente.");
       const proposed = tracks.map((track) => ({ start: track.start, end: track.end }));
       setSegments(proposed);
       setMetadata(tracks.map(({ title, artist, album }) => ({ title: title || "", artist: artist || "", album: album || "" })));
@@ -233,6 +277,7 @@ export default function SeparateAudioBySilenceClient() {
       setError(cause instanceof Error ? cause.message : "Não foi possível analisar o áudio com IA.");
     } finally {
       setAiBusy(false);
+      setAiProgressLabel("");
     }
   }
 
@@ -358,9 +403,9 @@ export default function SeparateAudioBySilenceClient() {
         </div>}
 
         {file && <div className="space-y-3 rounded-lg border border-primary/20 bg-primary/5 p-4">
-          <div><h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles aria-hidden="true" className="size-4 text-primary" />Análise com IA para gravações sem pausas</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Tenta sugerir os limites das músicas e reconhecer título, artista e álbum. A análise pode errar, especialmente em gravações ao vivo. Compatível com MP3, WAV, M4A, AAC, FLAC, OGG, Opus ou WebM até 3 MB. A duração máxima segue o suporte do Gemini e o tempo de resposta da análise.</p></div>
-          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={aiConsent} onChange={(event) => setAiConsent(event.target.checked)} disabled={aiBusy || status === "processing"} className="mt-1 accent-primary" /><span>Entendo que, ao analisar com IA, o arquivo de áudio será enviado ao Gemini (Google).<span className="mt-1 block text-xs text-muted-foreground">Use o processamento local se não quiser enviar a gravação.</span></span></label>
-          <Button variant="outline" onClick={() => void analyzeWithAi()} disabled={!aiConsent || status === "processing" || aiBusy}><Sparkles aria-hidden="true" />{aiBusy ? "Analisando com IA..." : "Analisar com IA"}</Button>
+          <div><h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles aria-hidden="true" className="size-4 text-primary" />Análise com IA para gravações sem pausas</h3><p className="mt-1 text-xs leading-5 text-muted-foreground">Tenta sugerir os limites das músicas e reconhecer título, artista e álbum. A análise pode errar, especialmente em gravações ao vivo. Compatível com MP3, WAV, M4A, AAC, FLAC, OGG, Opus ou WebM até 150 MB e 9 horas e 30 minutos. O áudio é enviado em blocos ao Gemini.</p></div>
+          <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={aiConsent} onChange={(event) => setAiConsent(event.target.checked)} disabled={aiBusy || status === "processing"} className="mt-1 accent-primary" /><span>Entendo que, ao analisar com IA, o áudio será enviado ao Gemini (Google) em blocos.<span className="mt-1 block text-xs text-muted-foreground">O Kivai solicita a exclusão ao fim da análise; se ela for interrompida, o Google apaga o arquivo em até 48 horas. Use o processamento local se não quiser enviar a gravação.</span></span></label>
+          <Button variant="outline" onClick={() => void analyzeWithAi()} disabled={!aiConsent || status === "processing" || aiBusy}><Sparkles aria-hidden="true" />{aiBusy ? aiProgressLabel || "Analisando com IA..." : "Analisar com IA"}</Button>
         </div>}
 
         <ToolProcessingStatus status={status} message={progressMessage} progress={progress} />
