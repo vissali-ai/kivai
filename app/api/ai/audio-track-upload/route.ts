@@ -8,7 +8,7 @@ const MAX_CHUNK_BYTES = 4 * 1024 * 1024;
 const noCache = { "Cache-Control": "private, no-store" };
 const AUDIO_TYPES = new Set(["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/mp4", "audio/aac", "audio/flac", "audio/ogg", "audio/opus", "audio/webm", "audio/x-m4a"]);
 
-type UploadTicket = { kind: "upload"; url: string; size: number; mimeType: string; expiresAt: number };
+type UploadTicket = { kind: "upload"; url: string; size: number; mimeType: string; startedAt?: number; expiresAt: number };
 
 function fail(error: string, status: number) {
   return Response.json({ error }, { status, headers: noCache });
@@ -49,7 +49,46 @@ export async function POST(request: Request) {
   if (!apiKey) return fail("O envio para análise com IA está temporariamente indisponível.", 503);
   if (Number(request.headers.get("content-length") || 0) > 16_000) return fail("A solicitação de envio é inválida.", 413);
 
-  const body = await request.json().catch(() => null) as { size?: unknown; mimeType?: unknown; displayName?: unknown } | null;
+  const body = await request.json().catch(() => null) as { action?: unknown; size?: unknown; mimeType?: unknown; displayName?: unknown; uploadTicket?: unknown; fileName?: unknown } | null;
+  if (body?.action === "complete") {
+    const ticket = verifyUploadTicket(typeof body.uploadTicket === "string" ? body.uploadTicket : "");
+    const fileName = typeof body.fileName === "string" ? body.fileName : "";
+    if (!ticket) return fail("A sessão de envio expirou. Envie o áudio novamente.", 401);
+    if (!/^files\/[A-Za-z0-9_-]+$/.test(fileName)) return fail("O Gemini retornou um identificador de arquivo inválido.", 400);
+
+    try {
+      const response = await fetch("https://generativelanguage.googleapis.com/v1beta/" + fileName, {
+        headers: { "x-goog-api-key": apiKey },
+        cache: "no-store",
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!response.ok) return fail("Não foi possível confirmar o áudio enviado ao Gemini.", 502);
+      const file = await response.json() as { name?: string; uri?: string; mimeType?: string; sizeBytes?: string; createTime?: string; state?: string };
+      if (file.name !== fileName || typeof file.uri !== "string" || !AUDIO_TYPES.has(file.mimeType || "")
+        || Number(file.sizeBytes) !== ticket.size || !ticket.startedAt
+        || !file.createTime || Date.parse(file.createTime) < ticket.startedAt - 60_000) {
+        return fail("O Gemini retornou dados diferentes do arquivo enviado.", 502);
+      }
+      if (file.state === "FAILED") return fail("O Gemini não conseguiu processar este formato de áudio.", 422);
+      const uri = new URL(file.uri);
+      if (uri.protocol !== "https:" || uri.hostname !== "generativelanguage.googleapis.com" || uri.pathname !== "/v1beta/" + fileName) {
+        return fail("O Gemini retornou uma referência de arquivo inválida.", 502);
+      }
+      const fileToken = sign({
+        kind: "file",
+        name: fileName,
+        uri: file.uri,
+        mimeType: file.mimeType,
+        size: ticket.size,
+        expiresAt: Date.now() + 30 * 60 * 1000,
+      });
+      return Response.json({ fileToken }, { headers: noCache });
+    } catch (error) {
+      console.warn("[kivai-audio-upload] complete failed", error instanceof Error ? error.name : "unknown");
+      return fail("Não foi possível confirmar o áudio enviado ao Gemini.", 503);
+    }
+  }
+
   const size = Number(body?.size);
   const mimeType = typeof body?.mimeType === "string" ? body.mimeType.toLowerCase() : "";
   if (!Number.isSafeInteger(size) || size < 1 || size > MAX_AUDIO_BYTES) {
@@ -91,9 +130,10 @@ export async function POST(request: Request) {
       url: uploadUrl,
       size,
       mimeType,
+      startedAt: Date.now(),
       expiresAt: Date.now() + 60 * 60 * 1000,
     });
-    return Response.json({ uploadTicket }, { headers: noCache });
+    return Response.json({ uploadTicket, uploadUrl }, { headers: noCache });
   } catch (error) {
     console.warn("[kivai-audio-upload] start failed", error instanceof Error ? error.name : "unknown");
     return fail("Não foi possível iniciar o envio para o Gemini.", 503);
@@ -133,7 +173,14 @@ export async function PUT(request: Request) {
       console.warn("[kivai-audio-upload] Gemini chunk HTTP", response.status, providerError);
       if (response.status === 429) return fail("O Gemini atingiu temporariamente a cota ou a taxa de solicitações disponível. Tente novamente mais tarde.", 429);
       if (response.status === 403) return fail("O Gemini recusou o envio. Verifique se a chave da API tem acesso ao Gemini e se há cota disponível.", 502);
-      if (response.status === 400) return fail("O Gemini recusou o bloco de áudio. Confira o formato do arquivo e tente novamente.", 502);
+      if (response.status === 400) {
+        const granularity = providerError.match(/multiple of the (\d+) byte chunk granularity/i);
+        if (granularity) {
+          const mebibytes = Number(granularity[1]) / (1024 * 1024);
+          return fail("O Gemini exige blocos de " + mebibytes + " MiB neste envio. Atualize a página e tente novamente.", 502);
+        }
+        return fail("O Gemini recusou um bloco do áudio (HTTP 400)." + (providerError ? " Detalhe: " + providerError.slice(0, 240) : " Confira o formato e tente novamente."), 502);
+      }
       if (response.status === 413) return fail("O Gemini recusou o tamanho deste bloco. Tente novamente ou use a detecção local de pausas.", 502);
       return fail("O Gemini não aceitou o bloco de áudio (HTTP " + response.status + "). Tente novamente em instantes.", 502);
     }
