@@ -4,11 +4,11 @@ import { getToolMetadataAsync } from "@/lib/seo";
 import SeparateAudioBySilenceClient from "./separar-audio-por-silencio-client";
 
 const faqs = [
-  { question: "Como a ferramenta encontra os pontos para dividir?", answer: "Ela mede o volume do áudio em intervalos curtos e considera uma pausa quando o nível fica abaixo do limite escolhido pelo tempo mínimo configurado." },
-  { question: "Posso revisar as faixas antes de exportar?", answer: "Sim. Ouça uma prévia de cada intervalo, confira os tempos e edite título, artista, álbum e nome de arquivo antes de baixar." },
+  { question: "Como a ferramenta encontra os pontos para dividir?", answer: "A detecção local mede o volume em intervalos curtos e considera as pausas conforme o limite de volume e o tempo mínimo escolhidos. Trechos menores que 30 segundos são unidos a uma faixa vizinha." },
+  { question: "Posso revisar as faixas antes de exportar?", answer: "Depois de gerar, ouça a prévia de cada faixa e edite título, artista, álbum e nome do arquivo antes de baixar." },
   { question: "O silêncio entre as faixas é mantido?", answer: "Os intervalos identificados como silêncio são removidos das faixas geradas." },
-  { question: "Meu áudio é enviado ao Kivai?", answer: "Ao selecionar um arquivo, o áudio é enviado em blocos ao Gemini (Google), que analisa os cortes e tenta identificar as faixas. O Kivai solicita a exclusão ao concluir; o Google exclui em até 48 horas os arquivos de uma análise interrompida." },
-  { question: "A IA consegue identificar músicas em uma gravação ao vivo?", answer: "A IA pode sugerir cortes e tentar reconhecer título, artista e álbum, mas o reconhecimento e os tempos podem estar incorretos. Confira cada trecho no player e edite os dados antes de baixar." },
+  { question: "Meu áudio é enviado ao Kivai?", answer: "O áudio é enviado em blocos ao Gemini (Google) somente quando a pessoa clica em Separar e gerar, para tentar identificar nomes. A detecção de pausas e os cortes são feitos no navegador. O Kivai solicita a exclusão ao concluir; o Google exclui em até 48 horas os arquivos de uma análise interrompida." },
+  { question: "A IA consegue identificar músicas em uma gravação ao vivo?", answer: "O Gemini tenta reconhecer título, artista e álbum para cada faixa já cortada localmente. A identificação pode estar incorreta, especialmente em gravações ao vivo; confira os previews e edite os campos antes de baixar." },
   { question: "Como posso baixar as músicas separadas?", answer: "Baixe cada faixa MP3 individualmente ou reúna o álbum inteiro, com os nomes revisados, em um arquivo ZIP." },
 ];
 
@@ -20,7 +20,7 @@ export default function SeparateAudioBySilencePage() {
   const schema = buildToolPageSchema({
     name: "Separar Áudio por Silêncio",
     slug: "separar-audio-por-silencio",
-    description: "Ferramenta gratuita para separar áudio com análise automática por IA Gemini. Revise cortes e nomes, ouça as faixas e baixe MP3 individuais ou o álbum em ZIP.",
+    description: "Ferramenta gratuita para detectar pausas localmente, identificar músicas com IA Gemini e gerar faixas MP3 em uma única etapa. Edite os nomes, ouça os previews e baixe faixas individuais ou o álbum em ZIP.",
     applicationCategory: "MultimediaApplication",
     breadcrumbs: [
       { name: "Início", href: "/" },
@@ -37,27 +37,27 @@ export default function SeparateAudioBySilencePage() {
     <ToolEditorialLayout
       slug="separar-audio-por-silencio"
       overview={[
-        "Use esta ferramenta gratuita para separar músicas ou outros trechos de uma gravação longa por intervalos de silêncio. A análise local mede o nível do áudio e sugere onde cada faixa começa e termina.",
-        "Ao selecionar um arquivo, o Gemini analisa automaticamente o áudio para sugerir os limites entre músicas e tentar reconhecer título, artista e álbum. Revise os tempos, ouça cada trecho e edite os nomes antes de gerar MP3 individuais ou ZIP. A detecção por silêncio também pode ser usada localmente.",
+        "Use esta ferramenta gratuita para detectar pausas em uma gravação longa e gerar faixas MP3 de uma só vez. O navegador mede o volume e define os cortes; intervalos que produziriam trechos menores que 30 segundos são unidos à faixa vizinha.",
+        "Ao iniciar o processamento, o Gemini tenta reconhecer título, artista e álbum das faixas detectadas. A IA não escolhe nem altera cortes: toda a detecção de pausas e a conversão MP3 são feitas localmente. Depois da geração, ouça as prévias, edite os nomes e baixe arquivos individuais ou o álbum em ZIP.",
       ]}
       useCases={[
-        { title: "Separar músicas com pausas", description: "Divida uma sequência de músicas gravada em um único arquivo quando houver pausas entre elas, usando detecção local." },
-        { title: "Analisar gravação ao vivo", description: "Use a análise automática por IA para sugerir possíveis transições entre músicas em uma gravação contínua." },
-        { title: "Organizar gravações", description: "Localize pausas em entrevistas, aulas ou sessões gravadas para sugerir divisões." },
-        { title: "Baixar faixas em lote", description: "Confira os resultados e baixe uma faixa ou todas juntas em ZIP." },
+        { title: "Separar músicas com pausas", description: "Divida uma sequência gravada em um único arquivo quando houver pausas entre as músicas; os cortes são feitos no navegador." },
+        { title: "Analisar gravação ao vivo", description: "Em gravações ao vivo, a detecção local ainda exige pausas audíveis; a IA ajuda somente a tentar identificar o nome das músicas." },
+        { title: "Organizar gravações", description: "Localize pausas em entrevistas, aulas ou sessões gravadas e gere as divisões no navegador." },
+        { title: "Baixar faixas em lote", description: "Confira as prévias, edite os nomes e baixe uma faixa ou todas juntas em ZIP." },
       ]}
-      steps={["Selecione um áudio compatível.", "O Gemini analisa automaticamente o áudio e sugere cortes em gravações contínuas; você também pode detectar pausas localmente.", "Confira o tempo e a prévia de cada faixa; revise os nomes sugeridos.", "Gere os MP3 e edite título, artista, álbum e nome do arquivo.", "Baixe cada faixa individualmente ou o álbum completo em ZIP, gratuitamente."]}
+      steps={["Selecione um áudio compatível.", "Clique em Separar e gerar faixas MP3: o navegador detecta as pausas, o Gemini tenta identificar as músicas e os arquivos são preparados em uma etapa.", "Ouça as prévias geradas e edite título, artista, álbum e nome de arquivo.", "Baixe faixas MP3 individualmente ou reúna o álbum completo em um ZIP gratuito."]}
       specifications={[
         { label: "Entrada", value: "Áudio MP3, WAV, M4A, AAC, FLAC, OGG, Opus ou WebM, conforme suporte do navegador." },
         { label: "Controles", value: "Limite de volume configurável em decibéis e duração mínima da pausa." },
         { label: "Saída", value: "Faixas MP3 individuais e álbum completo em ZIP, gratuitamente." },
-        { label: "Processamento", value: "Análise automática com Gemini para sugerir cortes e metadados, até 150 MB; detecção por silêncio e conversão no navegador." },
+        { label: "Processamento", value: "Identificação de título, artista e álbum com Gemini; detecção de pausas e conversão de até 150 MB e 4 horas no navegador." },
       ]}
-      privacy="Ao selecionar o arquivo, o áudio (até 150 MB) é transmitido em blocos pelo servidor do Kivai ao Gemini/Google para análise automática e sugestões de cortes e metadados. O Kivai solicita a exclusão do arquivo ao concluir; se o processo for interrompido, o Google o remove em até 48 horas. Detecção por silêncio, prévias e conversão MP3 acontecem no navegador. A ferramenta é gratuita e o uso da IA depende das cotas e da disponibilidade do Gemini."
+      privacy="Ao clicar em Separar e gerar, o áudio (até 150 MB) é transmitido em blocos pelo servidor do Kivai ao Gemini/Google somente para tentar identificar título, artista e álbum nos intervalos definidos localmente. O Kivai solicita a exclusão do arquivo ao concluir; se o processo for interrompido, o Google o remove em até 48 horas. Detecção por silêncio, cortes, prévias e conversão MP3 acontecem no navegador. A ferramenta é gratuita e a identificação depende das cotas e da disponibilidade do Gemini."
       limitations={[
-        "Pausas suaves podem exigir um limite de volume menor; revise os cortes antes de exportar.",
-        "Uma pausa dentro de uma música também pode ser detectada como divisão.",
-        "Sugestões de cortes, títulos, artistas e álbuns da IA podem conter erros; confira o áudio e revise os campos antes de baixar.",
+        "Pausas suaves podem exigir um limite de volume mais alto (menos negativo); revise os resultados após a geração.",
+        "Uma pausa longa dentro de uma música também pode ser detectada como divisão.",
+        "A detecção local depende de pausas audíveis; em gravações sem pausas entre músicas, os cortes podem exigir revisão manual em outro editor. Os nomes sugeridos pelo Gemini podem conter erros; confira os previews e revise os campos antes de baixar.",
         "Os arquivos de saída são recodificados em MP3 e podem ter qualidade diferente do original.",
         "A compatibilidade de leitura e a velocidade de processamento variam conforme os codecs e recursos do navegador e do dispositivo.",
       ]}
