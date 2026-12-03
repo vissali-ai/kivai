@@ -185,7 +185,7 @@ export const videoLocalToolEditorialContent: Record<VideoLocalToolEditorialSlug,
       { title: "Organizar gravações longas", description: "Encontre intervalos de silêncio em entrevistas, aulas ou sessões gravadas para propor cortes." },
       { title: "Baixar faixas ou álbum inteiro", description: "Baixe cada faixa MP3 individualmente ou reúna o álbum completo em um ZIP gratuito." },
     ],
-    steps: ["Selecione um áudio compatível.", "Detecte pausas localmente ou autorize a análise opcional por IA para uma gravação contínua.", "Confira a prévia e revise os nomes e tempos sugeridos.", "Gere as faixas MP3 e edite título, artista e álbum.", "Baixe as faixas individualmente ou o álbum inteiro em um ZIP gratuito."],
+    steps: ["Selecione um áudio compatível.", "O Gemini analisa o áudio automaticamente ao selecionar o arquivo; você também pode detectar pausas localmente.", "Confira a prévia e revise os nomes e tempos sugeridos.", "Gere as faixas MP3 e edite título, artista e álbum.", "Baixe as faixas individualmente ou o álbum inteiro em um ZIP gratuito."],
     specifications: [
       { label: "Detecção", value: "Analisa o nível médio do áudio em intervalos curtos e agrupa pausas que atendam ao limite configurado." },
       { label: "Ajustes", value: "Limite de volume em decibéis e duração mínima do intervalo de silêncio." },
