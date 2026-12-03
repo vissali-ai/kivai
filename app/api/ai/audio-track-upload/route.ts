@@ -44,16 +44,20 @@ function storageConfig() {
   return { base: url.replace(/\/$/, ""), key };
 }
 async function ensureBucket(base: string, key: string) {
-  const headers = { apikey: key, Authorization: "Bearer " + key };
-  const check = await fetch(base + "/storage/v1/bucket/" + STORAGE_BUCKET, { headers, cache: "no-store" });
-  if (check.ok) return;
-  if (check.status !== 404) throw new Error("Não foi possível verificar o armazenamento temporário.");
-  const create = await fetch(base + "/storage/v1/bucket", {
-    method: "POST", headers: { ...headers, "Content-Type": "application/json" },
-    body: JSON.stringify({ id: STORAGE_BUCKET, name: STORAGE_BUCKET, public: false, file_size_limit: MAX_AUDIO_BYTES, allowed_mime_types: [...AUDIO_TYPES] }),
+  const response = await fetch(base + "/storage/v1/bucket/" + STORAGE_BUCKET, {
+    headers: { apikey: key, Authorization: "Bearer " + key },
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
-  if (!create.ok && create.status !== 409) throw new Error("Não foi possível preparar o armazenamento temporário.");
+  if (response.ok) return;
+  const detail = (await response.text().catch(() => "")).slice(0, 240);
+  if (response.status === 404) {
+    throw new Error("O bucket privado de áudio ainda não está disponível no Supabase. A configuração do armazenamento precisa ser concluída.");
+  }
+  if (response.status === 401 || response.status === 403) {
+    throw new Error("O Supabase recusou a credencial de armazenamento (HTTP " + response.status + "). Confira SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY na Vercel.");
+  }
+  throw new Error("Falha ao consultar o armazenamento temporário (HTTP " + response.status + "). " + detail);
 }
 async function deleteTemp(base: string, key: string, path: string) {
   await fetch(base + "/storage/v1/object/" + STORAGE_BUCKET + "/" + path.split("/").map(encodeURIComponent).join("/"), {
@@ -157,7 +161,10 @@ export async function POST(request: Request) {
       body: JSON.stringify({}),
       cache: "no-store",
     });
-    if (!signedResponse.ok) throw new Error("Não foi possível gerar o link temporário de envio.");
+    if (!signedResponse.ok) {
+      const detail = (await signedResponse.text().catch(() => "")).slice(0, 240);
+      throw new Error("O Supabase não conseguiu gerar o link temporário (HTTP " + signedResponse.status + "). " + detail);
+    }
     const signed = await signedResponse.json() as { url?: string; signedURL?: string; token?: string };
     if (typeof signed.token !== "string" || !signed.token) throw new Error("O armazenamento não retornou um token de envio válido.");
     const relative = signed.url || signed.signedURL;
