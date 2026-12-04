@@ -25,6 +25,7 @@ type SubmissionTrack = {
   size?: unknown;
   contentType?: unknown;
   durationSeconds?: unknown;
+  sourceUrl?: unknown;
 };
 type SubmissionPayload = {
   artistName?: unknown;
@@ -52,15 +53,28 @@ function normalizedPayload(value: unknown, submissionId: string) {
   if (!Array.isArray(payload.tracks) || payload.tracks.length < 1 || payload.tracks.length > MUSIC_SUBMISSION_MAX_TRACKS) {
     throw new Error("O envio precisa conter ao menos uma faixa.");
   }
-  const tracks = (payload.tracks as SubmissionTrack[]).map((track, index) => ({
-    title: clean(track.title || track.fileName, 160).replace(/\.[^.]+$/, "") || ("Faixa " + (index + 1)),
-    fileName: clean(track.fileName, 180),
-    objectKey: safeKey(track.objectKey),
-    size: Math.max(0, Math.floor(Number(track.size) || 0)),
-    contentType: "audio/mpeg",
-    durationSeconds: Number(track.durationSeconds) > 0 ? Math.floor(Number(track.durationSeconds)) : null,
-  }));
-  if (tracks.some(track => !track.objectKey)) throw new Error("Uma faixa está sem arquivo.");
+  const tracks = (payload.tracks as SubmissionTrack[]).map((track, index) => {
+    const objectKey = safeKey(track.objectKey);
+    const sourceUrl = clean(track.sourceUrl, 2048);
+    if (sourceUrl) {
+      try {
+        const parsed = new URL(sourceUrl);
+        if (!["http:", "https:"].includes(parsed.protocol)) throw new Error();
+      } catch {
+        throw new Error("O link de origem de uma faixa é inválido.");
+      }
+    }
+    if (!objectKey && !sourceUrl) throw new Error("Uma faixa precisa ter um arquivo MP3 ou um link de origem.");
+    return {
+      title: clean(track.title || track.fileName, 160).replace(/\.[^.]+$/, "") || ("Faixa " + (index + 1)),
+      fileName: clean(track.fileName, 180),
+      objectKey,
+      size: Math.max(0, Math.floor(Number(track.size) || 0)),
+      contentType: objectKey ? "audio/mpeg" : "",
+      durationSeconds: Number(track.durationSeconds) > 0 ? Math.floor(Number(track.durationSeconds)) : null,
+      sourceUrl,
+    };
+  });
   return {
     artistName: clean(payload.artistName, 120),
     bio: clean(payload.bio, 12000),
@@ -132,6 +146,7 @@ export async function POST(request: Request) {
       fileName?: unknown;
       contentType?: unknown;
       size?: unknown;
+      trackIndex?: unknown;
       payload?: unknown;
     };
     const action = String(body.action ?? "");
@@ -156,8 +171,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ key, uploadUrl, previewUrl: createR2ReadUrl(key, getR2SubmissionsBucket()) }, { headers: { "Cache-Control": "private, no-store" } });
     }
 
+    if (action === "upload-track") {
+      const fileName = clean(body.fileName, 180);
+      const size = Math.floor(Number(body.size));
+      if (!fileName.toLowerCase().endsWith(".mp3") || !Number.isFinite(size) || size < 1 || size > 100 * 1024 * 1024) {
+        throw new Error("Envie um arquivo MP3 de até 100 MB.");
+      }
+      const existing = await supabaseRest<Array<{ id: string; status: string }>>(
+        "music_submissions?select=id,status&id=eq." + encodeURIComponent(submissionId) + "&limit=1",
+      );
+      if (!existing[0] || ["approved", "rejected"].includes(existing[0].status)) throw new Error("Este envio não aceita novos arquivos.");
+      const key = "pending/admin/" + submissionId + "/" + randomUUID() + ".mp3";
+      const uploadUrl = createR2UploadUrl(key, "audio/mpeg", getR2SubmissionsBucket());
+      return NextResponse.json({ key, uploadUrl, previewUrl: createR2ReadUrl(key, getR2SubmissionsBucket()) }, { headers: { "Cache-Control": "private, no-store" } });
+    }
+
     if (action === "approve") {
       const payload = normalizedPayload(body.payload, submissionId);
+      if (payload.tracks.some(track => !track.objectKey)) throw new Error("Antes de aprovar, envie os arquivos MP3 das faixas que chegaram por link.");
       if (payload.artistName.length < 2 || payload.albumTitle.length < 1) {
         throw new Error("Informe o nome artístico e o título do lançamento antes de aprovar.");
       }
