@@ -281,8 +281,8 @@ export function MusicPlayerProvider({ children, isStreamingHost, initialQueue = 
           if (!activeAudioUrlRef.current || !audio.currentSrc || audio.currentSrc === activeAudioUrlRef.current) nextTrack();
         }}
       />
-      {isStreamingHost && <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 shadow-2xl backdrop-blur supports-[backdrop-filter]:bg-background/90">
-        {expanded && item && <div className="mx-auto max-h-[min(78vh,760px)] max-w-7xl overflow-y-auto border-b border-border px-4 py-5 sm:px-8">
+      {isStreamingHost && <div className="fixed inset-x-0 bottom-0 z-50 flex max-h-[calc(100dvh-env(safe-area-inset-top))] flex-col border-t border-border bg-background/95 shadow-2xl backdrop-blur supports-[backdrop-filter]:bg-background/90">
+        {expanded && item && <div className="mx-auto min-h-0 max-h-[min(78vh,760px)] max-w-7xl flex-1 overflow-y-auto border-b border-border px-4 py-5 sm:px-8 md:flex-none">
           <div className="mb-5 flex items-center justify-between"><span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Tocando agora</span><button aria-label="Minimizar player" onClick={() => { setExpanded(false); setShowQueue(false); }} className="rounded-full p-2 hover:bg-muted"><ChevronDown className="size-5" /></button></div>
           <div className="grid gap-6 md:grid-cols-[minmax(220px,0.8fr)_1.2fr] md:items-center">
             <div className="mx-auto w-full max-w-[280px]">
@@ -297,7 +297,7 @@ export function MusicPlayerProvider({ children, isStreamingHost, initialQueue = 
           </div>
           {showQueue && <section className="mt-7 border-t border-border pt-5"><div className="mb-3 flex items-center justify-between"><h3 className="font-semibold">Fila de reprodução</h3><span className="text-xs text-muted-foreground">{queue.length} faixas</span></div><div className="max-h-64 space-y-1 overflow-y-auto">{queue.map((track, i) => <button key={`${track.id}-${i}`} onClick={() => change(i)} aria-current={i === index ? "true" : undefined} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-muted ${i === index ? "bg-primary/10 text-primary" : ""}`}><span className="w-6 text-center text-xs tabular-nums text-muted-foreground">{i === index && playing ? "♫" : i+1}</span><div className="relative size-10 shrink-0 overflow-hidden rounded bg-muted">{track.coverUrl && <Image src={track.coverUrl} alt="" fill sizes="40px" className="object-cover"/>}</div><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{track.title}</span><span className="block truncate text-xs text-muted-foreground">{track.artistName}</span></span>{i === index && <span className="text-[10px] font-semibold uppercase tracking-wider">Tocando</span>}</button>)}</div></section>}
         </div>}
-        <div className="mx-auto max-w-7xl px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-6"><div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+        <div className="mx-auto w-full max-w-7xl shrink-0 px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-6"><div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
           <div className="flex min-w-0 items-center gap-2 sm:flex-1">
             <button aria-label="Expandir player" onClick={() => setExpanded(v => !v)} className="relative size-11 shrink-0 overflow-hidden rounded-md bg-muted">{item?.coverUrl ? <Image src={item.coverUrl} alt="" fill sizes="44px" className="object-cover"/> : <Disc3 className="size-full p-3 text-muted-foreground"/>}</button>
             <button onClick={() => setExpanded(v => !v)} className="min-w-0 flex-1 text-left sm:max-w-48"><p className="truncate text-xs font-semibold">{item?.title ?? "Escolha uma música"}</p><p className="truncate text-[11px] text-muted-foreground">{item?.artistName ?? "Kivai Música"}</p></button>
