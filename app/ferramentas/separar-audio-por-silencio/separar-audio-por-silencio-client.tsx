@@ -598,11 +598,11 @@ export default function SeparateAudioBySilenceClient() {
         {file && <div className="space-y-3 rounded-lg border border-border bg-muted/10 p-4">
           <div className="space-y-1">
             <h3 className="text-sm font-semibold">Lista de faixas (opcional)</h3>
-            <p className="text-xs leading-5 text-muted-foreground">Cole uma música por linha, informando o ponto de início em minutos e segundos (MM:SS), seguido do nome. Exemplo: 3:53 ALÉM DA CAMA. O próximo ponto define o fim da faixa anterior; a última termina no fim do áudio. Se deixar vazio, o Gemini será acionado automaticamente.</p>
+            <p className="text-xs leading-5 text-muted-foreground">Informe uma música por linha. Com horário (MM:SS ou HH:MM:SS), o Kivai usa os pontos para cortar sem chamar o Gemini. Somente com os nomes, o Kivai detecta as pausas e o Gemini identifica as músicas, associando os resultados na ordem da lista. Se deixar vazio, o Kivai detecta as pausas e o Gemini identifica todas as faixas.</p>
           </div>
-          <label htmlFor="pasted-lyrics" className="text-sm font-medium">Pontos de início e nomes das músicas</label>
+          <label htmlFor="pasted-lyrics" className="text-sm font-medium">Horários e nomes das músicas (ou somente os nomes)</label>
           <textarea id="pasted-lyrics" value={lyricsText} onChange={(event) => setLyricsText(event.target.value)} disabled={status === "processing"} rows={7} placeholder={"0:01 NÃO DEIXE O SAMBA MORRER\n3:53 ALÉM DA CAMA\n7:51 O QUE EU FAÇO AMANHÃ"} className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-          {lyricsText.trim() && <p className="text-xs text-muted-foreground">{(() => { try { return `${parseTrackList(lyricsText).length} faixa(s) reconhecida(s). O Gemini não será acionado.`; } catch { return "Confira o formato: MM:SS seguido do nome da música, uma faixa por linha."; } })()}</p>}
+          {lyricsText.trim() && <p className="text-xs text-muted-foreground">{(() => { try { const entries = parseTrackList(lyricsText); const timed = entries.every((entry) => entry.start !== undefined); return timed ? `${entries.length} faixa(s) com pontos de corte reconhecida(s). O Gemini não será acionado.` : `${entries.length} nome(s) reconhecido(s). O Kivai detectará as pausas e o Gemini identificará as músicas.`; } catch (cause) { return cause instanceof Error ? cause.message : "Confira a lista de faixas."; } })()}</p>}
         </div>}
 
         {file && <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-4">
