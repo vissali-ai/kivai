@@ -1313,7 +1313,7 @@ export const tools: Tool[] = [
   {
     slug: "separar-audio-por-silencio",
     name: "Separar Áudio por Silêncio",
-    description: "Separe músicas por pontos de início em MM:SS ou HH:MM:SS e nomes informados ou, sem lista, detecte pausas e identifique faixas automaticamente com Gemini. Exporte MP3 individuais ou ZIP.",
+    description: "Separe músicas por pontos de início em MM:SS ou HH:MM:SS; com somente os nomes, o Kivai detecta pausas e o Gemini identifica as músicas; sem lista, ambos trabalham automaticamente. Exporte MP3 ou ZIP.",
     category: "video",
     hubFilter: "Edição",
     badge: "Áudio",
