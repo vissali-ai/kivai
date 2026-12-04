@@ -20,15 +20,28 @@ function uploadFile(url: string, file: File, contentType: string, onProgress: (v
   return new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("PUT", url);
+    xhr.timeout = 5 * 60 * 1000;
     xhr.setRequestHeader("Content-Type", contentType);
     xhr.upload.onprogress = event => {
       if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
     };
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else reject(new Error("O armazenamento recusou um dos arquivos (HTTP " + xhr.status + ")."));
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve();
+        return;
+      }
+      const detail = xhr.responseText?.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 180);
+      reject(new Error(
+        "O armazenamento recusou o arquivo (HTTP " + xhr.status + ")." +
+        (detail ? " Detalhe: " + detail : " Tente novamente ou envie o link da música.")
+      ));
     };
-    xhr.onerror = () => reject(new Error("Falha ao enviar arquivo. Verifique sua conexão e tente novamente."));
+    xhr.onerror = () => reject(new Error(
+      "O navegador não conseguiu estabelecer conexão com o armazenamento de músicas. " +
+      "Atualize a página e tente novamente. Se persistir, envie o link da música."
+    ));
+    xhr.ontimeout = () => reject(new Error("O envio demorou mais que o esperado e foi interrompido. Tente novamente com uma conexão estável."));
+    xhr.onabort = () => reject(new Error("O envio do arquivo foi interrompido. Tente novamente."));
     xhr.send(file);
   });
 }
