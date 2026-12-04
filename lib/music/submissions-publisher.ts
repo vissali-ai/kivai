@@ -31,6 +31,7 @@ type SubmissionPayload = {
  artistPhotoKey?: unknown;
  albumTitle?: unknown;
  albumCoverKey?: unknown;
+ genreId?: unknown;
  tracks?: unknown;
 };
 
@@ -58,6 +59,8 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
  const artistName = clean(payload.artistName, 120);
  const bio = clean(payload.bio, 12000);
  const albumTitle = clean(payload.albumTitle, 160);
+ const genreId = clean(payload.genreId, 64);
+ if (!musicUuid.test(genreId)) throw new Error("Selecione um gênero musical válido antes de publicar.");
  const tracks = Array.isArray(payload.tracks) ? payload.tracks as SubmissionTrackPayload[] : [];
  if (artistName.length < 2 || albumTitle.length < 1 || !tracks.length || tracks.length > 20) {
   throw new Error("Informe artista, título do lançamento e ao menos uma faixa.");
@@ -109,6 +112,7 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
     bio,
     photoUrl,
     coverUrl: "",
+    genreId,
     status: "draft",
     indexable: false,
     includeInSitemap: false,
@@ -205,7 +209,7 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
   if (existingArtist) {
    const nextBio = bio || existingArtist.bio;
    const nextPhoto = photoUrl || existingArtist.photo_url;
-   if (artistName !== existingArtist.name || nextBio !== existingArtist.bio || nextPhoto !== existingArtist.photo_url) {
+   if (artistName !== existingArtist.name || nextBio !== existingArtist.bio || nextPhoto !== existingArtist.photo_url || genreId !== existingArtist.genre_id) {
     await supabaseRest("music_artists?id=eq." + enc(existingArtist.id), {
      method: "PATCH",
      body: JSON.stringify({ name: artistName, bio: nextBio, photo_url: nextPhoto, updated_at: new Date().toISOString() }),
@@ -219,7 +223,7 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
      bio: nextBio,
      photoUrl: nextPhoto,
      coverUrl: existingArtist.cover_url,
-     genreId: existingArtist.genre_id,
+     genreId,
      contactWhatsapp: existingArtist.contact_whatsapp,
      contactMessage: existingArtist.contact_message,
      status: "published",
@@ -235,6 +239,7 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
     bio,
     photoUrl,
     coverUrl: "",
+    genreId,
     status: "published",
     indexable: true,
     includeInSitemap: true,
