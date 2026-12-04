@@ -129,6 +129,7 @@ function suggestedFilename(track: TrackMetadata, index: number) {
 }
 
 export default function SeparateAudioBySilenceClient() {
+  const previewAudioRefs = useRef<(HTMLAudioElement | null)[]>([]);
   const [file, setFile] = useState<File | null>(null);
   const [sourceUrl, setSourceUrl] = useState("");
   const [thresholdDb, setThresholdDb] = useState(-35);
@@ -596,7 +597,18 @@ export default function SeparateAudioBySilenceClient() {
       <CardHeader><CardTitle>Faixas prontas</CardTitle><CardDescription>As pausas foram detectadas, os cortes gerados e a IA tentou identificar as músicas. Confira os previews, edite os nomes e baixe faixas individuais ou o álbum completo em ZIP.</CardDescription></CardHeader>
       <CardContent className="space-y-4">
         <Button size="lg" onClick={() => void downloadZip()} disabled={zipBusy}><Download aria-hidden="true" />{zipBusy ? "Preparando ZIP..." : "Baixar álbum completo em ZIP"}</Button>
-        <div className="space-y-3">{parts.map((part, index) => <article key={`${part.start}-${index}`} className="rounded-lg border border-border bg-muted/10 p-4"><h3 className="mb-3 break-words text-sm font-semibold">{part.title.trim() || `Faixa ${index + 1}`}{part.artist.trim() ? ` — ${part.artist}` : ""}</h3><div className="grid gap-3 sm:grid-cols-3"><label className="space-y-1"><span className="text-xs text-muted-foreground">Nome do arquivo / música</span><input value={part.title} onChange={(event) => updateMetadata(index, "title", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Artista</span><input value={part.artist} onChange={(event) => updateMetadata(index, "artist", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Álbum</span><input value={part.album} onChange={(event) => updateMetadata(index, "album", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label></div><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-all text-xs text-muted-foreground">{formatDuration(part.end - part.start)} · {formatFileSize(part.blob.size)} · {suggestedFilename(part, index)}</p><Button type="button" variant="outline" size="sm" onClick={() => void downloadIndividual(part, index)} disabled={individualDownloadBusy !== null || zipBusy}><Download aria-hidden="true" className="size-4" />{individualDownloadBusy === index ? "Preparando MP3..." : "Baixar faixa"}</Button></div><audio controls preload="none" src={part.url} className="mt-3 w-full" /></article>)}</div>
+        <div className="space-y-3">{parts.map((part, index) => <article key={`${part.start}-${index}`} className="rounded-lg border border-border bg-muted/10 p-4"><h3 className="mb-3 break-words text-sm font-semibold">{part.title.trim() || `Faixa ${index + 1}`}{part.artist.trim() ? ` — ${part.artist}` : ""}</h3><div className="grid gap-3 sm:grid-cols-3"><label className="space-y-1"><span className="text-xs text-muted-foreground">Nome do arquivo / música</span><input value={part.title} onChange={(event) => updateMetadata(index, "title", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Artista</span><input value={part.artist} onChange={(event) => updateMetadata(index, "artist", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Álbum</span><input value={part.album} onChange={(event) => updateMetadata(index, "album", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label></div><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-all text-xs text-muted-foreground">{formatDuration(part.end - part.start)} · {formatFileSize(part.blob.size)} · {suggestedFilename(part, index)}</p><Button type="button" variant="outline" size="sm" onClick={() => void downloadIndividual(part, index)} disabled={individualDownloadBusy !== null || zipBusy}><Download aria-hidden="true" className="size-4" />{individualDownloadBusy === index ? "Preparando MP3..." : "Baixar faixa"}</Button></div><audio
+          ref={(element) => { previewAudioRefs.current[index] = element; }}
+          controls
+          preload="none"
+          src={part.url}
+          onPlay={() => {
+            previewAudioRefs.current.forEach((audio, audioIndex) => {
+              if (audioIndex !== index && audio && !audio.paused) audio.pause();
+            });
+          }}
+          className="mt-3 w-full"
+        /></article>)}</div>
       </CardContent>
     </Card>}
 
