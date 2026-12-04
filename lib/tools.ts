@@ -1313,15 +1313,15 @@ export const tools: Tool[] = [
   {
     slug: "separar-audio-por-silencio",
     name: "Separar Áudio por Silêncio",
-    description: "Separe músicas por pontos de início em MM:SS e nomes informados ou, sem lista, detecte pausas e identifique faixas automaticamente com Gemini. Exporte MP3 individuais ou ZIP.",
+    description: "Separe músicas por pontos de início em MM:SS ou HH:MM:SS e nomes informados ou, sem lista, detecte pausas e identifique faixas automaticamente com Gemini. Exporte MP3 individuais ou ZIP.",
     category: "video",
     hubFilter: "Edição",
     badge: "Áudio",
     icon: Scissors,
     available: true,
     seoTitle: "Separar Áudio por Silêncio ou por Tempo Grátis | Kivai",
-    seoDescription: "Separe músicas de gravações longas grátis: informe pontos de início MM:SS e nomes ou deixe o Gemini identificar as faixas automaticamente. Baixe MP3 ou ZIP no Kivai.",
-    keywords: ["separar áudio por silêncio", "dividir áudio por silêncio", "separar músicas por tempo", "cortar áudio por minutos e segundos", "pontos de corte de áudio", "separar músicas de um arquivo", "dividir gravação em faixas", "detectar silêncio em áudio", "separador de áudio online grátis", "separar músicas automaticamente", "dividir áudio online", "cortar áudio em faixas", "separar álbum em músicas", "baixar faixas MP3", "álbum MP3 ZIP", "identificar músicas com IA Gemini"],
+    seoDescription: "Separe músicas de gravações longas grátis: informe pontos de início MM:SS ou HH:MM:SS e nomes ou deixe o Gemini identificar as faixas automaticamente. Baixe MP3 ou ZIP no Kivai.",
+    keywords: ["separar áudio por silêncio", "dividir áudio por silêncio", "separar músicas por tempo", "cortar áudio por horas, minutos e segundos", "pontos de corte de áudio", "separar músicas de um arquivo", "dividir gravação em faixas", "detectar silêncio em áudio", "separador de áudio online grátis", "separar músicas automaticamente", "dividir áudio online", "cortar áudio em faixas", "separar álbum em músicas", "baixar faixas MP3", "álbum MP3 ZIP", "identificar músicas com IA Gemini"],
   },
   {
     slug: "espelhar-video",
