@@ -2,11 +2,11 @@
 
 import Image from "next/image";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, SkipBack, SkipForward, Volume2, ListMusic, ChevronDown, ChevronUp, Disc3 } from "lucide-react";
+import { Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
 import type { MusicTrack } from "@/lib/music/types";
 
 type Item = MusicTrack & { artistName: string; albumTitle: string; coverUrl: string };
-type State = { queue: Item[]; index: number; playing: boolean; isStreamingHost: boolean; current: number; duration: number; volume: number; playbackError: boolean; play: (q: Item[], i: number) => void; change: (i: number) => void; toggle: () => void; nextTrack: () => void; previousTrack: () => void; setVolume: (v: number) => void; seek: (v: number) => void };
+type State = { queue: Item[]; index: number; playing: boolean; isStreamingHost: boolean; play: (q: Item[], i: number) => void };
 const C = createContext<State | null>(null);
 function fmt(n: number) {
   if (!Number.isFinite(n)) return "0:00";
@@ -23,23 +23,257 @@ export function MusicPlayerProvider({ children, isStreamingHost, initialQueue = 
   const playRequestRef = useRef(0);
   const activeAudioUrlRef = useRef<string | null>(null);
   const listenedSecondsRef = useRef(0);
-  const lastPlaybackTimeRef = use¶»§q«^uáÑEÕ•Õ”¤ì(€€€Í•Ñ%¹‘•à¡¹•áÑ%¹‘•à¤ì(€€€Í•ÑA±…å¥¹œ¡™…±Í”¤ì(€€€Í•ÑÕÉÉ•¹Ğ À¤ì(€€€Í•ÑÕÉ…Ñ¥½¸ À¤ì(€€€±¥ÍÑ•¹•‘M•½¹‘ÍI•˜¹ÕÉÉ•¹Ğ€ô€Àì(€€€±…ÍÑA±…å‰…­Q¥µ•I•˜¹ÕÉÉ•¹Ğ€ô¹Õ±°ì(€€€½Õ¹Ñ•‘QÉ…­I•˜¹ÕÉÉ•¹Ğ€ô¹Õ±°ì(€€€Í•ÑA±…å‰…­ÉÉ½È¡™…±Í”¤ì((€€€€¼¼¡…¹”Ñ¡”Í½ÕÉ”…¹É•ÅÕ•ÍĞÁ±…å‰…¬¥¸Ñ¡”Í…µ”…±°Á…Ñ ¸Q¡¥Ìµ…ÑÑ•ÉÌ(€€€€¼¼½¸µ½‰¥±”‰É½İÍ•ÉÌ°İ¡¥ …¸É•©•ĞÁ±…ä ¤…™Ñ•È„‘•™•ÉÉ•ÍÑ…Ñ”½•™™•Ğ¸(€€€€¼¼MÑ½ÀÑ¡”ÁÉ•Ù¥½ÕÌÉ•Í½ÕÉ”‰•™½É”¡…¹¥¹œÑÉ…­Ì¸ÍÍ¥¹¥¹œÍÉŒ…±É•…‘ä(€€€€¼¼ÍÑ…ÉÑÌÉ•Í½ÕÉ”Í•±•Ñ¥½¸ì…±±¥¹œ±½… ¤¡•É”…¸…‰½ÉĞ„Á•¹‘¥¹œÁ±…ä ¤(€€€€¼¼É•ÅÕ•ÍĞ½¸M…™…É¤½¥=L…¹±•…Ù”Ñ¡”U$½ÕĞ½˜Íå¹Œİ¥Ñ Ñ¡”…Õ‘¥¼•±•µ•¹Ğ¸(€€€…Õ‘¥¼¹Á…ÕÍ” ¤ì(€€€…Õ‘¥¼¹Ù½±Õµ”€ôÙ½±Õµ”ì(€€€¥˜€¡…Õ‘¥¼¹ÍÉŒ€„ôô…Õ‘¥½UÉ°¤…Õ‘¥¼¹ÍÉŒ€ô…Õ‘¥½UÉ°ì(€€€¥˜€ …ÍÑ…ÉĞ¤É•ÑÕÉ¸ì((€€€€¼¼-••ÀÁ±…ä ¤¥¸Ñ¡”½É¥¥¹…°ÕÍ•Èµ•ÍÑÕÉ”…±°ÍÑ…¬™½Èµ½‰¥±”‰É½İÍ•ÉÌ¸(€€€Ù½¥…Õ‘¥¼¹Á±…ä ¤¹Ñ¡•¸  ¤€ôøì(€€€€€¥˜€¡É•ÅÕ•ÍÑ%€„ôôÁ±…åI•ÅÕ•ÍÑI•˜¹ÕÉÉ•¹Ğñğ…Ñ¥Ù•Õ‘¥½UÉ±I•˜¹ÕÉÉ•¹Ğ€„ôô…Õ‘¥½UÉ°¤É•ÑÕÉ¸ì(€€€€€Í•ÑA±…å¥¹œ ……Õ‘¥¼¹Á…ÕÍ•¤ì(€€€€€±…ÍÑA±…å‰…­Q¥µ•I•˜¹ÕÉÉ•¹Ğ€ô…Õ‘¥¼¹ÕÉÉ•¹ÑQ¥µ”ì(€€€ô¤¹…Ñ   ¤€ôøì(€€€€€¥˜€¡É•ÅÕ•ÍÑ%€„ôôÁ±…åI•ÅÕ•ÍÑI•˜¹ÕÉÉ•¹Ğñğ…Ñ¥Ù•Õ‘¥½UÉ±I•˜¹ÕÉÉ•¹Ğ€„ôô…Õ‘¥½UÉ°¤É•ÑÕÉ¸ì(€€€€€Í•ÑA±…å¥¹œ¡™…±Í”¤ì(€€€€€Í•ÑA±…å‰…­ÉÉ½È¡ÑÉÕ”¤ì(€€€ô¤ì(€ô°mÙ½±Õµ•t¤ì((€½¹ÍĞÁ±…ä€ôÕÍ•…±±‰…¬ ¡¹•áÑEÕ•Õ”è%Ñ•µmt°¹•áÑ%¹‘•àè¹Õµ‰•È¤€ôøì(€€€¥˜€ …¹•áÑEÕ•Õ”¹±•¹Ñ ñğ¹•áÑ%¹‘•à€ğ€Àñğ¹•áÑ%¹‘•à€øô¹•áÑEÕ•Õ”¹±•¹Ñ ¤É•ÑÕÉ¸ì(€€€Í•±•ÑQÉ…¬¡¹•áÑEÕ•Õ”°¹•áÑ%¹‘•à°ÑÉÕ”¤ì(€ô°mÍ•±•ÑQÉ…­t¤ì((€½¹ÎÚîÆ­y×6W76–öâç6WD7F–öä†æFÆW"‚'&Wf–÷W7G&6²"Â‚’Óâ6†ævR„ÖF‚æÖ‚†–æFW…&Vbæ7W'&VçBÒÂ’’“°¢6W76–öâç6WD7F–öä†æFÆW"‚&æW‡GG&6²"Â‚’Óâ°¢6öç7BæW‡D–æFW‚Ò–æFW…&Vbæ7W'&VçB²°¢–b†æW‡D–æFW‚ÂVWVU&Vbæ7W'&VçBæÆVæwF‚’6†ævR†æW‡D–æFW‚“°¢Ò“°¢6W76–öâç6WD7F–öä†æFÆW"‚'6VV¶&6·v&B"Â†WfVçB’Óâ°¢6öç7BVF–òÒVF–õ&Vbæ7W'&VçC°¢–b†VF–ò’VF–òæ7W'&VçEF–ÖRÒÖF‚æÖ‚ƒÂVF–òæ7W'&VçEF–ÖRÒ†WfVçBç6VV´öfg6WBóò’“°¢Ò“°¢6W76–öâç6WD7F–öä†æFÆW"‚'6VV¶f÷'v&B"Â†WfVçB’Óâ°¢6öç7BVF–òÒVF–õ&Vbæ7W'&VçC°¢–b†VF–ò’VF–òæ7W'&VçEF–ÖRÒÖF‚æÖ–â†VF–òæGW&F–öâÇÂ–æf–æ—G’ÂVF–òæ7W'&VçEF–ÖR²†WfVçBç6VV´öfg6WBóò’“°¢Ò“°¢Ò6F6‚°¢òòÖVF–6W76–öâ—2÷F–öæÂæBf&–W2'’'&÷w6W"à¢Ğ¢ÒÂ¶—FVÒÂÆ––ærÂFövvÆRÂ6†ævUÒ“° ¢W6TVffV7B‚‚’Óâ°¢6öç7BVF–òÒVF–õ&Vbæ7W'&VçC°¢–b‚VF–òÇÂ‚&ÖVF–6W76–öâ"–âæf–vF÷"’ÇÂæf–vF÷"æÖVF–6W76–öâç6WE÷6—F–öå7FFR’&WGW&ã°¢–b‚çVÖ&W"æ—4f–æ—FR†VF–òæGW&F–öâ’ÇÂVF–òæGW&F–öâÃÒ’&WGW&ã°¢G'’°¢æf–vF÷"æÖVF–6W76–öâç6WE÷6—F–öå7FFR‡²GW&F–öã¢VF–òæGW&F–öâÂ÷6—F–öã¢ÖF‚æÖ–â†VF–òæ7W'&VçEF–ÖRÂVF–òæGW&F–öâ’Ò“°¢Ò6F6‚°¢òò÷6—F–öâ7FFR—2÷F–öæÂà¢Ğ¢ÒÂ¶7W'&VçBÂGW&F–öåÒ“° ¢6öç7BæW‡EG&6²ÒW6T6ÆÆ&6²‚‚’Óâ°¢6öç7BæW‡D–æFW‚Ò–æFW…&Vbæ7W'&VçB²°¢–b†æW‡D–æFW‚ÂVWVU&Vbæ7W'&VçBæÆVæwF‚’6†ævR†æW‡D–æFW‚“°¢ÒÂ¶6†ævUÒ“°¢6öç7B&Wf–÷W5G&6²ÒW6T6ÆÆ&6²‚‚’Óâ°¢6ûkºwµçY›ÜØ\™ÙYZÚ[™ÈÈ›İ™\Ù]HÛİ[Y^K‚ˆYˆ
-]Y[Ë˜İ\œ™[[YHHH	‰ˆ™]š[İ\Õ[YHHMH	‰ˆXİ]™U˜XÚÈ	‰ˆÛİ[Y˜XÚÔ™Y‹˜İ\œ™[OOHXİ]™U˜XÚËšY
-HÂˆ\İ[™YÙXÛÛ™Ô™Y‹˜İ\œ™[HÂˆÛİ[Y˜XÚÔ™Y‹˜İ\œ™[H[ÂˆBˆ\İ^X˜XÚÕ[YT™Y‹˜İ\œ™[H]Y[Ë˜İ\œ™[[YNÂˆ_BˆÛ”ÙYZÙY^Ê]™[
-HOˆÂˆ\İ^X˜XÚÕ[YT™Y‹˜İ\œ™[H]™[˜İ\œ™[\™Ù]˜İ\œ™[[YNÂˆ_BˆÛ•[YU\]O^Ê]™[
-HOˆÂˆÛÛœİ]Y[ÈH]™[˜İ\œ™[\™Ù]ÂˆÙ]İ\œ™[
-]Y[Ë˜İ\œ™[[YJNÂˆÛÛœİ™]š[İ\ÈH\İ^X˜XÚÕ[YT™Y‹˜İ\œ™[Âˆ\İ^X˜XÚÕ[YT™Y‹˜İ\œ™[H]Y[Ë˜İ\œ™[[YNÂˆYˆ
-]Y[Ëœ]\ÙY]Y[ËœÙYZÚ[™È™]š[İ\ÈOOH[
-H™]\›ÂˆÛÛœİ[\ÙYH]Y[Ë˜İ\œ™[[YHH™]š[İ\ÎÂˆYˆ
-[\ÙYˆ	‰ˆ[\ÙYHŠH\İ[™YÙXÛÛ™Ô™Y‹˜İ\œ™[
-ÏH[\ÙYÂˆÛÛœİXİ]™U˜XÚÈH]Y]YT™Y‹˜İ\œ™[Ú[™^™Y‹˜İ\œ™[NÂˆYˆ
-Xİ]™U˜XÚÈ	‰ˆÛİ[Y˜XÚÔ™Y‹˜İ\œ™[OOHXİ]™U˜XÚËšY	‰ˆ\İ[™YÙXÛÛ™Ô™Y‹˜İ\œ™[HMJHÂˆÛİ[Y˜XÚÔ™Y‹˜İ\œ™[HXİ]™U˜XÚËšYÂˆ›ÚY™]Ú
-‹Ø\KÛ]\ÚXËÜ^H‹ÂˆY]Ùˆ”ÔÕ‹ˆXY\œÎˆÈÛÛ[U\Hˆ˜\XØ][Û‹ÚœÛÛˆˆKˆ›ÙNˆ”ÓÓ‹œİš[™ÚYJÈ˜XÚÒYˆXİ]™U˜XÚËšYJKˆJK˜Ø]Ú
+  const lastPlaybackTimeRef = useRef<number | null>(null);
+  const countedTrackRef = useRef<string | null>(null);
+  const queueRef = useRef<Item[]>(initialQueue);
+  const indexRef = useRef(initialQueue.length ? 0 : -1);
+  const [queue, setQueue] = useState<Item[]>(initialQueue);
+  const [index, setIndex] = useState(initialQueue.length ? 0 : -1);
+  const [playing, setPlaying] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [playbackError, setPlaybackError] = useState(false);
+  const item = queue[index];
 
+  // No streaming host, a primeira faixa publicada dos Ã¡lbuns recomendados
+  // jÃ¡ fica selecionada. Carregamos apenas os metadados; nunca iniciamos Ã¡udio
+  // automaticamente, respeitando as polÃ­ticas dos navegadores mÃ³veis.
+  useEffect(() => {
+    if (!isStreamingHost || !initialQueue.length) return;
+    const firstTrack = initialQueue[0];
+    const audio = audioRef.current;
+    if (!firstTrack || !audio) return;
+    const audioUrl = new URL(firstTrack.audioUrl, window.location.href).href;
+    queueRef.current = initialQueue;
+    indexRef.current = 0;
+    activeAudioUrlRef.current = audioUrl;
+    if (audio.src !== audioUrl) audio.src = audioUrl;
+    audio.preload = "metadata";
+  }, [initialQueue, isStreamingHost]);
 
-HOˆ[™Yš[™Y
-NÂˆBˆ_BˆÛ“ØYYY]Y]O^Ê]™[
-HOˆÙ]\˜][ÛŠ]™[˜İ\œ™[\™Ù]™\˜][ÛŠ_BˆÛ‘\œ›Ü^Ê]™[­®éÜj×xl">{item.title}</h2><p className="mt-1 text-base text-muted-foreground">{item.artistName}</p>
-              <div className="mt-6 flex items-center gap-3 text-xs tabular-nums text-muted-foreground"><span>{fmt(current)}</span><input aria-label="Progresso da faixa" type="range" min="0" max={duration || 0} step="1" value={Math.min(current, duration || 0)} onChange={e => seek(Number(e.target.value))} disabled={!duration} className="min-w-0 flex-1 accent-primary"/><span>{fmt(duration)}</span></div>
-              <div className="mt-4 flex items-center justify-center gap-5"><button aria-label="Faixa anterior" onClick={previousTrack} disabled={index <= 0} className="rounded-full p-2 hover:bg-muted disabled:opacity-40"><SkipBack className="size-5"/></button><button aria-label={playing ? "Pausar" : "Reproduzir"} onClick={toggle} className="rounded-full bg-primary p-4 text-primary-foreground"><>{playing ? <Pause className="size-6"/> : <Play className="size-6"/>}</></button><button aria-label="PrÃ³xima faixa" onClick={nextTrack} disabled={index >= queue.length-1} className="rounded-full p-2 hover:bg-muted disabled:opacity-40"><SkipForward className="size-5"/></button></div>
-              <div className="mt-5 flex items-center justify-center gap-3"><Volume2 className="size-4 text-muted-foreground"/><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={volume} onChange={e => updateVolume(Number(e.target.value))} className="w-32 accent-primary"/><button onClick={() => s¶»§q«^u½‰©•Ğµ½Ù•Èˆ¼ø€è€ñ¥ÍŒÌ±…ÍÍ9…µ”ô‰Í¥é”µ™Õ±°À´ÌÑ•áĞµµÕÑ•µ™½É•É½Õ¹ˆ¼ùôğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñ‰ÕÑÑ½¸½¹±¥¬õì ¤€ôøÍ•ÑáÁ…¹‘•¡Ø€ôø€…Ø¥ô±…ÍÍ9…µ”ô‰µ¥¸µÜ´ÀÜ´ÈàÑ•áĞµ±•™ĞÍ´éÜ´ĞàˆøñÀ±…ÍÍ9…µ”ô‰ÑÉÕ¹…Ñ”Ñ•áĞµáÌ™½¹ĞµÍ•µ¥‰½±ˆùí¥Ñ•´ü¹Ñ¥Ñ±”€üü€‰Í½±¡„Õµ„·éÍ¥„‰ôğ½ÀøñÀ±…ÍÍ9…µ”ô‰ÑÉÕ¹…Ñ”Ñ•áĞµlÄÅÁátÑ•áĞµµÕÑ•µ™½É•É½Õ¹ˆùí¥Ñ•´ü¹…ÉÑ¥ÍÑ9…µ”€üü€‰-¥Ù…¤7éÍ¥„‰ôğ½Àøğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñ‰ÕÑÑ½¸…É¥„µ±…‰•°ô‰…¥á„…¹Ñ•É¥½Èˆ±…ÍÍ9…µ”ô‰É½Õ¹‘•µ™Õ±°À´È¡½Ù•Èé‰œµµÕÑ•‘¥Í…‰±•é½Á…¥Ñä´ĞÀˆ‘¥Í…‰±•õì…¥Ñ•´ñğ¥¹‘•à€ğô€Áô½¹±¥¬õíÁÉ•Ù¥½ÕÍQÉ…­ôøñM­¥Á	…¬±…ÍÍ9…µ”ô‰Í¥é”´Ğˆ¼øğ½‰ÕÑÑ½¸øñ‰ÕÑÑ½¸…É¥„µ±…‰•°õíÁ±…å¥¹œ€ü€‰A…ÕÍ…Èˆ€è€‰I•ÁÉ½‘Õé¥È‰ô±…ÍÍ9…µ”ô‰É½Õ¹‘•µ™Õ±°‰œµÁÉ¥µ…ÉäÀ´ÈÑ•áĞµÁÉ¥µ…Éäµ™½É•É½Õ¹‘¥Í…‰±•é½Á…¥Ñä´ĞÀˆ‘¥Í…‰±•õì…¥Ñ•µô½¹±¥¬õíÑ½±•ôùíÁ±…å¥¹œ€ü€ñA…ÕÍ”±…ÍÍ9…µ”ô‰Í¥é”´Ğˆ¼ø€è€ñA±…ä±…ÍÍ9…µ”ô‰Í¥é”´Ğˆ¼ùôğ½‰ÕÑÑ½¸øñ‰ÕÑÑ½¸…É¥„µ±…‰•°ô‰AËÍá¥µ„™…¥á„ˆ±…ÍÍ9…µ”ô‰É½Õ¹‘•µ™Õ±°À´È¡½Ù•Èé‰œµµÕÑ•‘¥Í…‰±•é½Á…¥Ñä´ĞÀˆ‘¥Í…‰±•õì…¥Ñ•´ñğ¥¹‘•à€øôÅÕ•Õ”¹±•¹Ñ ´Åô½¹±¥¬õí¹•áÑQÉ…­ôøñM­¥Á½Éİ…É±…ÍÍ9…µ”ô‰Í¥é”´Ğˆ¼øğ½‰ÕÑÑ½¸ø(€€€€€€€€€€ñÍÁ…¸±…ÍÍ9…µ”ô‰¡¥‘‘•¸Ñ•áĞµlÄÁÁátÑ…‰Õ±…Èµ¹ÕµÌÑ•áĞµµÕÑ•µ™½É•É½Õ¹Í´é‰±½¬ˆùí™µĞ¡ÕÉÉ•¹Ğ¥ôğ½ÍÁ…¸øñ¥¹ÁÕĞ…É¥„µ±…‰•°ô‰AÉ½É•ÍÍ¼‘„™…¥á„ˆÑåÁ”ô‰É…¹”ˆµ¥¸ôˆÀˆµ…àõí‘ÕÉ…Ñ¥½¸ñğ€ÁôÍÑ•ÀôˆÄˆÙ…±Õ”õí5…Ñ ¹µ¥¸¡ÕÉÉ•¹Ğ°‘ÕÉ…Ñ¥½¸ñğ€À¥ô½¹¡…¹”õí”€ôøÍ••¬¡9Õµ‰•È¡”¹Ñ…É•Ğ¹Ù…±Õ”¤¥ô‘¥Í…‰±•õì…¥Ñ•´ñğ€…‘ÕÉ…Ñ¥½¹ô±…ÍÍ9…µ”ô‰µ¥¸µÜ´À™±•à´Ä…•¹ĞµÁÉ¥µ…Éäˆ¼øñÍÁ…¸±…ÍÍ9…µ”ô‰¡¥‘‘•¸Ñ•áĞµlÄÁÁátÑ…‰Õ±…Èµ¹ÕµÌÑ•áĞµµÕÑ•µ™½É•É½Õ¹Í´é‰±½¬ˆùí™µĞ¡‘ÕÉ…Ñ¥½¸¥ôğ½ÎÚîÆ­y
+  const selectTrack = useCallback((nextQueue: Item[], nextIndex: number, start: boolean) => {
+    const audio = audioRef.current;
+    const next = nextQueue[nextIndex];
+    if (!audio || !next) return;
+
+    const requestId = ++playRequestRef.current;
+    const audioUrl = new URL(next.audioUrl, window.location.href).href;
+    queueRef.current = nextQueue;
+    indexRef.current = nextIndex;
+    activeAudioUrlRef.current = audioUrl;
+    setQueue(nextQueue);
+    setIndex(nextIndex);
+    setPlaying(false);
+    setCurrent(0);
+    setDuration(0);
+    listenedSecondsRef.current = 0;
+    lastPlaybackTimeRef.current = null;
+    countedTrackRef.current = null;
+    setPlaybackError(false);
+
+    // Change the source and request playback in the same call path. This matters
+    // on mobile browsers, which can reject play() after a deferred state/effect.
+    // Stop the previous resource before changing tracks. Assigning src already
+    // starts resource selection; calling load() here can abort a pending play()
+    // request on Safari/iOS and leave the UI out of sync with the audio element.
+    audio.pause();
+    audio.volume = volume;
+    if (audio.src !== audioUrl) audio.src = audioUrl;
+    if (!start) return;
+
+    // Keep play() in the original user-gesture call stack for mobile browsers.
+    void audio.play().then(() => {
+      if (requestId !== playRequestRef.current || activeAudioUrlRef.current !== audioUrl) return;
+      setPlaying(!audio.paused);
+      lastPlaybackTimeRef.current = audio.currentTime;
+    }).catch(() => {
+      if (requestId !== playRequestRef.current || activeAudioUrlRef.current !== audioUrl) return;
+      setPlaying(false);
+      setPlaybackError(true);
+    });
+  }, [volume]);
+
+  const play = useCallback((nextQueue: Item[], nextIndex: number) => {
+    if (!nextQueue.length || nextIndex < 0 || nextIndex >= nextQueue.length) return;
+    selectTrack(nextQueue, nextIndex, true);
+  }, [selectTrack]);
+
+  const change = useCallback((nextIndex: number) => {
+    const activeQueue = queueRef.current;
+    if (!activeQueue.length || nextIndex < 0 || nextIndex >= activeQueue.length) return;
+    selectTrack(activeQueue, nextIndex, true);
+  }, [selectTrack]);
+
+  const toggle = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      const requestId = ++playRequestRef.current;
+      let audioUrl = activeAudioUrlRef.current;
+      if (!audioUrl) {
+        const selected = queueRef.current[indexRef.current];
+        if (selected?.audioUrl) {
+          audioUrl = new URL(selected.audioUrl, window.location.href).href;
+          activeAudioUrlRef.current = audioUrl;
+          if (audio.src !== audioUrl) audio.src = audioUrl;
+        }
+      }
+      setPlaybackError(false);
+      void audio.play().then(() => {
+        if (requestId !== playRequestRef.current || activeAudioUrlRef.current !== audioUrl) return;
+        setPlaying(!audio.paused);
+      }).catch(() => {
+        if (requestId !== playRequestRef.current || activeAudioUrlRef.current !== audioUrl) return;
+        setPlaying(false);
+        setPlaybackError(true);
+      });
+    } else {
+      ++playRequestRef.current;
+      audio.pause();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!item || !("mediaSession" in navigator) || typeof MediaMetadata === "undefined") return;
+    const session = navigator.mediaSession;
+    try {
+      session.metadata = new MediaMetadata({
+        title: item.title,
+        artist: item.artistName,
+        album: item.albumTitle,
+        artwork: item.coverUrl ? [{ src: item.coverUrl, sizes: "512x512", type: "image/jpeg" }] : [],
+      });
+      session.playbackState = playing ? "playing" : "paused";
+      session.setActionHandler("play", toggle);
+      session.setActionHandler("pause", () => audioRef.current?.pause());
+      session.setActionHandler("previoustrack", () => change(Math.max(indexRef.current - 1, 0)));
+      session.setActionHandler("nexttrack", () => {
+        const nextIndex = indexRef.current + 1;
+        if (nextIndex < queueRef.current.length) change(nextIndex);
+      });
+      session.setActionHandler("seekbackward", (event) => {
+        const audio = audioRef.current;
+        if (audio) audio.currentTime = Math.max(0, audio.currentTime - (event.seekOffset ?? 10));
+      });
+      session.setActionHandler("seekforward", (event) => {
+        const audio = audioRef.current;
+        if (audio) audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + (event.seekOffset ?? 10));
+      });
+    } catch {
+      // Media Session is optional and varies by browser.
+    }
+  }, [item, playing, toggle, change]);
+
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio || !("mediaSession" in navigator) || !navigator.mediaSession.setPositionState) return;
+    if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+    try {
+      navigator.mediaSession.setPositionState({ duration: audio.duration, position: Math.min(audio.currentTime, audio.duration) });
+    } catch {
+      // Position state is optional.
+    }
+  }, [current, duration]);
+
+  const ctx = useMemo(() => ({ queue, index, playing, isStreamingHost, play }), [queue, index, playing, isStreamingHost, play]);
+  const nextTrack = () => {
+    const nextIndex = indexRef.current + 1;
+    if (nextIndex < queueRef.current.length) change(nextIndex);
+  };
+  const previousTrack = () => {
+    const activeQueue = queueRef.current;
+    if (activeQueue.length) change(Math.max(indexRef.current - 1, 0));
+  };
+
+  return (
+    <C.Provider value={ctx}>
+      {children}
+      <audio
+        ref={audioRef}
+        preload="metadata"
+        onPlay={(event) => {
+          const audio = event.currentTarget;
+          if (activeAudioUrlRef.current && audio.currentSrc && audio.currentSrc !== activeAudioUrlRef.current) return;
+          setPlaying(true);
+          setPlaybackError(false);
+          lastPlaybackTimeRef.current = audio.currentTime;
+        }}
+        onPause={(event) => {
+          // Ignore a delayed pause event if a newer play request already resumed.
+          if (!event.currentTarget.paused) return;
+          setPlaying(false);
+          lastPlaybackTimeRef.current = null;
+        }}
+        onSeeking={(event) => {
+          const audio = event.currentTarget;
+          const previousTime = lastPlaybackTimeRef.current ?? 0;
+          const activeTrack = queueRef.current[indexRef.current];
+          // A deliberate rewind to the beginning starts a new listening pass.
+          // Pause/resume and ordinary forward seeking do not reset the counted play.
+          if (audio.currentTime <= 1 && previousTime >= 15 && activeTrack && countedTrackRef.current === activeTrack.id) {
+            listenedSecondsRef.current = 0;
+            countedTrackRef.current = null;
+          }
+          lastPlaybackTimeRef.current = audio.currentTime;
+        }}
+        onSeeked={(event) => {
+          lastPlaybackTimeRef.current = event.currentTarget.currentTime;
+        }}
+        onTimeUpdate={(event) => {
+          const audio = event.currentTarget;
+          setCurrent(audio.currentTime);
+          const previous = lastPlaybackTimeRef.current;
+          lastPlaybackTimeRef.current = audio.currentTime;
+          if (audio.paused || audio.seeking || previous === null) return;
+          const elapsed = audio.currentTime - previous;
+          if (elapsed > 0 && elapsed <= 2) listenedSecondsRef.current += elapsed;
+          const activeTrack = queueRef.current[indexRef.current];
+          if (activeTrack && countedTrackRef.current !== activeTrack.id && listenedSecondsRef.current >= 15) {
+            countedTrackRef.current = activeTrack.id;
+            void fetch("/api/music/play", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ trackId: activeTrack.id }),
+            }).catch(() => undefined);
+          }
+        }}
+        onLoadedMetadata={(event) => setDuration(event.currentTarget.duration)}
+        onError={(event) => {
+          const audio = event.currentTarget;
+          if (activeAudioUrlRef.current && audio.currentSrc && audio.currentSrc !== activeAudioUrlRef.current) return;
+          ++playRequestRef.current;
+          setPlaying(false);
+          setPlaybackError(true);
+        }}
+        onEnded={(event) => {
+          const audio = event.currentTarget;
+          if (!activeAudioUrlRef.current || !audio.currentSrc || audio.currentSrc === activeAudioUrlRef.current) nextTrack();
+        }}
+      />
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background px-3 py-2 shadow-2xl sm:px-6">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="relative size-11 shrink-0 overflow-hidden rounded-md bg-muted">
+            {item?.coverUrl && <Image src={item.coverUrl} alt="" fill sizes="44px" className="object-cover" />}
+          </div>
+          <div className="min-w-0 w-28 sm:w-48">
+            <p className="truncate text-xs font-semibold">{item?.title ?? "Escolha uma mÃºsica"}</p>
+            <p className="truncate text-[11px] text-muted-foreground">{item?.artistName ?? "Kivai MÃºsica"}</p>
+          </div>
+          <button aria-label="Faixa anterior" className="rounded-full p-2 hover:bg-muted disabled:opacity-40" disabled={!item} onClick={previousTrack}><SkipBack className="size-4" /></button>
+          <button aria-label={playing ? "Pausar" : "Reproduzir"} className="rounded-full bg-primary p-2 text-primary-foreground" disabled={!item} onClick={toggle}>{playing ? <Pause className="size-4" /> : <Play className="size-4" />}</button>
+          <button aria-label="PrÃ³xima faixa" className="rounded-full p-2 hover:bg-muted disabled:opacity-40" disabled={!item || index >= queue.length - 1} onClick={nextTrack}><SkipForward className="size-4" /></button>
+          <span className="hidden text-[10px] tabular-nums text-muted-foreground sm:block">{fmt(current)}</span>
+          <input aria-label="Progresso da faixa" type="range" min="0" max={duration || 0} step="1" value={Math.min(current, duration || 0)} onChange={(event) => { if (audioRef.current) audioRef.current.currentTime = Number(event.target.value); }} disabled={!item || !duration} className="min-w-0 flex-1 accent-primary" />
+          <span className="hidden text-[10px] tabular-nums text-muted-foreground sm:block">{fmt(duration)}</span>
+          <Volume2 className="hidden size-4 text-muted-foreground sm:block" />
+          <input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={volume} onChange={(event) => { const value = Number(event.target.value); setVolume(value); if (audioRef.current) audioRef.current.volume = value; }} className="hidden w-20 accent-primary sm:block" />
+          </div>
+        </div>
+        {playbackError && <p role="status" className="mx-auto mt-1 max-w-7xl text-xs text-destructive">O navegador interrompeu a reproduÃ§Ã£o. Toque em Reproduzir para continuar.</p>}
+      </div>
+    </C.Provider>
+  );
+}
+
