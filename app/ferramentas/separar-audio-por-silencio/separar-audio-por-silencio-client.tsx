@@ -135,6 +135,7 @@ export default function SeparateAudioBySilenceClient() {
   const [aiWarning, setAiWarning] = useState("");
   const [parts, setParts] = useState<AudioPart[]>([]);
   const [zipBusy, setZipBusy] = useState(false);
+  const [individualDownloadBusy, setIndividualDownloadBusy] = useState<number | null>(null);
   const sourceUrlRef = useRef("");
   const partUrlsRef = useRef<string[]>([]);
 
@@ -408,16 +409,74 @@ export default function SeparateAudioBySilenceClient() {
       : part));
   }
 
+  async function createTaggedMp3(part: AudioPart, index: number) {
+    const { Input, ALL_FORMATS, BlobSource, Output, Mp3OutputFormat, BufferTarget, Conversion, canEncodeAudio } = await import("mediabunny");
+    if (!(await canEncodeAudio("mp3"))) {
+      const { registerMp3Encoder } = await import("@mediabunny/mp3-encoder");
+      registerMp3Encoder();
+    }
+
+    const input = new Input({ source: new BlobSource(part.blob), formats: ALL_FORMATS });
+    try {
+      const audioTrack = await input.getPrimaryAudioTrack();
+      if (!audioTrack || !(await audioTrack.canDecode())) {
+        throw new Error(`Não foi possível preparar a faixa ${index + 1} para atualizar os metadados.`);
+      }
+      const duration = await input.computeDuration([audioTrack]);
+      const target = new BufferTarget();
+      const output = new Output({ format: new Mp3OutputFormat(), target });
+      const conversion = await Conversion.init({
+        input,
+        output,
+        tracks: "primary",
+        audio: { codec: "mp3", forceTranscode: true },
+        trim: { start: 0, end: duration },
+        showWarnings: false,
+      });
+      if (!conversion.isValid) throw new Error(`Não foi possível atualizar os metadados da faixa ${index + 1}.`);
+
+      output.setMetadataTags({
+        title: part.title.trim() || `Faixa ${String(index + 1).padStart(2, "0")}`,
+        ...(part.artist.trim() ? { artist: part.artist.trim() } : {}),
+        ...(part.album.trim() ? { album: part.album.trim() } : {}),
+        trackNumber: index + 1,
+        tracksTotal: parts.length,
+      });
+      await conversion.execute();
+      if (!target.buffer) throw new Error(`Não foi possível finalizar a faixa ${index + 1}.`);
+      return new Blob([target.buffer], { type: await output.getMimeType() });
+    } finally {
+      input.dispose();
+    }
+  }
+
+  async function downloadIndividual(part: AudioPart, index: number) {
+    if (individualDownloadBusy !== null) return;
+    setIndividualDownloadBusy(index);
+    try {
+      const taggedBlob = await createTaggedMp3(part, index);
+      triggerDownload(taggedBlob, suggestedFilename(part, index));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível preparar a faixa para download.");
+    } finally {
+      setIndividualDownloadBusy(null);
+    }
+  }
+
   async function downloadZip() {
     if (!parts.length || zipBusy) return;
     setZipBusy(true);
     try {
       const zip = new JSZip();
-      parts.forEach((part, index) => zip.file(suggestedFilename(part, index), part.blob));
+      for (let index = 0; index < parts.length; index++) {
+        const part = parts[index];
+        const taggedBlob = await createTaggedMp3(part, index);
+        zip.file(suggestedFilename(part, index), taggedBlob);
+      }
       const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 4 } });
       triggerDownload(blob, `${baseName(file?.name ?? "audio")}-faixas.zip`);
-    } catch {
-      setError("Não foi possível criar o pacote ZIP. Baixe as faixas individualmente.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Não foi possível criar o pacote ZIP. Tente baixar as faixas individualmente.");
     } finally {
       setZipBusy(false);
     }
@@ -516,7 +575,7 @@ export default function SeparateAudioBySilenceClient() {
       <CardHeader><CardTitle>Faixas prontas</CardTitle><CardDescription>As pausas foram detectadas, os cortes gerados e a IA tentou identificar as músicas. Confira os previews, edite os nomes e baixe faixas individuais ou o álbum completo em ZIP.</CardDescription></CardHeader>
       <CardContent className="space-y-4">
         <Button size="lg" onClick={() => void downloadZip()} disabled={zipBusy}><Download aria-hidden="true" />{zipBusy ? "Preparando ZIP..." : "Baixar álbum completo em ZIP"}</Button>
-        <div className="space-y-3">{parts.map((part, index) => <article key={`${part.start}-${index}`} className="rounded-lg border border-border bg-muted/10 p-4"><h3 className="mb-3 break-words text-sm font-semibold">{part.title.trim() || `Faixa ${index + 1}`}{part.artist.trim() ? ` — ${part.artist}` : ""}</h3><div className="grid gap-3 sm:grid-cols-3"><label className="space-y-1"><span className="text-xs text-muted-foreground">Nome do arquivo / música</span><input value={part.title} onChange={(event) => updateMetadata(index, "title", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Artista</span><input value={part.artist} onChange={(event) => updateMetadata(index, "artist", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Álbum</span><input value={part.album} onChange={(event) => updateMetadata(index, "album", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label></div><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-all text-xs text-muted-foreground">{formatDuration(part.end - part.start)} · {formatFileSize(part.blob.size)} · {suggestedFilename(part, index)}</p><a href={part.url} download={suggestedFilename(part, index)} className="inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background px-3 text-xs font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Download aria-hidden="true" className="size-4" />Baixar faixa</a></div><audio controls preload="none" src={part.url} className="mt-3 w-full" /></article>)}</div>
+        <div className="space-y-3">{parts.map((part, index) => <article key={`${part.start}-${index}`} className="rounded-lg border border-border bg-muted/10 p-4"><h3 className="mb-3 break-words text-sm font-semibold">{part.title.trim() || `Faixa ${index + 1}`}{part.artist.trim() ? ` — ${part.artist}` : ""}</h3><div className="grid gap-3 sm:grid-cols-3"><label className="space-y-1"><span className="text-xs text-muted-foreground">Nome do arquivo / música</span><input value={part.title} onChange={(event) => updateMetadata(index, "title", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Artista</span><input value={part.artist} onChange={(event) => updateMetadata(index, "artist", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label><label className="space-y-1"><span className="text-xs text-muted-foreground">Álbum</span><input value={part.album} onChange={(event) => updateMetadata(index, "album", event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label></div><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="min-w-0 break-all text-xs text-muted-foreground">{formatDuration(part.end - part.start)} · {formatFileSize(part.blob.size)} · {suggestedFilename(part, index)}</p><Button type="button" variant="outline" size="sm" onClick={() => void downloadIndividual(part, index)} disabled={individualDownloadBusy !== null || zipBusy}><Download aria-hidden="true" className="size-4" />{individualDownloadBusy === index ? "Preparando MP3..." : "Baixar faixa"}</Button></div><audio controls preload="none" src={part.url} className="mt-3 w-full" /></article>)}</div>
       </CardContent>
     </Card>}
 
