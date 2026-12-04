@@ -71,7 +71,7 @@ export default async function MusicPage() {
           allArtistsHref={musicPath(prefix, "artistas")}
           allGenresHref={musicPath(prefix, "estilos")}
         />
-        <MusicArtistPromo href={musicPath(prefix, "divulgue-sua-musica")} coverUrls={highlights.slice(0, 3).map(album => album.coverUrl).filter(Boolean)} />
+        <MusicArtistPromo href={musicPath(prefix, "divulgue-sua-musica")} />
         {host === "streaming.kivai.com.br" ? <StreamingLatestNews posts={latestNews} /> : null}
       </div>
     </main>
