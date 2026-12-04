@@ -420,9 +420,14 @@ export default function SeparateAudioBySilenceClient() {
   }
 
   function updateMetadata(index: number, field: keyof TrackMetadata, value: string) {
-    setParts((current) => current.map((part, partIndex) => partIndex === index
-      ? { ...part, [field]: value }
-      : part));
+    setParts((current) => current.map((part, partIndex) => {
+      // Os campos Artista e Álbum da primeira faixa funcionam como padrão global:
+      // ao preenchê-los, replicamos o valor para todas as faixas.
+      if (index === 0 && (field === "artist" || field === "album")) {
+        return { ...part, [field]: value };
+      }
+      return partIndex === index ? { ...part, [field]: value } : part;
+    }));
   }
 
   async function createTaggedMp3(part: AudioPart, index: number) {
