@@ -65,6 +65,7 @@ export function MusicSubmissionForm() {
     if (!files) return;
     setError("");
     const selected = Array.from(files);
+    if (selected.length) setSourceLink("");
     if (selected.some(file => !file.name.toLowerCase().endsWith(".mp3") || file.size > MUSIC_SUBMISSION_MAX_TRACK_SIZE)) {
       setError("Selecione arquivos MP3 de até 100 MB cada.");
       return;
