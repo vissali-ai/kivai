@@ -40,25 +40,22 @@ export default async function DivulgueSuaMusicaPage() {
   return (
     <main className="min-h-screen bg-background px-4 pb-20 pt-28 text-foreground sm:px-6 sm:pt-24">
       <div className="mx-auto max-w-5xl">
-        <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#171717] text-white shadow-xl">
+        <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#21113d] text-white shadow-xl">
           <div className="grid min-h-[440px] md:grid-cols-[1.05fr_0.95fr]">
             <div className="relative z-10 flex flex-col items-start justify-center px-6 py-10 sm:px-10 sm:py-14 lg:px-14">
-              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#ff7955]">Kivai Música</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#FFED15]">Kivai Música</p>
               <h1 className="mt-5 max-w-2xl text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-[3.6rem]">Música independente merece ser ouvida.</h1>
               <p className="mt-5 max-w-xl text-base leading-7 text-white/70 sm:text-lg">Publique seu álbum gratuitamente no Kivai e apresente seu trabalho a novos ouvintes em uma plataforma de streaming sem anúncios.</p>
-              <a href="#enviar-musica" className="mt-8 inline-flex min-h-12 items-center justify-center rounded-lg bg-[#f04b24] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#ff6038]">Publique sua música</a>
+              <a href="#enviar-musica" className="mt-8 inline-flex min-h-12 items-center justify-center rounded-lg bg-[#FFED15] px-7 py-3 text-sm font-bold text-[#3B0B4D] transition hover:bg-[#F5DF00]">Publique sua música</a>
               <p className="mt-3 text-xs text-white/50">Envio gratuito · Publicação após aprovação</p>
             </div>
-            <div className="relative min-h-[280px] overflow-hidden md:min-h-full">
-              {featuredAlbums[0]?.coverUrl ? (
-                <Image src={featuredAlbums[0].coverUrl} alt="Capa de álbum de artista independente disponível no Kivai" fill priority sizes="(max-width: 768px) 100vw, 48vw" unoptimized className="object-cover object-center" />
-              ) : <div className="absolute inset-0 bg-[#292929]" />}
-              <div className="absolute inset-0 bg-gradient-to-t from-[#171717]/70 via-transparent to-transparent md:bg-gradient-to-r md:from-[#171717]/35 md:via-transparent md:to-transparent" />
-              {featuredAlbums.length > 1 && (
-                <div className="absolute bottom-6 right-6 flex -space-x-5">
-                  {featuredAlbums.slice(1, 3).map((album, index) => (
-                    <span key={album.id} className={"relative block size-20 overflow-hidden rounded-xl border-2 border-[#171717] shadow-xl sm:size-24 " + (index === 0 ? "-rotate-6" : "rotate-6")}>
-                      <Image src={album.coverUrl} alt="" fill sizes="96px" unoptimized className="object-cover" />
+            <div className="relative flex min-h-[150px] items-center justify-center overflow-hidden px-5 py-7 md:min-h-full">
+              <div aria-hidden="true" className="absolute size-52 rounded-full bg-[#FFED15]/[0.06] blur-2xl" />
+              {featuredAlbums.length > 0 && (
+                <div className="relative flex items-center justify-center -space-x-5 sm:-space-x-6">
+                  {featuredAlbums.map((album, index) => (
+                    <span key={album.id} className={"relative block size-[76px] overflow-hidden rounded-full border-2 border-[#FFED15]/55 bg-[#21113d] shadow-md sm:size-[88px] " + (index === 0 ? "z-30" : index === 1 ? "z-20" : "z-10")}>
+                      <Image src={album.coverUrl} alt="" fill sizes="88px" unoptimized className="object-cover" />
                     </span>
                   ))}
                 </div>
@@ -90,7 +87,7 @@ export default async function DivulgueSuaMusicaPage() {
             <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Como funciona a publicação?</h2>
             <ul className="mt-3 space-y-2.5">
               {benefits.map(item => (
-                <li key={item} className="border-l-2 border-[#f04b24]/60 py-1 pl-3 text-sm leading-6 text-muted-foreground">
+                <li key={item} className="border-l-2 border-[#FFED15]/70 py-1 pl-3 text-sm leading-6 text-muted-foreground">
                   {item}
                 </li>
               ))}
