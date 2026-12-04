@@ -238,7 +238,7 @@ export function MusicSubmissionsAdmin() {
                 <span>Gênero musical *</span>
                 <select value={row.payload.genreId ?? ""} onChange={event => updatePayload(row.id, payload => ({ ...payload, genreId: event.target.value }))} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
                   <option value="">Selecione o gênero</option>
-                  {genres.map(genre => <option key={genre.id} value={genre.id}>{genre.name}{genre.status !== "published" ? " (" + (genre.status === "draft" ? "rascunho" : "arquivado") + ")" : ""}</option>)}
+                  {genres.filter(genre => genre.status === "published").map(genre => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
                 </select>
               </label>
               <label className="block space-y-1 text-sm">
