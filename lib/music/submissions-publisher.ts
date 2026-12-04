@@ -205,16 +205,16 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
   if (existingArtist) {
    const nextBio = bio || existingArtist.bio;
    const nextPhoto = photoUrl || existingArtist.photo_url;
-   if (nextBio !== existingArtist.bio || nextPhoto !== existingArtist.photo_url) {
+   if (artistName !== existingArtist.name || nextBio !== existingArtist.bio || nextPhoto !== existingArtist.photo_url) {
     await supabaseRest("music_artists?id=eq." + enc(existingArtist.id), {
      method: "PATCH",
-     body: JSON.stringify({ bio: nextBio, photo_url: nextPhoto, updated_at: new Date().toISOString() }),
+     body: JSON.stringify({ name: artistName, bio: nextBio, photo_url: nextPhoto, updated_at: new Date().toISOString() }),
     });
    }
    if (existingArtist.status !== "published") {
     await saveMusicArtist({
      id: existingArtist.id,
-     name: existingArtist.name,
+     name: artistName,
      slug: existingArtist.slug,
      bio: nextBio,
      photoUrl: nextPhoto,
