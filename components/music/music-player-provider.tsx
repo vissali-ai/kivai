@@ -2,11 +2,11 @@
 
 import Image from "next/image";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, SkipBack, SkipForward, Volume2 } from "lucide-react";
+import { Pause, Play, SkipBack, SkipForward, Volume2, ListMusic, ChevronDown, ChevronUp, Disc3 } from "lucide-react";
 import type { MusicTrack } from "@/lib/music/types";
 
 type Item = MusicTrack & { artistName: string; albumTitle: string; coverUrl: string };
-type State = { queue: Item[]; index: number; playing: boolean; isStreamingHost: boolean; play: (q: Item[], i: number) => void };
+type State = { queue: Item[]; index: number; playing: boolean; isStreamingHost: boolean; current: number; duration: number; volume: number; playbackError: boolean; play: (q: Item[], i: number) => void; change: (i: number) => void; toggle: () => void; nextTrack: () => void; previousTrack: () => void; setVolume: (v: number) => void; seek: (v: number) => void };
 const C = createContext<State | null>(null);
 function fmt(n: number) {
   if (!Number.isFinite(n)) return "0:00";
@@ -34,6 +34,8 @@ export function MusicPlayerProvider({ children, isStreamingHost, initialQueue = 
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(1);
   const [playbackError, setPlaybackError] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [showQueue, setShowQueue] = useState(false);
   const item = queue[index];
 
   // No streaming host, a primeira faixa publicada dos álbuns recomendados
@@ -176,15 +178,17 @@ export function MusicPlayerProvider({ children, isStreamingHost, initialQueue = 
     }
   }, [current, duration]);
 
-  const ctx = useMemo(() => ({ queue, index, playing, isStreamingHost, play }), [queue, index, playing, isStreamingHost, play]);
-  const nextTrack = () => {
+  const nextTrack = useCallback(() => {
     const nextIndex = indexRef.current + 1;
     if (nextIndex < queueRef.current.length) change(nextIndex);
-  };
-  const previousTrack = () => {
+  }, [change]);
+  const previousTrack = useCallback(() => {
     const activeQueue = queueRef.current;
     if (activeQueue.length) change(Math.max(indexRef.current - 1, 0));
-  };
+  }, [change]);
+  const seek = useCallback((value: number) => { const audio = audioRef.current; if (audio && Number.isFinite(value)) audio.currentTime = Math.max(0, Math.min(value, audio.duration || value)); }, []);
+  const updateVolume = useCallback((value: number) => { const next = Math.max(0, Math.min(1, value)); setVolume(next); if (audioRef.current) audioRef.current.volume = next; }, []);
+  const ctx = useMemo(() => ({ queue, index, playing, isStreamingHost, current, duration, volume, playbackError, play, change, toggle, nextTrack, previousTrack, setVolume: updateVolume, seek }), [queue, index, playing, isStreamingHost, current, duration, volume, playbackError, play, change, toggle, nextTrack, previousTrack, updateVolume, seek]);
 
   return (
     <C.Provider value={ctx}>
@@ -251,28 +255,30 @@ export function MusicPlayerProvider({ children, isStreamingHost, initialQueue = 
           if (!activeAudioUrlRef.current || !audio.currentSrc || audio.currentSrc === activeAudioUrlRef.current) nextTrack();
         }}
       />
-      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background px-3 py-2 shadow-2xl sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <div className="flex items-center gap-2 sm:gap-3">
-          <div className="relative size-11 shrink-0 overflow-hidden rounded-md bg-muted">
-            {item?.coverUrl && <Image src={item.coverUrl} alt="" fill sizes="44px" className="object-cover" />}
+      {isStreamingHost && <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 shadow-2xl backdrop-blur supports-[backdrop-filter]:bg-background/90">
+        {expanded && item && <div className="mx-auto max-h-[min(78vh,760px)] max-w-7xl overflow-y-auto border-b border-border px-4 py-5 sm:px-8">
+          <div className="mb-5 flex items-center justify-between"><span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Tocando agora</span><button aria-label="Minimizar player" onClick={() => { setExpanded(false); setShowQueue(false); }} className="rounded-full p-2 hover:bg-muted"><ChevronDown className="size-5" /></button></div>
+          <div className="grid gap-6 md:grid-cols-[minmax(220px,0.8fr)_1.2fr] md:items-center">
+            <div className="mx-auto w-full max-w-[280px]">
+              <div className="relative aspect-square overflow-hidden rounded-xl bg-muted shadow-lg">{item.coverUrl ? <Image src={item.coverUrl} alt={`Capa de ${item.albumTitle}`} fill sizes="(max-width: 768px) 80vw, 280px" className="object-cover" /> : <Disc3 className="size-full p-16 text-muted-foreground" />}</div>
+            </div>
+            <div className="min-w-0">
+              <p className="text-xs text-muted-foreground">{item.albumTitle}</p><h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{item.title}</h2><p className="mt-1 text-base text-muted-foreground">{item.artistName}</p>
+              <div className="mt-6 flex items-center gap-3 text-xs tabular-nums text-muted-foreground"><span>{fmt(current)}</span><input aria-label="Progresso da faixa" type="range" min="0" max={duration || 0} step="1" value={Math.min(current, duration || 0)} onChange={e => seek(Number(e.target.value))} disabled={!duration} className="min-w-0 flex-1 accent-primary"/><span>{fmt(duration)}</span></div>
+              <div className="mt-4 flex items-center justify-center gap-5"><button aria-label="Faixa anterior" onClick={previousTrack} disabled={index <= 0} className="rounded-full p-2 hover:bg-muted disabled:opacity-40"><SkipBack className="size-5"/></button><button aria-label={playing ? "Pausar" : "Reproduzir"} onClick={toggle} className="rounded-full bg-primary p-4 text-primary-foreground"><>{playing ? <Pause className="size-6"/> : <Play className="size-6"/>}</></button><button aria-label="Próxima faixa" onClick={nextTrack} disabled={index >= queue.length-1} className="rounded-full p-2 hover:bg-muted disabled:opacity-40"><SkipForward className="size-5"/></button></div>
+              <div className="mt-5 flex items-center justify-center gap-3"><Volume2 className="size-4 text-muted-foreground"/><input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={volume} onChange={e => updateVolume(Number(e.target.value))} className="w-32 accent-primary"/><button onClick={() => setShowQueue(v => !v)} aria-expanded={showQueue} className="ml-3 inline-flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm hover:bg-muted"><ListMusic className="size-4"/>Fila ({queue.length})</button></div>
+            </div>
           </div>
-          <div className="min-w-0 w-28 sm:w-48">
-            <p className="truncate text-xs font-semibold">{item?.title ?? "Escolha uma música"}</p>
-            <p className="truncate text-[11px] text-muted-foreground">{item?.artistName ?? "Kivai Música"}</p>
-          </div>
-          <button aria-label="Faixa anterior" className="rounded-full p-2 hover:bg-muted disabled:opacity-40" disabled={!item} onClick={previousTrack}><SkipBack className="size-4" /></button>
-          <button aria-label={playing ? "Pausar" : "Reproduzir"} className="rounded-full bg-primary p-2 text-primary-foreground" disabled={!item} onClick={toggle}>{playing ? <Pause className="size-4" /> : <Play className="size-4" />}</button>
-          <button aria-label="Próxima faixa" className="rounded-full p-2 hover:bg-muted disabled:opacity-40" disabled={!item || index >= queue.length - 1} onClick={nextTrack}><SkipForward className="size-4" /></button>
-          <span className="hidden text-[10px] tabular-nums text-muted-foreground sm:block">{fmt(current)}</span>
-          <input aria-label="Progresso da faixa" type="range" min="0" max={duration || 0} step="1" value={Math.min(current, duration || 0)} onChange={(event) => { if (audioRef.current) audioRef.current.currentTime = Number(event.target.value); }} disabled={!item || !duration} className="min-w-0 flex-1 accent-primary" />
-          <span className="hidden text-[10px] tabular-nums text-muted-foreground sm:block">{fmt(duration)}</span>
-          <Volume2 className="hidden size-4 text-muted-foreground sm:block" />
-          <input aria-label="Volume" type="range" min="0" max="1" step="0.05" value={volume} onChange={(event) => { const value = Number(event.target.value); setVolume(value); if (audioRef.current) audioRef.current.volume = value; }} className="hidden w-20 accent-primary sm:block" />
-          </div>
-        </div>
-        {playbackError && <p role="status" className="mx-auto mt-1 max-w-7xl text-xs text-destructive">O navegador interrompeu a reprodução. Toque em Reproduzir para continuar.</p>}
-      </div>
+          {showQueue && <section className="mt-7 border-t border-border pt-5"><div className="mb-3 flex items-center justify-between"><h3 className="font-semibold">Fila de reprodução</h3><span className="text-xs text-muted-foreground">{queue.length} faixas</span></div><div className="max-h-64 space-y-1 overflow-y-auto">{queue.map((track, i) => <button key={`${track.id}-${i}`} onClick={() => change(i)} aria-current={i === index ? "true" : undefined} className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-muted ${i === index ? "bg-primary/10 text-primary" : ""}`}><span className="w-6 text-center text-xs tabular-nums text-muted-foreground">{i === index && playing ? "♫" : i+1}</span><div className="relative size-10 shrink-0 overflow-hidden rounded bg-muted">{track.coverUrl && <Image src={track.coverUrl} alt="" fill sizes="40px" className="object-cover"/>}</div><span className="min-w-0 flex-1"><span className="block truncate text-sm font-medium">{track.title}</span><span className="block truncate text-xs text-muted-foreground">{track.artistName}</span></span>{i === index && <span className="text-[10px] font-semibold uppercase tracking-wider">Tocando</span>}</button>)}</div></section>}
+        </div>}
+        <div className="mx-auto max-w-7xl px-3 py-2 sm:px-6"><div className="flex items-center gap-2 sm:gap-3">
+          <button aria-label="Expandir player" onClick={() => setExpanded(v => !v)} className="relative size-11 shrink-0 overflow-hidden rounded-md bg-muted">{item?.coverUrl ? <Image src={item.coverUrl} alt="" fill sizes="44px" className="object-cover"/> : <Disc3 className="size-full p-3 text-muted-foreground"/>}</button>
+          <button onClick={() => setExpanded(v => !v)} className="min-w-0 w-28 text-left sm:w-48"><p className="truncate text-xs font-semibold">{item?.title ?? "Escolha uma música"}</p><p className="truncate text-[11px] text-muted-foreground">{item?.artistName ?? "Kivai Música"}</p></button>
+          <button aria-label="Faixa anterior" className="rounded-full p-2 hover:bg-muted disabled:opacity-40" disabled={!item || index <= 0} onClick={previousTrack}><SkipBack className="size-4"/></button><button aria-label={playing ? "Pausar" : "Reproduzir"} className="rounded-full bg-primary p-2 text-primary-foreground disabled:opacity-40" disabled={!item} onClick={toggle}>{playing ? <Pause className="size-4"/> : <Play className="size-4"/>}</button><button aria-label="Próxima faixa" className="rounded-full p-2 hover:bg-muted disabled:opacity-40" disabled={!item || index >= queue.length-1} onClick={nextTrack}><SkipForward className="size-4"/></button>
+          <span className="hidden text-[10px] tabular-nums text-muted-foreground sm:block">{fmt(current)}</span><input aria-label="Progresso da faixa" type="range" min="0" max={duration || 0} step="1" value={Math.min(current, duration || 0)} onChange={e => seek(Number(e.target.value))} disabled={!item || !duration} className="min-w-0 flex-1 accent-primary"/><span className="hidden text-[10px] tabular-nums text-muted-foreground sm:block">{fmt(duration)}</span>
+          <button aria-label="Abrir fila de reprodução" aria-expanded={showQueue} onClick={() => { setExpanded(true); setShowQueue(v => !v); }} className="rounded-full p-2 hover:bg-muted"><ListMusic className="size-5"/></button><button aria-label={expanded ? "Minimizar player" : "Expandir player"} onClick={() => setExpanded(v => !v)} className="rounded-full p-2 hover:bg-muted">{expanded ? <ChevronDown className="size-4"/> : <ChevronUp className="size-4"/>}</button>
+        </div></div>{playbackError && <p role="status" className="mx-auto max-w-7xl px-4 pb-2 text-xs text-destructive">O navegador interrompeu a reprodução. Toque em Reproduzir para continuar.</p>}
+      </div>}
     </C.Provider>
   );
 }
