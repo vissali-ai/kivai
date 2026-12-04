@@ -85,14 +85,23 @@ function parseTimedTrackList(text: string): TimedTrack[] {
   if (lines.length > 80) throw new Error("O limite é de 80 faixas por arquivo.");
 
   const tracks = lines.map((line, index) => {
-    const match = line.match(/^(\d{1,3}):([0-5]\d)\s+(.+)$/);
-    if (!match || !match[3].trim()) {
-      throw new Error(`Linha ${index + 1} inválida. Use o formato MM:SS NOME DA MÚSICA.`);
+    const hoursMatch = line.match(/^(\d{1,3}):([0-5]\d):([0-5]\d)\s+(.+)$/);
+    if (hoursMatch && hoursMatch[4].trim()) {
+      return {
+        start: Number(hoursMatch[1]) * 3600 + Number(hoursMatch[2]) * 60 + Number(hoursMatch[3]),
+        title: hoursMatch[4].trim(),
+      };
     }
-    return {
-      start: Number(match[1]) * 60 + Number(match[2]),
-      title: match[3].trim(),
-    };
+
+    const minutesMatch = line.match(/^(\d{1,3}):([0-5]\d)\s+(.+)$/);
+    if (minutesMatch && minutesMatch[3].trim()) {
+      return {
+        start: Number(minutesMatch[1]) * 60 + Number(minutesMatch[2]),
+        title: minutesMatch[3].trim(),
+      };
+    }
+
+    throw new Error(`Linha ${index + 1} inválida. Use MM:SS ou HH:MM:SS, seguido do nome da música.`);
   });
 
   for (let index = 0; index < tracks.length; index++) {
@@ -517,7 +526,7 @@ export default function SeparateAudioBySilenceClient() {
     <Card>
       <CardHeader>
         <CardTitle>Escolha uma gravação</CardTitle>
-        <CardDescription>Selecione um áudio de até 150 MB. Informe opcionalmente os pontos de início no formato MM:SS e os nomes das músicas. Se deixar a lista vazia, o Kivai detecta as pausas e aciona o Gemini para identificar as faixas.</CardDescription>
+        <CardDescription>Selecione um áudio de até 150 MB. Informe opcionalmente os pontos de início no formato MM:SS ou HH:MM:SS e os nomes das músicas. Se deixar a lista vazia, o Kivai detecta as pausas e aciona o Gemini para identificar as faixas.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         <ToolUploadArea
