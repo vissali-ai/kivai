@@ -171,6 +171,8 @@ export async function POST(request: Request) {
     if (cover && albumCoverKey) uploads.push({ key: albumCoverKey, uploadUrl: createR2UploadUrl(albumCoverKey, cover.contentType, bucket), fileName: cover.fileName });
     for (let index = 0; index < tracks.length; index += 1) {
       const track = tracks[index];
+      // Faixas enviadas por link não possuem objeto no R2 e não devem gerar URL de upload.
+      if (!track.objectKey) continue;
       uploads.push({ key: track.objectKey, uploadUrl: createR2UploadUrl(track.objectKey, track.contentType, bucket), fileName: track.fileName });
     }
     return Response.json({ submissionId, uploads }, {
