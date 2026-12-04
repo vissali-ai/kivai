@@ -6,9 +6,9 @@ const REGION = "auto";
 const SERVICE = "s3";
 const EXPIRES_SECONDS = 900;
 
-function config() {
+function config(bucketOverride?: string) {
   const accountId = process.env.R2_ACCOUNT_ID?.trim();
-  const bucket = process.env.R2_BUCKET_NAME?.trim();
+  const bucket = bucketOverride?.trim() || process.env.R2_BUCKET_NAME?.trim();
   const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
   const publicUrl = process.env.R2_PUBLIC_URL?.replace(/\/$/, "");
@@ -47,8 +47,8 @@ function canonicalQuery(params: URLSearchParams) {
     .join("&");
 }
 
-export function createR2UploadUrl(key: string, contentType: string) {
-  const cfg = config();
+export function createR2UploadUrl(key: string, contentType: string, bucketName?: string) {
+  const cfg = config(bucketName);
   const host = `${cfg.accountId}.r2.cloudflarestorage.com`;
   const canonicalUri = `/${awsEncode(cfg.bucket)}/${key.split("/").map(awsEncode).join("/")}`;
   const now = new Date();
@@ -82,6 +82,107 @@ export function createR2UploadUrl(key: string, contentType: string) {
   return `https://${host}${canonicalUri}?${canonicalQuery(params)}&X-Amz-Signature=${signature}`;
 }
 
+
+export function getR2SubmissionsBucket() {
+  const bucket = process.env.R2_SUBMISSIONS_BUCKET?.trim();
+  if (!bucket) throw new Error("O bucket privado de envios musicais nao esta configurado.");
+  return bucket;
+}
+
+export function createR2ReadUrl(key: string, bucketName: string, expiresSeconds = 600) {
+  const cfg = config(bucketName);
+  const host = cfg.accountId + ".r2.cloudflarestorage.com";
+  const canonicalUri = "/" + awsEncode(cfg.bucket) + "/" + key.split("/").map(awsEncode).join("/");
+  const now = new Date();
+  const timestamp = amzDate(now);
+  const date = timestamp.slice(0, 8);
+  const scope = date + "/" + REGION + "/" + SERVICE + "/aws4_request";
+  const params = new URLSearchParams({
+    "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+    "X-Amz-Credential": cfg.accessKeyId + "/" + scope,
+    "X-Amz-Date": timestamp,
+    "X-Amz-Expires": String(Math.max(60, Math.min(900, Math.floor(expiresSeconds)))),
+    "X-Amz-SignedHeaders": "host",
+  });
+  const signedHeaders = "host";
+  const canonicalRequest = [
+    "GET",
+    canonicalUri,
+    canonicalQuery(params),
+    "host:" + host + "\n",
+    signedHeaders,
+    "UNSIGNED-PAYLOAD",
+  ].join("\n");
+  const stringToSign = [
+    "AWS4-HMAC-SHA256",
+    timestamp,
+    scope,
+    createHash("sha256").update(canonicalRequest).digest("hex"),
+  ].join("\n");
+  const signature = hmac(signingKey(cfg.secretAccessKey, date), stringToSign).toString("hex");
+  return "https://" + host + canonicalUri + "?" + canonicalQuery(params) + "&X-Amz-Signature=" + signature;
+}
+
+export async function headR2Object(key: string, bucketName: string) {
+  const cfg = config(bucketName);
+  const host = cfg.accountId + ".r2.cloudflarestorage.com";
+  const canonicalUri = "/" + awsEncode(cfg.bucket) + "/" + key.split("/").map(awsEncode).join("/");
+  const timestamp = amzDate();
+  const date = timestamp.slice(0, 8);
+  const scope = date + "/" + REGION + "/" + SERVICE + "/aws4_request";
+  const payloadHash = createHash("sha256").update("").digest("hex");
+  const signedHeaders = "host;x-amz-content-sha256;x-amz-date";
+  const canonicalHeaders = "host:" + host + "\n" +
+    "x-amz-content-sha256:" + payloadHash + "\n" +
+    "x-amz-date:" + timestamp + "\n";
+  const canonicalRequest = ["HEAD", canonicalUri, "", canonicalHeaders, signedHeaders, payloadHash].join("\n");
+  const stringToSign = ["AWS4-HMAC-SHA256", timestamp, scope, createHash("sha256").update(canonicalRequest).digest("hex")].join("\n");
+  const signature = hmac(signingKey(cfg.secretAccessKey, date), stringToSign).toString("hex");
+  const authorization = "AWS4-HMAC-SHA256 Credential=" + cfg.accessKeyId + "/" + scope +
+    ", SignedHeaders=" + signedHeaders + ", Signature=" + signature;
+  const response = await fetch("https://" + host + canonicalUri, {
+    method: "HEAD",
+    headers: { Authorization: authorization, "x-amz-content-sha256": payloadHash, "x-amz-date": timestamp },
+    cache: "no-store",
+  });
+  if (response.status === 404) return false;
+  if (!response.ok) throw new Error("R2 (" + response.status + "): " + await response.text());
+  return true;
+}
+
+export async function copyR2Object(sourceKey: string, destinationKey: string, sourceBucket: string, destinationBucket?: string) {
+  const cfg = config(destinationBucket);
+  const host = cfg.accountId + ".r2.cloudflarestorage.com";
+  const canonicalUri = "/" + awsEncode(cfg.bucket) + "/" + destinationKey.split("/").map(awsEncode).join("/");
+  const copySource = "/" + awsEncode(sourceBucket) + "/" + sourceKey.split("/").map(awsEncode).join("/");
+  const timestamp = amzDate();
+  const date = timestamp.slice(0, 8);
+  const scope = date + "/" + REGION + "/" + SERVICE + "/aws4_request";
+  const payloadHash = createHash("sha256").update("").digest("hex");
+  const signedHeaders = "host;x-amz-content-sha256;x-amz-copy-source;x-amz-date";
+  const canonicalHeaders = "host:" + host + "\n" +
+    "x-amz-content-sha256:" + payloadHash + "\n" +
+    "x-amz-copy-source:" + copySource + "\n" +
+    "x-amz-date:" + timestamp + "\n";
+  const canonicalRequest = ["PUT", canonicalUri, "", canonicalHeaders, signedHeaders, payloadHash].join("\n");
+  const stringToSign = ["AWS4-HMAC-SHA256", timestamp, scope, createHash("sha256").update(canonicalRequest).digest("hex")].join("\n");
+  const signature = hmac(signingKey(cfg.secretAccessKey, date), stringToSign).toString("hex");
+  const authorization = "AWS4-HMAC-SHA256 Credential=" + cfg.accessKeyId + "/" + scope +
+    ", SignedHeaders=" + signedHeaders + ", Signature=" + signature;
+  const response = await fetch("https://" + host + canonicalUri, {
+    method: "PUT",
+    headers: {
+      Authorization: authorization,
+      "x-amz-content-sha256": payloadHash,
+      "x-amz-copy-source": copySource,
+      "x-amz-date": timestamp,
+    },
+    body: "",
+    cache: "no-store",
+  });
+  if (!response.ok) throw new Error("R2 copy (" + response.status + "): " + await response.text());
+}
+
 export function getR2PublicUrl(key: string) {
   const cfg = config();
   return `${cfg.publicUrl}/${key.split("/").map(awsEncode).join("/")}`;
@@ -104,8 +205,8 @@ export function r2ObjectKeyFromPublicUrl(value: string) {
   }
 }
 
-export async function deleteR2Object(key: string) {
-  const cfg = config();
+export async function deleteR2Object(key: string, bucketName?: string) {
+  const cfg = config(bucketName);
   const host = `${cfg.accountId}.r2.cloudflarestorage.com`;
   const canonicalUri = `/${awsEncode(cfg.bucket)}/${key.split("/").map(awsEncode).join("/")}`;
   const now = new Date();

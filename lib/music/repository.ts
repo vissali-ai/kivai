@@ -219,7 +219,7 @@ async function removeMusicObjects(urls:string[]) {
   failedFiles+=results.filter(result=>result.status==="rejected").length;
  }
  for(let i=0;i<r2Keys.length;i+=10){
-  const results=await Promise.allSettled(r2Keys.slice(i,i+10).map(deleteR2Object));
+  const results=await Promise.allSettled(r2Keys.slice(i,i+10).map(key => deleteR2Object(key)));
   removedFiles+=results.filter(result=>result.status==="fulfilled").length;
   failedFiles+=results.filter(result=>result.status==="rejected").length;
  }
