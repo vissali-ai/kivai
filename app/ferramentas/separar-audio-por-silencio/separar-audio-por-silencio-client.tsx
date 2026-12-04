@@ -134,8 +134,7 @@ function suggestedFilename(track: TrackMetadata, index: number) {
   const number = String(index + 1).padStart(2, "0");
   const enteredTitle = track.title.trim() || `Faixa ${number}`;
   const title = enteredTitle.replace(new RegExp(`^${number}\\s*[-_.]\\s*`), "").trim() || `Faixa ${number}`;
-  const artist = track.artist.trim();
-  return `${number} - ${safeFilename(artist ? `${title} - ${artist}` : title)}.mp3`;
+  return `${number} - ${safeFilename(title)}.mp3`;
 }
 
 export default function SeparateAudioBySilenceClient() {
