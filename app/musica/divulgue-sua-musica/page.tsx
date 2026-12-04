@@ -50,7 +50,7 @@ export default async function DivulgueSuaMusicaPage() {
             <div className="relative flex min-h-[150px] items-center justify-center overflow-hidden px-5 py-7 md:min-h-full">
               <div aria-hidden="true" className="absolute size-52 rounded-full bg-[#FFED15]/[0.06] blur-2xl" />
               <Image
-                src="/images/music/artist-community-circles.webp"
+                src="/music-assets/artist-community-circles.webp"
                 alt="Artistas e público celebrando a música"
                 width={432}
                 height={72}
