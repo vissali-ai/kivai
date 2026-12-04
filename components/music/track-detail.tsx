@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Play } from "lucide-react";
 import { useMusicPlayer } from "@/components/music/music-player-provider";
 import { MusicShareButton } from "@/components/music/music-share-button";
-import { MusicPlaylistAdd, MusicTrackSave } from "@/components/music/music-account-features";
+import { MusicTrackSave } from "@/components/music/music-account-features";
 import type { MusicCatalog, MusicTrack } from "@/lib/music/types";
 
 type Data = {
@@ -50,9 +50,8 @@ export function TrackDetail({ data }: { data: Data }) {
             <div className="mt-6 flex flex-wrap gap-2">
               <button onClick={() => player.play(queue, index)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 font-semibold text-primary-foreground"><Play className="size-4" />Reproduzir música</button>
               <MusicShareButton title={`${track.title} | ${artist.name}`} text={`Ouça ${track.title}, de ${artistLabel}, no Kivai Música.`} url={shareUrl} />
-              <MusicTrackSave trackId={track.id} trackTitle={track.title} compact={false} />
+              <MusicTrackSave trackId={track.id} trackTitle={track.title} compact />
             </div>
-            <div className="mt-4"><MusicPlaylistAdd trackId={track.id} /></div>
           </div>
         </section>
 

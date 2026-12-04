@@ -3,10 +3,10 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { Play, Pause, Star } from "lucide-react";
+import { Play, Pause } from "lucide-react";
 import { useMusicPlayer } from "@/components/music/music-player-provider";
 import { MusicShareButton } from "@/components/music/music-share-button";
-import { MusicPlaylistAdd, MusicAlbumSave, MusicTrackSave } from "@/components/music/music-account-features";
+import { MusicAlbumSave, MusicTrackSave } from "@/components/music/music-account-features";
 import type { MusicCatalog } from "@/lib/music/types";
 
 export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
@@ -73,16 +73,16 @@ export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
               const isShared = sharedTrackId === track.id;
               const trackShareUrl = `${albumHref}/${track.slug}`;
               return (
-                <li key={track.id} className={`flex items-center gap-2 rounded-lg px-3 py-2 ${isShared ? "bg-primary/10 ring-1 ring-primary/30" : isCurrent ? "bg-primary/10" : "hover:bg-muted/50"}`}>
-                  <span className="w-7 text-right text-xs tabular-nums text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
-                  <button aria-label={isCurrent && player.playing ? `Pausar ${track.title}` : `Reproduzir ${track.title}`} onClick={() => isCurrent ? (player.playing ? document.querySelector("audio")?.pause() : document.querySelector("audio")?.play()) : player.play(queue, index)} className="rounded-full p-2 hover:bg-muted">{isCurrent && player.playing ? <Pause className="size-4" /> : <Play className="size-4" />}</button>
-                  <Link href={trackShareUrl} className={`min-w-0 flex-1 truncate text-sm hover:underline ${isCurrent || isShared ? "font-semibold text-primary" : ""}`}>{track.title}{isShared ? <span className="ml-2 text-[10px] uppercase tracking-wide text-primary">Compartilhada</span> : null}</Link>
-                  <span className="text-[11px] tabular-nums text-muted-foreground">{(track.playCount ?? 0).toLocaleString("pt-BR")} plays</span>
-                  <span className="text-xs tabular-nums text-muted-foreground">{track.durationSeconds ? `${Math.floor(track.durationSeconds / 60)}:${String(track.durationSeconds % 60).padStart(2, "0")}` : "—"}</span>
-                  <MusicShareButton compact title={`${track.title} | ${artistLabel}`} text={`Ouça ${track.title}, de ${artistLabel}, no Kivai Música.`} url={trackShareUrl} />
-                  <MusicTrackSave trackId={track.id} trackTitle={track.title} compact />
-                  <MusicPlaylistAdd trackId={track.id} />
-                </li>
+                <li key={track.id} aria-current={isCurrent ? "true" : undefined} className={"grid grid-cols-[auto_auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 gap-y-1 rounded-lg px-3 py-2 sm:flex sm:gap-2 " + (isShared ? "bg-primary/10 ring-1 ring-primary/30" : isCurrent ? "bg-primary/10" : "hover:bg-muted/50")}>
+  <span className="w-7 text-right text-xs tabular-nums text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
+  <button aria-label={(isCurrent && player.playing ? "Pausar " : "Reproduzir ") + track.title} onClick={() => isCurrent ? (player.playing ? document.querySelector("audio")?.pause() : document.querySelector("audio")?.play()) : player.play(queue, index)} className="rounded-full p-2 hover:bg-muted">{isCurrent && player.playing ? <Pause className="size-4" /> : <Play className="size-4" />}</button>
+  <span className="col-start-3 row-start-1 justify-self-end whitespace-nowrap text-[11px] tabular-nums text-muted-foreground sm:hidden">{(track.playCount ?? 0).toLocaleString("pt-BR")} plays · {track.durationSeconds ? Math.floor(track.durationSeconds / 60) + ":" + String(track.durationSeconds % 60).padStart(2, "0") : "—"}</span>
+  <Link href={trackShareUrl} className={"col-span-5 row-start-2 min-w-0 whitespace-normal break-words text-sm leading-snug hover:underline sm:col-span-1 sm:row-auto sm:flex-1 sm:truncate sm:whitespace-nowrap " + (isCurrent || isShared ? "font-semibold text-primary" : "")}>{track.title}{isCurrent && player.playing ? <span className="ml-2 text-[10px] font-semibold uppercase tracking-wide text-primary">Tocando</span> : null}{isShared ? <span className="ml-2 text-[10px] uppercase tracking-wide text-primary">Compartilhada</span> : null}</Link>
+  <span className="hidden text-[11px] tabular-nums text-muted-foreground sm:inline">{(track.playCount ?? 0).toLocaleString("pt-BR")} plays</span>
+  <span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">{track.durationSeconds ? Math.floor(track.durationSeconds / 60) + ":" + String(track.durationSeconds % 60).padStart(2, "0") : "—"}</span>
+  <MusicShareButton compact title={track.title + " | " + artistLabel} text={"Ouça " + track.title + ", de " + artistLabel + ", no Kivai Música."} url={trackShareUrl} />
+  <MusicTrackSave trackId={track.id} trackTitle={track.title} compact />
+</li>
               );
             })}
           </ol>
