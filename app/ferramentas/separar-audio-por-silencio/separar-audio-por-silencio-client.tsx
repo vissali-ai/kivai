@@ -351,7 +351,7 @@ export default function SeparateAudioBySilenceClient() {
       }
   
       setProgressMessage("Gerando as faixas MP3...");
-      const { Input, ALL_FORMATS, BlobSource, Output, Mp3OutputFormat, BufferTarget, Conversion, canEncodeAudio } = await import("mediabunny");
+      const { Input, ALL_FORMATS, BlobSource, Output, Mp3OutputFormat, BufferTarget, Conversion, Quality, canEncodeAudio } = await import("mediabunny");
       if (!(await canEncodeAudio("mp3"))) {
         const { registerMp3Encoder } = await import("@mediabunny/mp3-encoder");
         registerMp3Encoder();
@@ -366,7 +366,13 @@ export default function SeparateAudioBySilenceClient() {
             input,
             output,
             tracks: "primary",
-            audio: { codec: "mp3", forceTranscode: true },
+            audio: {
+              codec: "mp3",
+              numberOfChannels: 2,
+              sampleRate: 44100,
+              quality: new Quality({ bitrate: 128_000, bitrateMode: "constant" }),
+              forceTranscode: true,
+            },
             trim: { start: segment.start, end: segment.end },
             showWarnings: false,
           });
@@ -410,7 +416,7 @@ export default function SeparateAudioBySilenceClient() {
   }
 
   async function createTaggedMp3(part: AudioPart, index: number) {
-    const { Input, ALL_FORMATS, BlobSource, Output, Mp3OutputFormat, BufferTarget, Conversion, canEncodeAudio } = await import("mediabunny");
+    const { Input, ALL_FORMATS, BlobSource, Output, Mp3OutputFormat, BufferTarget, Conversion, Quality, canEncodeAudio } = await import("mediabunny");
     if (!(await canEncodeAudio("mp3"))) {
       const { registerMp3Encoder } = await import("@mediabunny/mp3-encoder");
       registerMp3Encoder();
@@ -429,7 +435,13 @@ export default function SeparateAudioBySilenceClient() {
         input,
         output,
         tracks: "primary",
-        audio: { codec: "mp3", forceTranscode: true },
+        audio: {
+              codec: "mp3",
+              numberOfChannels: 2,
+              sampleRate: 44100,
+              quality: new Quality({ bitrate: 128_000, bitrateMode: "constant" }),
+              forceTranscode: true,
+            },
         trim: { start: 0, end: duration },
         showWarnings: false,
       });
