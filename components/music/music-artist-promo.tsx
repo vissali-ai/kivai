@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 export function MusicArtistPromo({
@@ -17,13 +18,13 @@ export function MusicArtistPromo({
         </span>
         <span aria-hidden="true" className="relative flex min-h-[112px] items-center justify-center overflow-hidden bg-[#21113d] md:min-h-[190px]">
           <span className="absolute inset-0 bg-[radial-gradient(circle_at_70%_50%,rgba(255,237,21,0.08),transparent_58%)]" />
-          <img
+          <Image
             src="/images/music/artist-community-circles.webp"
             alt="Artistas e público celebrando a música"
-            width="432"
-            height="72"
+            width={432}
+            height={72}
+            unoptimized
             className="relative h-auto w-full max-w-[432px] object-contain"
-            loading="lazy"
           />
         </span>
       </Link>
