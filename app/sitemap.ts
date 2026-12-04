@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       ...(hubAllowsIndexing
         ? [{ url: "https://streaming.kivai.com.br", changeFrequency: "weekly" as const, priority: 1 }]
         : []),
+      { url: "https://streaming.kivai.com.br/divulgue-sua-musica", changeFrequency: "monthly" as const, priority: 0.9 },
       ...(hubAllowsIndexing ? musicGenres.filter((genre) => musicCatalog.some(({ artist }) => artist.genreId === genre.id)).map((genre) => ({
         url: `https://streaming.kivai.com.br/estilo/${genre.slug}`, lastModified: new Date(genre.updatedAt), changeFrequency: "weekly" as const, priority: 0.7,
       })) : []),

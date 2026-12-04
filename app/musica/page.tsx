@@ -4,6 +4,7 @@ import { getMusicPathPrefix, musicPath } from "@/lib/music/paths";
 import { WeeklyHighlights } from "@/components/music/weekly-highlights";
 import { MusicHomeSections } from "@/components/music/music-home-sections";
 import { StreamingLatestNews } from "@/components/music/streaming-latest-news";
+import { MusicArtistPromo } from "@/components/music/music-artist-promo";
 import { listPublishedPosts } from "@/lib/blog/repository";
 import { filterIndexablePosts } from "@/lib/blog/indexing";
 
@@ -70,6 +71,7 @@ export default async function MusicPage() {
           allArtistsHref={musicPath(prefix, "artistas")}
           allGenresHref={musicPath(prefix, "estilos")}
         />
+        <MusicArtistPromo href={musicPath(prefix, "divulgue-sua-musica")} />
         {host === "streaming.kivai.com.br" ? <StreamingLatestNews posts={latestNews} /> : null}
       </div>
     </main>

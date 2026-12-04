@@ -12,6 +12,12 @@ export function StreamingFooter() {
           </p>
         </div>
 
+        <div className="mt-4 flex justify-center md:mt-5">
+          <Link href="/divulgue-sua-musica" className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground shadow-sm transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+            Enviar música
+          </Link>
+        </div>
+
         <nav aria-label="Links institucionais do Streaming Kivai" className="mx-auto mt-4 flex max-w-xl flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[11px] text-muted-foreground md:mt-5 md:gap-x-6 md:text-xs">
           <Link href="/quem-somos" className="font-medium text-foreground transition hover:text-primary hover:underline">Quem Somos</Link>
           <Link href="/como-funciona" className="font-medium text-foreground transition hover:text-primary hover:underline">Como Funciona</Link>
