@@ -212,7 +212,7 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
    if (artistName !== existingArtist.name || nextBio !== existingArtist.bio || nextPhoto !== existingArtist.photo_url || genreId !== existingArtist.genre_id) {
     await supabaseRest("music_artists?id=eq." + enc(existingArtist.id), {
      method: "PATCH",
-     body: JSON.stringify({ name: artistName, bio: nextBio, photo_url: nextPhoto, updated_at: new Date().toISOString() }),
+     body: JSON.stringify({ name: artistName, bio: nextBio, photo_url: nextPhoto, genre_id: genreId, updated_at: new Date().toISOString() }),
     });
    }
    if (existingArtist.status !== "published") {
