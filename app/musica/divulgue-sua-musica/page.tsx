@@ -4,7 +4,6 @@ import Image from "next/image";
 import { headers } from "next/headers";
 import { MusicSubmissionForm } from "@/components/music/music-submission-form";
 import { getPageMetadata } from "@/lib/seo";
-import { listWeeklyHighlightAlbums } from "@/lib/music/repository";
 
 export async function generateMetadata(): Promise<Metadata> {
   const host = (await headers()).get("host")?.split(":")[0]?.toLowerCase();
@@ -18,9 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
     }),
     keywords: [
       "como divulgar música independente de graça",
-      "alternativa gratuita ao Palco MP3",
       "plataforma de streaming sem anúncios para artistas",
       "publicar álbum grátis",
+      "enviar música independente gratuitamente",
       "divulgar música independente",
     ],
   };
@@ -36,7 +35,6 @@ const benefits = [
 export default async function DivulgueSuaMusicaPage() {
   const host = (await headers()).get("host")?.split(":")[0]?.toLowerCase();
   const termsHref = host === "streaming.kivai.com.br" ? "/termos-de-distribuicao" : "/musica/termos-de-distribuicao";
-  const featuredAlbums = (await listWeeklyHighlightAlbums(3)).filter(album => Boolean(album.coverUrl)).slice(0, 3);
   return (
     <main className="min-h-screen bg-background px-4 pb-20 pt-28 text-foreground sm:px-6 sm:pt-24">
       <div className="mx-auto max-w-5xl">
@@ -51,15 +49,15 @@ export default async function DivulgueSuaMusicaPage() {
             </div>
             <div className="relative flex min-h-[150px] items-center justify-center overflow-hidden px-5 py-7 md:min-h-full">
               <div aria-hidden="true" className="absolute size-52 rounded-full bg-[#FFED15]/[0.06] blur-2xl" />
-              {featuredAlbums.length > 0 && (
-                <div className="relative flex items-center justify-center -space-x-5 sm:-space-x-6">
-                  {featuredAlbums.map((album, index) => (
-                    <span key={album.id} className={"relative block size-[76px] overflow-hidden rounded-full border-2 border-[#FFED15]/55 bg-[#21113d] shadow-md sm:size-[88px] " + (index === 0 ? "z-30" : index === 1 ? "z-20" : "z-10")}>
-                      <Image src={album.coverUrl} alt="" fill sizes="88px" unoptimized className="object-cover" />
-                    </span>
-                  ))}
-                </div>
-              )}
+              <Image
+                src="/images/music/artist-community-circles.webp"
+                alt="Artistas e público celebrando a música"
+                width={432}
+                height={72}
+                priority
+                unoptimized
+                className="relative h-auto w-full max-w-[432px] object-contain"
+              />
             </div>
           </div>
         </section>
@@ -68,13 +66,13 @@ export default async function DivulgueSuaMusicaPage() {
           <div>
             <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Como divulgar música independente de graça?</h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              No Kivai, artistas independentes podem enviar suas músicas e solicitar a publicação de um álbum sem pagar pelo envio. Basta informar o nome artístico, adicionar as faixas, incluir uma imagem e, se desejar, uma biografia. A equipe analisa o material antes da publicação.
+              No Kivai, qualquer pessoa pode enviar músicas e solicitar a publicação de um álbum sem pagar pelo envio. Basta informar os dados do artista, adicionar as faixas, incluir uma imagem e, se desejar, uma biografia. A pessoa responsável pelo envio deve possuir autorização para disponibilizar o conteúdo. A equipe analisa o material antes da publicação.
             </p>
           </div>
           <div>
-            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Uma alternativa gratuita ao Palco MP3</h2>
+            <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Envio aberto a qualquer pessoa</h2>
             <p className="mt-3 text-sm leading-6 text-muted-foreground">
-              Se você procura outra plataforma para apresentar seu trabalho, o Kivai oferece um processo de envio gratuito para artistas independentes. O catálogo é organizado por artistas, álbuns e músicas, com publicação após aprovação editorial.
+              Qualquer pessoa pode realizar o cadastro e enviar arquivos musicais para análise, mesmo que não seja o próprio artista. Quem faz o envio precisa ter autorização do artista ou dos titulares dos direitos para disponibilizar o conteúdo. A publicação acontece somente após aprovação editorial.
             </p>
           </div>
           <div>
@@ -99,7 +97,7 @@ export default async function DivulgueSuaMusicaPage() {
           <div className="mb-6">
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Envie seu álbum para o Kivai</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              Preencha os dados essenciais, envie suas músicas e aceite os termos de distribuição. Seu material será revisado antes de entrar no catálogo.
+              Qualquer pessoa pode preencher os dados e enviar as músicas, desde que tenha autorização para disponibilizar o conteúdo. Aceite os termos de distribuição; o material será revisado antes de entrar no catálogo.
             </p>
           </div>
           <MusicSubmissionForm />
