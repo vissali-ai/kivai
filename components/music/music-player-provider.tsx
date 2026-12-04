@@ -38,6 +38,32 @@ export function MusicPlayerProvider({ children, isStreamingHost, initialQueue = 
   const [showQueue, setShowQueue] = useState(false);
   const item = queue[index];
 
+  // Em telas móveis, bloquear a página de fundo enquanto o player estiver expandido.
+  // O posicionamento fixo preserva a posição de rolagem e evita o scroll-through no iOS.
+  useEffect(() => {
+    if (!isStreamingHost || !expanded || !window.matchMedia("(max-width: 767px)").matches) return;
+    const body = document.body;
+    const html = document.documentElement;
+    const scrollY = window.scrollY;
+    const previousBody = { position: body.style.position, top: body.style.top, left: body.style.left, right: body.style.right, width: body.style.width, overflow: body.style.overflow };
+    const previousHtml = { overflow: html.style.overflow, overscrollBehavior: html.style.overscrollBehavior };
+
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.left = "0";
+    body.style.right = "0";
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+    html.style.overflow = "hidden";
+    html.style.overscrollBehavior = "none";
+
+    return () => {
+      Object.assign(body.style, previousBody);
+      Object.assign(html.style, previousHtml);
+      window.scrollTo(0, scrollY);
+    };
+  }, [expanded, isStreamingHost]);
+
   // No streaming host, a primeira faixa publicada dos álbuns recomendados
   // já fica selecionada. Carregamos apenas os metadados; nunca iniciamos áudio
   // automaticamente, respeitando as políticas dos navegadores móveis.
