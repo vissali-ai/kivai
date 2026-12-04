@@ -5,8 +5,9 @@ import { ArrowDown, ArrowUp, Check, ImagePlus, RefreshCw, Save, UploadCloud, X }
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+type Genre = { id: string; name: string; status: string };
 type Track = { title: string; fileName: string; objectKey: string; size: number; durationSeconds: number | null; sourceUrl?: string };
-type Payload = { artistName: string; bio: string; artistPhotoKey: string; albumTitle: string; albumCoverKey: string; tracks: Track[] };
+type Payload = { artistName: string; bio: string; genreId?: string; artistPhotoKey: string; albumTitle: string; albumCoverKey: string; tracks: Track[] };
 type Submission = {
   id: string;
   status: string;
@@ -33,6 +34,7 @@ function formatSize(value: number) {
 
 export function MusicSubmissionsAdmin() {
   const [rows, setRows] = useState<Submission[]>([]);
+  const [genres, setGenres] = useState<Genre[]>([]);
   const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
@@ -40,10 +42,15 @@ export function MusicSubmissionsAdmin() {
   async function refresh() {
     setLoading(true);
     try {
-      const response = await fetch("/api/admin/music/submissions", { cache: "no-store" });
-      const result = await response.json();
+      const [response, genresResponse] = await Promise.all([
+        fetch("/api/admin/music/submissions", { cache: "no-store" }),
+        fetch("/api/admin/music", { cache: "no-store" }),
+      ]);
+      const [result, genresResult] = await Promise.all([response.json(), genresResponse.json()]);
       if (!response.ok) throw new Error(result.error ?? "Não foi possível carregar os envios.");
+      if (!genresResponse.ok) throw new Error(genresResult.error ?? "Não foi possível carregar os gêneros musicais.");
       setRows(result.submissions ?? []);
+      setGenres(genresResult.genres ?? []);
       setMessage("");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível carregar os envios.");
@@ -53,12 +60,11 @@ export function MusicSubmissionsAdmin() {
   }
   useEffect(() => {
     let active = true;
-    fetch("/api/admin/music/submissions", { cache: "no-store" })
-      .then(async response => {
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error ?? "Não foi possível carregar os envios.");
-        if (active) setRows(result.submissions ?? []);
-      })
+    Promise.all([
+      fetch("/api/admin/music/submissions", { cache: "no-store" }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error ?? "Não foi possível carregar os envios."); return result; }),
+      fetch("/api/admin/music", { cache: "no-store" }).then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error ?? "Não foi possível carregar os gêneros."); return result; }),
+    ])
+      .then(([result, genresResult]) => { if (active) { setRows(result.submissions ?? []); setGenres(genresResult.genres ?? []); } })
       .catch(error => {
         if (active) setMessage(error instanceof Error ? error.message : "Não foi possível carregar os envios.");
       })
@@ -98,6 +104,10 @@ export function MusicSubmissionsAdmin() {
   async function approve(row: Submission) {
     if (!row.payload.albumTitle.trim()) {
       setMessage("Informe o título do lançamento antes de aprovar.");
+      return;
+    }
+    if (!row.payload.genreId) {
+      setMessage("Selecione o gênero musical antes de aprovar.");
       return;
     }
     setBusyId(row.id);
@@ -224,6 +234,13 @@ export function MusicSubmissionsAdmin() {
                   <Input value={row.payload.albumTitle} placeholder="Defina o nome do álbum ou single" onChange={event => updatePayload(row.id, payload => ({ ...payload, albumTitle: event.target.value }))} />
                 </label>
               </div>
+              <label className="block space-y-1 text-sm">
+                <span>Gênero musical *</span>
+                <select value={row.payload.genreId ?? ""} onChange={event => updatePayload(row.id, payload => ({ ...payload, genreId: event.target.value }))} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+                  <option value="">Selecione o gênero</option>
+                  {genres.map(genre => <option key={genre.id} value={genre.id}>{genre.name}{genre.status !== "published" ? " (" + (genre.status === "draft" ? "rascunho" : "arquivado") + ")" : ""}</option>)}
+                </select>
+              </label>
               <label className="block space-y-1 text-sm">
                 <span>Biografia</span>
                 <textarea rows={3} maxLength={12000} value={row.payload.bio} onChange={event => updatePayload(row.id, payload => ({ ...payload, bio: event.target.value }))} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" />
