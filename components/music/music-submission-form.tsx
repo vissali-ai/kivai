@@ -39,6 +39,7 @@ export function MusicSubmissionForm() {
   const [artistName, setArtistName] = useState("");
   const [bio, setBio] = useState("");
   const [tracks, setTracks] = useState<File[]>([]);
+  const [sourceLink, setSourceLink] = useState("");
   const [artistPhoto, setArtistPhoto] = useState<SelectedFile>(null);
   const [albumCover, setAlbumCover] = useState<SelectedFile>(null);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -64,6 +65,7 @@ export function MusicSubmissionForm() {
     if (!files) return;
     setError("");
     const selected = Array.from(files);
+    if (selected.length) setSourceLink("");
     if (selected.some(file => !file.name.toLowerCase().endsWith(".mp3") || file.size > MUSIC_SUBMISSION_MAX_TRACK_SIZE)) {
       setError("Selecione arquivos MP3 de até 100 MB cada.");
       return;
@@ -104,7 +106,15 @@ export function MusicSubmissionForm() {
     setError("");
     setSuccess(false);
     if (artistName.trim().length < 2) { setError("Informe o nome do artista ou da banda."); return; }
-    if (!tracks.length) { setError("Adicione ao menos uma música em MP3."); return; }
+    const normalizedLink = sourceLink.trim();
+    if (!tracks.length && !normalizedLink) { setError("Adicione uma música em MP3 ou informe um link."); return; }
+    if (tracks.length && normalizedLink) { setError("Escolha apenas uma opção: arquivo MP3 ou link."); return; }
+    if (normalizedLink) {
+      try {
+        const parsed = new URL(normalizedLink);
+        if (!["http:", "https:"].includes(parsed.protocol)) throw new Error();
+      } catch { setError("Informe um link válido começando com https:// ou http://."); return; }
+    }
     if (!acceptedTerms) { setError("Aceite os termos para continuar."); return; }
     const session = getStoredSession();
     if (!session?.access_token) { setLoggedIn(false); setError("Entre na sua conta para enviar músicas."); return; }
@@ -126,6 +136,7 @@ export function MusicSubmissionForm() {
           artistPhoto: artistPhoto ? { fileName: artistPhoto.name, size: artistPhoto.size, contentType: artistPhoto.type } : null,
           albumCover: albumCover ? { fileName: albumCover.name, size: albumCover.size, contentType: albumCover.type } : null,
           tracks: tracks.map(file => ({ fileName: file.name, size: file.size, contentType: file.type || "audio/mpeg" })),
+          sourceLink: normalizedLink || null,
           termsAccepted: true,
           termsVersion: MUSIC_SUBMISSION_TERMS_VERSION,
         }),
@@ -157,6 +168,7 @@ export function MusicSubmissionForm() {
       setArtistName("");
       setBio("");
       setTracks([]);
+      setSourceLink("");
       setArtistPhoto(null);
       setAlbumCover(null);
       setAcceptedTerms(false);
@@ -218,7 +230,7 @@ export function MusicSubmissionForm() {
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor="music-files" className="text-sm font-medium">Músicas em MP3 *</label>
+          <label htmlFor="music-files" className="text-sm font-medium">Músicas em MP3 <span className="font-normal text-muted-foreground">· opcional se informar um link</span></label>
           <span className="text-xs text-muted-foreground">{tracks.length}/20</span>
         </div>
         <label htmlFor="music-files" className="flex min-h-28 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-primary/40 bg-primary/[0.035] p-5 text-center transition hover:bg-primary/[0.07]">
@@ -243,6 +255,12 @@ export function MusicSubmissionForm() {
         </div>}
       </div>
 
+      <div className="space-y-2">
+        <label htmlFor="music-source-link" className="text-sm font-medium">Ou informe o link da música</label>
+        <Input id="music-source-link" type="url" value={sourceLink} onChange={event => { setSourceLink(event.target.value); if (event.target.value.trim()) setTracks([]); }} maxLength={2048} placeholder="Cole aqui o link da música" disabled={tracks.length > 0} />
+        <p className="text-xs text-muted-foreground">Se preferir, você pode enviar um link em vez de anexar o arquivo.</p>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
         <span>{tracks.length} músicas · {formatSize(totalSize)}</span>
         <span>Até 100 MB por música</span>
@@ -256,7 +274,7 @@ export function MusicSubmissionForm() {
       {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
       {success && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-3 text-sm text-emerald-700">Envio recebido. Suas músicas estão aguardando aprovação.</div>}
       {busy && <p className="text-xs text-muted-foreground">{progress}</p>}
-      <Button type="submit" className="h-12 w-full" disabled={busy || !tracks.length || !acceptedTerms}>
+      <Button type="submit" className="h-12 w-full" disabled={busy || (!tracks.length && !sourceLink.trim()) || !acceptedTerms}>
         <Music2 className="size-4" /> {busy ? "Enviando..." : "Enviar para aprovação"}
       </Button>
     </form>

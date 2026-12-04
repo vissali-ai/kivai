@@ -19,7 +19,7 @@ import {
 export const runtime = "nodejs";
 
 type UploadFile = { fileName?: unknown; size?: unknown; contentType?: unknown; durationSeconds?: unknown };
-type StoredTrack = { title: string; fileName: string; objectKey: string; size: number; contentType: string; durationSeconds: number | null };
+type StoredTrack = { title: string; fileName: string; objectKey: string; size: number; contentType: string; durationSeconds: number | null; sourceUrl?: string };
 type SubmissionPayload = {
   artistName: string;
   bio: string;
@@ -82,17 +82,32 @@ export async function POST(request: Request) {
       albumCover?: unknown;
       termsAccepted?: unknown;
       termsVersion?: unknown;
+      sourceLink?: unknown;
     };
     const artistName = clean(body.artistName, 120);
     if (artistName.length < 2) throw new Error("Informe o nome do artista ou da banda.");
     if (body.termsAccepted !== true || body.termsVersion !== MUSIC_SUBMISSION_TERMS_VERSION) {
       throw new Error("É necessário aceitar os termos de envio.");
     }
-    if (!Array.isArray(body.tracks) || body.tracks.length < 1 || body.tracks.length > MUSIC_SUBMISSION_MAX_TRACKS) {
-      throw new Error("Selecione de 1 a 20 músicas.");
+    const sourceLink = clean(body.sourceLink, 2048);
+    let normalizedSourceLink = "";
+    if (sourceLink) {
+      try {
+        const parsed = new URL(sourceLink);
+        if (!["http:", "https:"].includes(parsed.protocol)) throw new Error();
+        normalizedSourceLink = parsed.toString();
+      } catch {
+        throw new Error("Informe um link válido começando com https:// ou http://.");
+      }
+    }
+    if (normalizedSourceLink && Array.isArray(body.tracks) && body.tracks.length) {
+      throw new Error("Escolha apenas uma opção: arquivo MP3 ou link.");
+    }
+    if (!normalizedSourceLink && (!Array.isArray(body.tracks) || body.tracks.length < 1 || body.tracks.length > MUSIC_SUBMISSION_MAX_TRACKS)) {
+      throw new Error("Selecione músicas em MP3 ou informe um link.");
     }
 
-    const audioFiles = body.tracks.map(item => fileDetails(item, "audio"));
+    const audioFiles = normalizedSourceLink ? [] : (body.tracks as unknown[]).map(item => fileDetails(item, "audio"));
     const photo = body.artistPhoto ? fileDetails(body.artistPhoto, "image") : null;
     const cover = body.albumCover ? fileDetails(body.albumCover, "image") : null;
     const totalSize = audioFiles.reduce((sum, file) => sum + file.size, 0) + (photo?.size ?? 0) + (cover?.size ?? 0);
@@ -108,17 +123,27 @@ export async function POST(request: Request) {
 
     const artistPhotoKey = photo ? makeKey(photo.fileName, photo.contentType) : "";
     const albumCoverKey = cover ? makeKey(cover.fileName, cover.contentType) : "";
-    const tracks: StoredTrack[] = audioFiles.map(file => {
-      const title = file.fileName.replace(/\.[^.]+$/, "").replace(/^\d+[\s._-]*/, "").trim();
-      return {
-        title: clean(title || file.fileName, 160),
-        fileName: file.fileName,
-        objectKey: makeKey(file.fileName, file.contentType),
-        size: file.size,
-        contentType: file.contentType,
-        durationSeconds: file.durationSeconds,
-      };
-    });
+    const tracks: StoredTrack[] = normalizedSourceLink
+      ? [{
+          title: "Música enviada por link",
+          fileName: "Link enviado pelo usuário",
+          objectKey: "",
+          size: 0,
+          contentType: "",
+          durationSeconds: null,
+          sourceUrl: normalizedSourceLink,
+        }]
+      : audioFiles.map(file => {
+          const title = file.fileName.replace(/\.[^.]+$/, "").replace(/^\d+[\s._-]*/, "").trim();
+          return {
+            title: clean(title || file.fileName, 160),
+            fileName: file.fileName,
+            objectKey: makeKey(file.fileName, file.contentType),
+            size: file.size,
+            contentType: file.contentType,
+            durationSeconds: file.durationSeconds,
+          };
+        });
     const payload: SubmissionPayload = {
       artistName,
       bio: clean(body.bio, 12000),
@@ -171,7 +196,8 @@ export async function PATCH(request: Request) {
     if (!submission || submission.status !== "uploading") throw new Error("Envio não encontrado ou já finalizado.");
     const bucket = getR2SubmissionsBucket();
     const keys = keysFromPayload(submission.payload);
-    if (!keys.length || !(await Promise.all(keys.map(key => headR2Object(key, bucket)))).every(Boolean)) {
+    if (!submission.payload.tracks?.length) throw new Error("Adicione ao menos uma música ou um link.");
+    if (keys.length && !(await Promise.all(keys.map(key => headR2Object(key, bucket)))).every(Boolean)) {
       throw new Error("Ainda há arquivos que não terminaram de subir. Tente novamente.");
     }
     await supabaseRest("music_submissions?id=eq." + encodeURIComponent(submissionId), {

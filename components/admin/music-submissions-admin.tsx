@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Check, ImagePlus, RefreshCw, Save, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ImagePlus, RefreshCw, Save, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-type Track = { title: string; fileName: string; objectKey: string; size: number; durationSeconds: number | null };
+type Track = { title: string; fileName: string; objectKey: string; size: number; durationSeconds: number | null; sourceUrl?: string };
 type Payload = { artistName: string; bio: string; artistPhotoKey: string; albumTitle: string; albumCoverKey: string; tracks: Track[] };
 type Submission = {
   id: string;
@@ -150,6 +150,37 @@ export function MusicSubmissionsAdmin() {
     }
   }
 
+  async function uploadTrack(row: Submission, index: number, file?: File) {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".mp3") || file.size > 100 * 1024 * 1024) {
+      setMessage("Envie um arquivo MP3 de até 100 MB.");
+      return;
+    }
+    setBusyId(row.id);
+    setMessage("");
+    try {
+      const prepared = await fetch("/api/admin/music/submissions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "upload-track", submissionId: row.id, fileName: file.name, contentType: "audio/mpeg", size: file.size, trackIndex: index }),
+      });
+      const result = await prepared.json();
+      if (!prepared.ok) throw new Error(result.error ?? "Não foi possível preparar o áudio.");
+      const uploaded = await fetch(result.uploadUrl, { method: "PUT", headers: { "Content-Type": "audio/mpeg" }, body: file });
+      if (!uploaded.ok) throw new Error("O armazenamento recusou o áudio (HTTP " + uploaded.status + ").");
+      updateRow(row.id, current => ({
+        ...current,
+        payload: { ...current.payload, tracks: current.payload.tracks.map((track, itemIndex) => itemIndex === index ? { ...track, fileName: file.name, objectKey: result.key, size: file.size, sourceUrl: "" } : track) },
+        preview: { ...current.preview, trackUrls: current.preview.trackUrls.map((url, itemIndex) => itemIndex === index ? result.previewUrl : url) },
+      }));
+      setMessage("Áudio enviado. Salve as alterações antes de aprovar.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível enviar o áudio.");
+    } finally {
+      setBusyId("");
+    }
+  }
+
   function moveTrack(row: Submission, index: number, delta: -1 | 1) {
     const next = [...row.payload.tracks];
     const target = index + delta;
@@ -219,7 +250,7 @@ export function MusicSubmissionsAdmin() {
                 <p className="text-sm font-medium">Faixas · {row.payload.tracks.length}</p>
                 <div className="space-y-3">
                   {row.payload.tracks.map((track, index) => (
-                    <div key={track.objectKey} className="rounded-lg border border-border p-3">
+                    <div key={track.objectKey || track.sourceUrl || index} className="rounded-lg border border-border p-3">
                       <div className="flex items-center gap-2">
                         <span className="w-7 shrink-0 text-xs text-muted-foreground">{String(index + 1).padStart(2, "0")}</span>
                         <Input value={track.title} onChange={event => updatePayload(row.id, payload => ({ ...payload, tracks: payload.tracks.map((item, itemIndex) => itemIndex === index ? { ...item, title: event.target.value } : item) }))} />
@@ -227,8 +258,15 @@ export function MusicSubmissionsAdmin() {
                         <Button type="button" size="icon" variant="ghost" aria-label="Mover faixa para baixo" disabled={index === row.payload.tracks.length - 1} onClick={() => moveTrack(row, index, 1)}><ArrowDown className="size-4" /></Button>
                       </div>
                       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground">{track.fileName} · {formatSize(track.size)}</span>
-                        {row.preview.trackUrls[index] ? <audio controls preload="none" src={row.preview.trackUrls[index]} className="h-9 max-w-full" /> : <span className="text-xs text-muted-foreground">Áudio indisponível</span>}
+                        <div className="min-w-0 space-y-1">
+                          <span className="block text-xs text-muted-foreground">{track.fileName}{track.size ? " · " + formatSize(track.size) : ""}</span>
+                          {track.sourceUrl && <a href={track.sourceUrl} target="_blank" rel="noreferrer" className="block max-w-full truncate text-xs font-medium text-primary underline underline-offset-2">Abrir link enviado</a>}
+                          {!track.objectKey && <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-primary">
+                            <UploadCloud className="size-3.5" /> Enviar MP3 para publicação
+                            <input type="file" accept=".mp3,audio/mpeg,audio/mp3" className="sr-only" onChange={event => void uploadTrack(row, index, event.target.files?.[0])} />
+                          </label>}
+                        </div>
+                        {row.preview.trackUrls[index] ? <audio controls preload="none" src={row.preview.trackUrls[index]} className="h-9 max-w-full" /> : <span className="text-xs text-muted-foreground">Áudio ainda não enviado</span>}
                       </div>
                     </div>
                   ))}
