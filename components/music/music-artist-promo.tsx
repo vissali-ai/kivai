@@ -1,19 +1,35 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Music2 } from "lucide-react";
 
-export function MusicArtistPromo({ href = "/divulgue-sua-musica" }: { href?: string }) {
+export function MusicArtistPromo({
+  href = "/divulgue-sua-musica",
+  coverUrls = [],
+}: {
+  href?: string;
+  coverUrls?: string[];
+}) {
+  const covers = coverUrls.slice(0, 3);
+
   return (
-    <section aria-label="Publique sua música no Kivai" className="my-8 sm:my-10">
-      <Link href={href} className="group mx-auto flex max-w-5xl flex-col gap-3 rounded-2xl border border-violet-300/30 bg-gradient-to-r from-[#21113d] via-[#281743] to-[#1b1833] p-4 text-white shadow-sm transition hover:border-violet-300/60 hover:shadow-lg sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-5">
-        <span className="flex min-w-0 items-start gap-3">
-          <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-violet-200"><Music2 className="size-5" aria-hidden="true" /></span>
-          <span className="min-w-0">
-            <span className="block text-sm font-semibold sm:text-base">É artista ou produtor?</span>
-            <span className="mt-1 block text-xs leading-5 text-white/75 sm:text-sm">Publique seu álbum gratuitamente no Kivai e alcance novos ouvintes.</span>
-          </span>
+    <section aria-label="Publique sua música no Kivai" className="my-8 sm:my-12">
+      <Link href={href} className="group relative mx-auto grid max-w-5xl overflow-hidden rounded-[1.75rem] bg-[#171717] text-white shadow-sm transition hover:shadow-xl md:min-h-[190px] md:grid-cols-[1.15fr_0.85fr]">
+        <span className="relative z-10 flex flex-col items-start justify-center p-6 sm:p-8 md:p-10">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#ff744d]">Kivai para artistas</span>
+          <span className="mt-3 max-w-xl text-2xl font-bold leading-tight tracking-tight sm:text-3xl">Sua música merece chegar mais longe.</span>
+          <span className="mt-2 max-w-lg text-sm leading-6 text-white/70">Publique seu álbum gratuitamente e apresente seu trabalho a novos ouvintes.</span>
+          <span className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg bg-[#f04b24] px-5 text-sm font-semibold text-white transition group-hover:bg-[#ff6038]">Enviar música</span>
         </span>
-        <span className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 self-start rounded-full border border-white/20 bg-white/10 px-4 text-xs font-semibold transition group-hover:bg-white/15 sm:self-center sm:text-sm">
-          Divulgar minha música <ArrowUpRight className="size-4" aria-hidden="true" />
+        <span aria-hidden="true" className="relative hidden min-h-[190px] items-center justify-center overflow-hidden bg-[#242424] md:flex">
+          <span className="absolute inset-0 bg-[radial-gradient(circle_at_70%_50%,rgba(240,75,36,0.22),transparent_58%)]" />
+          {covers.length > 0 ? (
+            <span className="relative flex items-center justify-center">
+              {covers.map((cover, index) => (
+                <span key={cover + "-" + index} className={"relative block size-28 overflow-hidden rounded-xl border border-white/15 shadow-2xl " + (index === 0 ? "z-20 rotate-[-8deg]" : index === 1 ? "z-10 -ml-9 translate-y-3 rotate-[7deg]" : "-ml-9 -translate-y-3 rotate-[14deg]")}>
+                  <Image src={cover} alt="" fill sizes="112px" unoptimized className="object-cover" />
+                </span>
+              ))}
+            </span>
+          ) : <span className="text-5xl font-black tracking-tight text-white/10">KIVAI</span>}
         </span>
       </Link>
     </section>

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { headers } from "next/headers";
-import { ArrowRight, CheckCircle2, Disc3, Headphones, Music2, UploadCloud } from "lucide-react";
 import { MusicSubmissionForm } from "@/components/music/music-submission-form";
 import { getPageMetadata } from "@/lib/seo";
+import { listWeeklyHighlightAlbums } from "@/lib/music/repository";
 
 export async function generateMetadata(): Promise<Metadata> {
   const host = (await headers()).get("host")?.split(":")[0]?.toLowerCase();
@@ -35,43 +36,33 @@ const benefits = [
 export default async function DivulgueSuaMusicaPage() {
   const host = (await headers()).get("host")?.split(":")[0]?.toLowerCase();
   const termsHref = host === "streaming.kivai.com.br" ? "/termos-de-distribuicao" : "/musica/termos-de-distribuicao";
+  const featuredAlbums = (await listWeeklyHighlightAlbums(3)).filter(album => Boolean(album.coverUrl)).slice(0, 3);
   return (
     <main className="min-h-screen bg-background px-4 pb-20 pt-28 text-foreground sm:px-6 sm:pt-24">
       <div className="mx-auto max-w-5xl">
-        <section className="relative overflow-hidden rounded-3xl border border-violet-300/20 bg-gradient-to-br from-[#21113d] via-[#2b1747] to-[#17152f] px-5 py-8 text-white shadow-xl sm:px-9 sm:py-11">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-violet-500/20 blur-3xl" />
-          <div aria-hidden="true" className="pointer-events-none absolute -bottom-28 left-1/4 size-64 rounded-full bg-fuchsia-500/10 blur-3xl" />
-          <div className="relative grid gap-8 md:grid-cols-[1.2fr_0.8fr] md:items-center">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium text-violet-100">
-                <Music2 className="size-3.5" /> Kivai para artistas independentes
-              </span>
-              <h1 className="mt-5 max-w-2xl text-3xl font-bold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
-                Divulgue sua música independente gratuitamente
-              </h1>
-              <p className="mt-4 max-w-xl text-sm leading-6 text-white/75 sm:text-base sm:leading-7">
-                Publique seu álbum no Kivai, apresente seu trabalho a novos ouvintes e tenha suas músicas disponíveis em uma plataforma de streaming gratuita e sem anúncios.
-              </p>
-              <a href="#enviar-musica" className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#28143f] transition hover:bg-violet-100">
-                Enviar minha música <ArrowRight className="size-4" />
-              </a>
+        <section className="relative isolate overflow-hidden rounded-[2rem] bg-[#171717] text-white shadow-xl">
+          <div className="grid min-h-[440px] md:grid-cols-[1.05fr_0.95fr]">
+            <div className="relative z-10 flex flex-col items-start justify-center px-6 py-10 sm:px-10 sm:py-14 lg:px-14">
+              <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#ff7955]">Kivai Música</p>
+              <h1 className="mt-5 max-w-2xl text-4xl font-bold leading-[1.06] tracking-tight sm:text-5xl lg:text-[3.6rem]">Música independente merece ser ouvida.</h1>
+              <p className="mt-5 max-w-xl text-base leading-7 text-white/70 sm:text-lg">Publique seu álbum gratuitamente no Kivai e apresente seu trabalho a novos ouvintes em uma plataforma de streaming sem anúncios.</p>
+              <a href="#enviar-musica" className="mt-8 inline-flex min-h-12 items-center justify-center rounded-lg bg-[#f04b24] px-7 py-3 text-sm font-bold text-white transition hover:bg-[#ff6038]">Publique sua música</a>
+              <p className="mt-3 text-xs text-white/50">Envio gratuito · Publicação após aprovação</p>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4">
-                <UploadCloud className="size-6 text-violet-200" />
-                <p className="mt-3 text-sm font-semibold">Envio gratuito</p>
-                <p className="mt-1 text-xs leading-5 text-white/65">Envie suas faixas para avaliação.</p>
-              </div>
-              <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-4">
-                <Headphones className="size-6 text-violet-200" />
-                <p className="mt-3 text-sm font-semibold">Sem anúncios</p>
-                <p className="mt-1 text-xs leading-5 text-white/65">Uma experiência de streaming focada na música.</p>
-              </div>
-              <div className="col-span-2 rounded-2xl border border-white/10 bg-white/[0.07] p-4">
-                <Disc3 className="size-6 text-violet-200" />
-                <p className="mt-3 text-sm font-semibold">Álbuns e artistas independentes</p>
-                <p className="mt-1 text-xs leading-5 text-white/65">Apresente sua identidade, biografia e repertório em um só lugar.</p>
-              </div>
+            <div className="relative min-h-[280px] overflow-hidden md:min-h-full">
+              {featuredAlbums[0]?.coverUrl ? (
+                <Image src={featuredAlbums[0].coverUrl} alt="Capa de álbum de artista independente disponível no Kivai" fill priority sizes="(max-width: 768px) 100vw, 48vw" unoptimized className="object-cover object-center" />
+              ) : <div className="absolute inset-0 bg-[#292929]" />}
+              <div className="absolute inset-0 bg-gradient-to-t from-[#171717]/70 via-transparent to-transparent md:bg-gradient-to-r md:from-[#171717]/35 md:via-transparent md:to-transparent" />
+              {featuredAlbums.length > 1 && (
+                <div className="absolute bottom-6 right-6 flex -space-x-5">
+                  {featuredAlbums.slice(1, 3).map((album, index) => (
+                    <span key={album.id} className={"relative block size-20 overflow-hidden rounded-xl border-2 border-[#171717] shadow-xl sm:size-24 " + (index === 0 ? "-rotate-6" : "rotate-6")}>
+                      <Image src={album.coverUrl} alt="" fill sizes="96px" unoptimized className="object-cover" />
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -99,8 +90,8 @@ export default async function DivulgueSuaMusicaPage() {
             <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Como funciona a publicação?</h2>
             <ul className="mt-3 space-y-2.5">
               {benefits.map(item => (
-                <li key={item} className="flex items-start gap-2 text-sm leading-6 text-muted-foreground">
-                  <CheckCircle2 className="mt-1 size-4 shrink-0 text-primary" /> {item}
+                <li key={item} className="border-l-2 border-[#f04b24]/60 py-1 pl-3 text-sm leading-6 text-muted-foreground">
+                  {item}
                 </li>
               ))}
             </ul>
