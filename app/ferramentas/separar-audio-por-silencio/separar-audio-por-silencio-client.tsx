@@ -77,14 +77,14 @@ function findSegments(silence: TimeRange[], duration: number, minSilence: number
   return segments.length ? segments : [{ start: 0, end: duration }];
 }
 
-type TimedTrack = { start: number; title: string };
+type TrackListEntry = { start?: number; title: string };
 
-function parseTimedTrackList(text: string): TimedTrack[] {
+function parseTrackList(text: string): TrackListEntry[] {
   const lines = text.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   if (!lines.length) return [];
   if (lines.length > 80) throw new Error("O limite é de 80 faixas por arquivo.");
 
-  const tracks = lines.map((line, index) => {
+  const entries = lines.map((line, index) => {
     const hoursMatch = line.match(/^(\d{1,3}):([0-5]\d):([0-5]\d)\s+(.+)$/);
     if (hoursMatch && hoursMatch[4].trim()) {
       return {
@@ -101,15 +101,25 @@ function parseTimedTrackList(text: string): TimedTrack[] {
       };
     }
 
-    throw new Error(`Linha ${index + 1} inválida. Use MM:SS ou HH:MM:SS, seguido do nome da música.`);
+    // Uma linha sem prefixo de tempo é tratada como nome de música.
+    // Se o usuário misturar linhas com e sem tempo, rejeitamos a lista para evitar cortes ambíguos.
+    if (!/^\d{1,3}:/.test(line)) return { title: line };
+    throw new Error(`Linha ${index + 1} inválida. Use MM:SS ou HH:MM:SS seguido do nome, ou informe somente o nome da música.`);
   });
 
-  for (let index = 0; index < tracks.length; index++) {
-    if (index > 0 && tracks[index].start <= tracks[index - 1].start) {
-      throw new Error("Os pontos de início precisam estar em ordem crescente e não podem se repetir.");
+  const hasTimestamps = entries.some((entry) => entry.start !== undefined);
+  if (hasTimestamps && entries.some((entry) => entry.start === undefined)) {
+    throw new Error("Não misture linhas com horários e linhas somente com nomes. Informe todos os horários ou apenas os nomes das músicas.");
+  }
+
+  if (hasTimestamps) {
+    for (let index = 0; index < entries.length; index++) {
+      if (index > 0 && entries[index].start! <= entries[index - 1].start!) {
+        throw new Error("Os pontos de início precisam estar em ordem crescente e não podem se repetir.");
+      }
     }
   }
-  return tracks;
+  return entries;
 }
 
 function triggerDownload(blob: Blob, filename: string) {
@@ -328,13 +338,15 @@ export default function SeparateAudioBySilenceClient() {
 
     const generated: AudioPart[] = [];
     try {
-      const timedTracks = parseTimedTrackList(lyricsText);
-      const automaticDetection = timedTracks.length ? null : await detectSilence(file);
-      const duration = timedTracks.length ? await getAudioDuration(file) : automaticDetection!.duration;
-      const ranges: TimeRange[] = timedTracks.length
-        ? timedTracks.map((track, index) => ({
-            start: track.start,
-            end: timedTracks[index + 1]?.start ?? duration,
+      const trackList = parseTrackList(lyricsText);
+      const hasTimedList = trackList.length > 0 && trackList.every((track) => track.start !== undefined);
+      const hasNamesOnlyList = trackList.length > 0 && trackList.every((track) => track.start === undefined);
+      const automaticDetection = hasTimedList ? null : await detectSilence(file);
+      const duration = hasTimedList ? await getAudioDuration(file) : automaticDetection!.duration;
+      const ranges: TimeRange[] = hasTimedList
+        ? trackList.map((track, index) => ({
+            start: track.start!,
+            end: trackList[index + 1]?.start ?? duration,
           }))
         : automaticDetection!.segments;
 
@@ -343,11 +355,11 @@ export default function SeparateAudioBySilenceClient() {
       }
 
       let trackMetadata: TrackMetadata[] = ranges.map(() => ({ title: "", artist: "", album: "" }));
-      if (timedTracks.length > 0) {
-        trackMetadata = timedTracks.map((track) => ({ title: track.title, artist: "", album: "" }));
-        setAiWarning("Faixas e pontos de corte definidos pela lista informada. O Gemini não será acionado.");
+      if (hasTimedList) {
+        trackMetadata = trackList.map((track) => ({ title: track.title, artist: "", album: "" }));
+        setAiWarning("Pontos de corte e nomes utilizados conforme a lista informada. O Gemini não será acionado.");
       } else {
-        setProgressMessage("Identificando os nomes das músicas...");
+        setProgressMessage("Identificando as músicas com Gemini...");
         setAiBusy(true);
         try {
           trackMetadata = await identifyWithAi(file, duration, ranges);
@@ -357,6 +369,18 @@ export default function SeparateAudioBySilenceClient() {
         } finally {
           setAiBusy(false);
           setAiProgressLabel("");
+        }
+
+        if (hasNamesOnlyList) {
+          trackMetadata = ranges.map((_, index) => ({
+            ...(trackMetadata[index] || { title: "", artist: "", album: "" }),
+            title: trackList[index]?.title || trackMetadata[index]?.title || "",
+          }));
+          if (trackList.length !== ranges.length) {
+            setAiWarning(`Você informou ${trackList.length} nome(s), mas o Kivai detectou ${ranges.length} trecho(s). Os nomes foram associados pela ordem; confira as faixas.`);
+          } else {
+            setAiWarning("O Gemini identificou artista e álbum; os títulos foram associados à sua lista, na ordem informada. Os cortes foram detectados pelo Kivai.");
+          }
         }
       }
   
@@ -578,7 +602,7 @@ export default function SeparateAudioBySilenceClient() {
           </div>
           <label htmlFor="pasted-lyrics" className="text-sm font-medium">Pontos de início e nomes das músicas</label>
           <textarea id="pasted-lyrics" value={lyricsText} onChange={(event) => setLyricsText(event.target.value)} disabled={status === "processing"} rows={7} placeholder={"0:01 NÃO DEIXE O SAMBA MORRER\n3:53 ALÉM DA CAMA\n7:51 O QUE EU FAÇO AMANHÃ"} className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-          {lyricsText.trim() && <p className="text-xs text-muted-foreground">{(() => { try { return `${parseTimedTrackList(lyricsText).length} faixa(s) reconhecida(s). O Gemini não será acionado.`; } catch { return "Confira o formato: MM:SS seguido do nome da música, uma faixa por linha."; } })()}</p>}
+          {lyricsText.trim() && <p className="text-xs text-muted-foreground">{(() => { try { return `${parseTrackList(lyricsText).length} faixa(s) reconhecida(s). O Gemini não será acionado.`; } catch { return "Confira o formato: MM:SS seguido do nome da música, uma faixa por linha."; } })()}</p>}
         </div>}
 
         {file && <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-4">
