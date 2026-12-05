@@ -293,7 +293,7 @@ export default function SeparateAudioBySilenceClient() {
       throw new Error("O armazenamento temporário recusou o áudio (HTTP " + storageResponse.status + "). Tente novamente.");
     }
 
-    setAiProgressLabel("Encaminhando áudio ao Gemini...");
+    setAiProgressLabel("Encaminhando áudio para identificação com IA...");
     setProgress(45);
     const completeResponse = await fetch("/api/ai/audio-track-upload", {
       method: "POST",
@@ -303,11 +303,11 @@ export default function SeparateAudioBySilenceClient() {
     });
     const completeResult = await completeResponse.json() as { fileToken?: string; error?: string };
     if (!completeResponse.ok || !completeResult.fileToken) {
-      throw new Error(completeResult.error || "Não foi possível concluir o envio do áudio ao Gemini.");
+      throw new Error(completeResult.error || "Não foi possível concluir o envio do áudio para análise.");
     }
     const fileToken = completeResult.fileToken;
 
-    setAiProgressLabel("Identificando as faixas com Gemini...");
+    setAiProgressLabel("Identificando as faixas com IA...");
     setProgress(48);
     const response = await fetch("/api/ai/audio-track-analysis", {
       method: "POST",
@@ -355,9 +355,9 @@ export default function SeparateAudioBySilenceClient() {
       let trackMetadata: TrackMetadata[] = ranges.map(() => ({ title: "", artist: "", album: "" }));
       if (hasTimedList) {
         trackMetadata = trackList.map((track) => ({ title: track.title, artist: "", album: "" }));
-        setAiWarning("Pontos de corte e nomes utilizados conforme a lista informada. O Gemini não será acionado.");
+        setAiWarning("Pontos de corte e nomes utilizados conforme a lista informada. A identificação por IA não será acionada.");
       } else {
-        setProgressMessage("Identificando as músicas com Gemini...");
+        setProgressMessage("Identificando as músicas com IA...");
         setAiBusy(true);
         try {
           trackMetadata = await identifyWithAi(file, duration, ranges);
@@ -377,7 +377,7 @@ export default function SeparateAudioBySilenceClient() {
           if (trackList.length !== ranges.length) {
             setAiWarning(`Você informou ${trackList.length} nome(s), mas o Kivai detectou ${ranges.length} trecho(s). Os nomes foram associados pela ordem; confira as faixas.`);
           } else {
-            setAiWarning("O Gemini identificou artista e álbum; os títulos foram associados à sua lista, na ordem informada. Os cortes foram detectados pelo Kivai.");
+            setAiWarning("A IA identificou artista e álbum; os títulos foram associados à sua lista, na ordem informada. Os cortes foram detectados pelo Kivai.");
           }
         }
       }
@@ -546,15 +546,15 @@ export default function SeparateAudioBySilenceClient() {
 
   return <ToolPageShell
     title="Separar Áudio por Silêncio"
-    description="Separe músicas por pausas detectadas automaticamente ou informe os pontos de início no formato MM:SS com o nome de cada faixa. Sem lista, o Gemini identifica as músicas."
+    description="Separe músicas por pausas detectadas automaticamente ou informe os pontos de início no formato MM:SS com o nome de cada faixa. Sem lista, a IA identifica as músicas."
     categoryName="Vídeos"
     categoryHref="/ferramentas/videos"
-    privacyMessage="Ao clicar em Separar e gerar, o áudio é enviado temporariamente ao armazenamento seguro do Kivai e encaminhado ao Gemini (Google) somente para tentar identificar os nomes das músicas. O arquivo temporário é excluído após o processamento; a detecção de pausas e a conversão MP3 acontecem no navegador."
+    privacyMessage="Ao clicar em Separar e gerar, o áudio é enviado temporariamente ao armazenamento seguro do Kivai e encaminhado ao IA (Google) somente para tentar identificar os nomes das músicas. O arquivo temporário é excluído após o processamento; a detecção de pausas e a conversão MP3 acontecem no navegador."
   >
     <Card>
       <CardHeader>
         <CardTitle>Escolha uma gravação</CardTitle>
-        <CardDescription>Selecione um áudio de até 150 MB. Informe opcionalmente os pontos de início no formato MM:SS ou HH:MM:SS e os nomes das músicas. Se deixar a lista vazia, o Kivai detecta as pausas e aciona o Gemini para identificar as faixas.</CardDescription>
+        <CardDescription>Selecione um áudio de até 150 MB. Informe opcionalmente os pontos de início no formato MM:SS ou HH:MM:SS e os nomes das músicas. Se deixar a lista vazia, o Kivai detecta as pausas e aciona o IA para identificar as faixas.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         <ToolUploadArea
@@ -596,11 +596,11 @@ export default function SeparateAudioBySilenceClient() {
         {file && <div className="space-y-3 rounded-lg border border-border bg-muted/10 p-4">
           <div className="space-y-1">
             <h3 className="text-sm font-semibold">Lista de faixas (opcional)</h3>
-            <p className="text-xs leading-5 text-muted-foreground">Informe uma música por linha. Com horário (MM:SS ou HH:MM:SS), o Kivai usa os pontos para cortar sem chamar o Gemini. Somente com os nomes, o Kivai detecta as pausas e o Gemini identifica as músicas, associando os resultados na ordem da lista. Se deixar vazio, o Kivai detecta as pausas e o Gemini identifica todas as faixas.</p>
+            <p className="text-xs leading-5 text-muted-foreground">Informe uma música por linha. Com horário (MM:SS ou HH:MM:SS), o Kivai usa os pontos para cortar sem chamar o IA. Somente com os nomes, o Kivai detecta as pausas e a IA identifica as músicas, associando os resultados na ordem da lista. Se deixar vazio, o Kivai detecta as pausas e o IA identifica todas as faixas.</p>
           </div>
           <label htmlFor="pasted-lyrics" className="text-sm font-medium">Horários e nomes das músicas (ou somente os nomes)</label>
           <textarea id="pasted-lyrics" value={lyricsText} onChange={(event) => setLyricsText(event.target.value)} disabled={status === "processing"} rows={7} placeholder={"0:01 NÃO DEIXE O SAMBA MORRER\n3:53 ALÉM DA CAMA\n7:51 O QUE EU FAÇO AMANHÃ"} className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
-          {lyricsText.trim() && <p className="text-xs text-muted-foreground">{(() => { try { const entries = parseTrackList(lyricsText); const timed = entries.every((entry) => entry.start !== undefined); return timed ? `${entries.length} faixa(s) com pontos de corte reconhecida(s). O Gemini não será acionado.` : `${entries.length} nome(s) reconhecido(s). O Kivai detectará as pausas e o Gemini identificará as músicas.`; } catch (cause) { return cause instanceof Error ? cause.message : "Confira a lista de faixas."; } })()}</p>}
+          {lyricsText.trim() && <p className="text-xs text-muted-foreground">{(() => { try { const entries = parseTrackList(lyricsText); const timed = entries.every((entry) => entry.start !== undefined); return timed ? `${entries.length} faixa(s) com pontos de corte reconhecida(s). A identificação por IA não será acionada.` : `${entries.length} nome(s) reconhecido(s). O Kivai detectará as pausas e a IA identificará as músicas.`; } catch (cause) { return cause instanceof Error ? cause.message : "Confira a lista de faixas."; } })()}</p>}
         </div>}
 
         {file && <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-4">
