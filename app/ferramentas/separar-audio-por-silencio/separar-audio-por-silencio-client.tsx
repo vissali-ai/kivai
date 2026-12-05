@@ -549,7 +549,7 @@ export default function SeparateAudioBySilenceClient() {
     description="Separe músicas por pausas detectadas automaticamente ou informe os pontos de início no formato MM:SS com o nome de cada faixa. Sem lista, a IA identifica as músicas."
     categoryName="Vídeos"
     categoryHref="/ferramentas/videos"
-    privacyMessage="Ao clicar em Separar e gerar, o áudio é enviado temporariamente ao armazenamento seguro do Kivai e encaminhado aa IA (Google) somente para tentar identificar os nomes das músicas. O arquivo temporário é excluído após o processamento; a detecção de pausas e a conversão MP3 acontecem no navegador."
+    privacyMessage="Ao clicar em Separar e gerar, o áudio é enviado temporariamente ao armazenamento seguro do Kivai e encaminhado ao serviço de IA do Kivai somente para tentar identificar os nomes das músicas. O arquivo temporário é excluído após o processamento; a detecção de pausas e a conversão MP3 acontecem no navegador."
   >
     <Card>
       <CardHeader>
