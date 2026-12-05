@@ -1,7 +1,7 @@
-/** Modelos de geração de TEXTO com modalidade Free Tier no Google Gemini API.
- * Lista conservadora: não inclui geração de imagens, voz, modelos pagos ou versões descontinuadas.
- * "Free Tier" não é garantia de acesso com qualquer chave nem de custo zero em projeto pago.
- * Fonte: https://ai.google.dev/gemini-api/docs/pricing
+/** Modelos de texto do Gemini usados pelo Kivai.
+ * A disponibilidade e os limites dependem do projeto, da região e do nível de faturamento.
+ * Google Search grounding pode exigir faturamento ativo e possui limites próprios.
+ * Fonte: https://ai.google.dev/gemini-api/docs/models
  */
 export type GeminiTextTask = "search" | "url" | "text";
 export type GeminiFreeTextModel = {
@@ -9,22 +9,17 @@ export type GeminiFreeTextModel = {
   tasks: readonly GeminiTextTask[];
 };
 export const GEMINI_FREE_TEXT_MODELS: readonly GeminiFreeTextModel[] = [
-  { id: "gemini-3.8-flash", label: "IA 3.8 Flash", tasks: ["url", "text"] },
+  { id: "gemini-3.8-flash", label: "IA 3.8 Flash", tasks: ["search", "url", "text"] },
   { id: "gemini-3.6-flash", label: "IA 3.6 Flash", tasks: ["search", "url", "text"] },
-  { id: "gemini-3.5-flash", label: "IA 3.5 Flash", tasks: ["search", "url", "text"] },
   { id: "gemini-3.5-flash-lite", label: "IA 3.5 Flash-Lite", tasks: ["search", "url", "text"] },
-  { id: "gemini-3.1-flash-lite", label: "IA 3.1 Flash-Lite", tasks: ["url", "text"] },
-  { id: "gemini-2.5-pro", label: "IA 2.5 Pro", legacy: true, tasks: ["url", "text"] },
-  { id: "gemini-2.5-flash", label: "IA 2.5 Flash", legacy: true, tasks: ["search", "url", "text"] },
-  { id: "gemini-2.5-flash-lite", label: "IA 2.5 Flash-Lite", legacy: true, tasks: ["search", "url", "text"] },
+  { id: "gemini-3.1-flash-lite", label: "IA 3.1 Flash-Lite", tasks: ["search", "url", "text"] },
 ] as const;
 
-// Os modelos 2.5 podem retornar 404 em projetos sem histórico de uso. O Guia usa
-// modelos atuais com suporte oficial a Google Search e fallback entre versões 3.x.
-// A pesquisa 3.x requer projeto com faturamento habilitado; a tabela oficial prevê
-// 5.000 consultas gratuitas por mês, compartilhadas entre os modelos 3.x.
-export const GEMINI_DEFAULT_TEXT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"] as const;
-export const GEMINI_DEFAULT_SEARCH_MODELS = ["gemini-3.5-flash-lite", "gemini-3.6-flash"] as const;
+// Preferimos modelos atuais e mantemos alternativas compatíveis por tarefa.
+// Os modelos 2.5 foram retirados da cadeia porque deixaram de estar disponíveis
+// para chamadas novas em 1º de dezembro de 2026.
+export const GEMINI_DEFAULT_TEXT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"] as const;
+export const GEMINI_DEFAULT_SEARCH_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"] as const;
 
 export function geminiCandidates(task: GeminiTextTask, preferred?: unknown): string[] {
   if (preferred !== undefined && preferred !== null && preferred !== "" && preferred !== "auto") {
