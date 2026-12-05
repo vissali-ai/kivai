@@ -294,8 +294,8 @@ export function MusicLibraryDashboard() {
       const savedTrackIds = savedTrackRows.map((item) => item.track_id);
       const savedAlbumIds = savedAlbumRows.map((item) => item.album_id);
       const savedArtistIds = savedArtistRows.map((item) => item.entity_id);
-      const savedTrackParams = new URLSearchParams({ select: "id,slug,album_id,title,track_number,duration_seconds,audio_url,full_audio,description,status,album:music_albums(slug,title,cover_url,artist:music_artists(name,slug))", id: `in.(${savedTrackIds.join(",")})`, status: "eq.published" });
-      const savedAlbumParams = new URLSearchParams({ select: "id,slug,title,cover_url,artist:music_artists(name,slug)", id: `in.(${savedAlbumIds.join(",")})`, status: "eq.published" });
+      const savedTrackParams = new URLSearchParams({ select: "id,slug,album_id,title,track_number,duration_seconds,audio_url,full_audio,description,status,album:music_albums(slug,title,cover_url,artist:music_artists!music_albums_artist_id_fkey(name,slug))", id: `in.(${savedTrackIds.join(",")})`, status: "eq.published" });
+      const savedAlbumParams = new URLSearchParams({ select: "id,slug,title,cover_url,artist:music_artists!music_albums_artist_id_fkey(name,slug)", id: `in.(${savedAlbumIds.join(",")})`, status: "eq.published" });
       const savedArtistParams = new URLSearchParams({ select: "id,name,slug,photo_url", id: `in.(${savedArtistIds.join(",")})`, status: "eq.published" });
       const [savedTrackData, savedAlbumData, savedArtistData] = await Promise.all([savedTrackIds.length ? supabaseUserFetch(`/rest/v1/music_tracks?${savedTrackParams.toString()}`) : Promise.resolve(null), savedAlbumIds.length ? supabaseUserFetch(`/rest/v1/music_albums?${savedAlbumParams.toString()}`) : Promise.resolve(null), savedArtistIds.length ? supabaseUserFetch(`/rest/v1/music_artists?${savedArtistParams.toString()}`) : Promise.resolve(null)]);
       if (savedTrackData && !savedTrackData.ok) throw new Error("Não foi possível carregar suas músicas favoritas.");
@@ -315,7 +315,7 @@ export function MusicLibraryDashboard() {
       let tracks: TrackRow[] = [];
       if (trackIds.length) {
         const params = new URLSearchParams({
-          select: "id,slug,album_id,title,track_number,duration_seconds,audio_url,full_audio,description,status,album:music_albums(slug,title,cover_url,artist:music_artists(name,slug))",
+          select: "id,slug,album_id,title,track_number,duration_seconds,audio_url,full_audio,description,status,album:music_albums(slug,title,cover_url,artist:music_artists!music_albums_artist_id_fkey(name,slug))",
           id: `in.(${trackIds.join(",")})`, status: "eq.published",
         });
         const trackResponse = await supabaseUserFetch(`/rest/v1/music_tracks?${params.toString()}`);
