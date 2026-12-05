@@ -17,6 +17,7 @@ type AlbumItem = {
   artist: { name: string; slug: string };
   href: string;
   artistHref: string;
+  fullAudio: boolean;
 };
 type ArtistItem = MusicArtist & { href: string };
 type GenreItem = MusicGenre & { href: string; artistCount: number };
@@ -90,6 +91,7 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
                       {album.coverUrl ? <Image src={album.coverUrl} alt={"Capa do álbum " + album.title} fill sizes="(max-width:640px) 19vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : null}
                     </PageLink>
                     <div className="absolute left-2 top-2 z-10"><MusicAlbumSave albumId={album.id} albumTitle={album.title} compact /></div>
+                    <span className="absolute right-2 top-2 z-10 rounded-full border border-white/20 bg-black/75 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-white shadow-sm">{album.fullAudio ? "EP" : "Música"}</span>
                     <div className="hidden md:block">
                       <AlbumPlayButton artistSlug={album.artist.slug} albumSlug={album.slug} albumTitle={album.title} artistName={album.artist.name} coverUrl={album.coverUrl} />
                     </div>

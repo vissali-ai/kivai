@@ -30,6 +30,7 @@ export function WeeklyHighlights({ albums }: Props) {
           </span>
         </Link>
         <div className="absolute left-2 top-2 z-20"><MusicAlbumSave albumId={album.id} albumTitle={album.title} compact /></div>
+        <span className="absolute right-2 top-2 z-20 rounded-full border border-white/20 bg-black/75 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-white shadow-sm">{album.tracks?.some(track => track.fullAudio) ? "EP" : "Música"}</span>
         <AlbumPlayButton artistSlug={album.artist.slug} albumSlug={album.slug} albumTitle={album.title} artistName={album.artist.name} coverUrl={album.coverUrl} tracks={album.tracks} />
       </article>
     );
