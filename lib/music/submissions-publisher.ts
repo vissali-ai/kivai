@@ -176,36 +176,6 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
    });
   }
 
-  for (const track of publishedTracks) {
-   await saveMusicTrack({
-    id: track.id,
-    albumId: album.id,
-    title: track.title,
-    slug: track.slug,
-    trackNumber: track.trackNumber,
-    durationSeconds: track.durationSeconds,
-    audioUrl: track.audioUrl,
-    fullAudio: false,
-    description: "",
-    status: "published",
-   });
-  }
-
-  await saveMusicAlbum({
-   id: album.id,
-   artistId,
-   title: albumTitle,
-   slug: albumSlug,
-   description: "",
-   coverUrl,
-   releaseDate: new Date().toISOString().slice(0, 10),
-   status: "published",
-   indexable: true,
-   includeInSitemap: true,
-   artistIds: [artistId],
-   artistSlugs: { [artistId]: albumSlug },
-  });
-
   if (existingArtist) {
    const nextBio = bio || existingArtist.bio;
    const nextPhoto = photoUrl || existingArtist.photo_url;
@@ -213,22 +183,6 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
     await supabaseRest("music_artists?id=eq." + enc(existingArtist.id), {
      method: "PATCH",
      body: JSON.stringify({ name: artistName, bio: nextBio, photo_url: nextPhoto, genre_id: genreId, updated_at: new Date().toISOString() }),
-    });
-   }
-   if (existingArtist.status !== "published") {
-    await saveMusicArtist({
-     id: existingArtist.id,
-     name: artistName,
-     slug: existingArtist.slug,
-     bio: nextBio,
-     photoUrl: nextPhoto,
-     coverUrl: existingArtist.cover_url,
-     genreId,
-     contactWhatsapp: existingArtist.contact_whatsapp,
-     contactMessage: existingArtist.contact_message,
-     status: "published",
-     indexable: existingArtist.indexable,
-     includeInSitemap: existingArtist.include_in_sitemap,
     });
    }
   } else {
@@ -240,9 +194,9 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
     photoUrl,
     coverUrl: "",
     genreId,
-    status: "published",
-    indexable: true,
-    includeInSitemap: true,
+    status: "draft",
+    indexable: false,
+    includeInSitemap: false,
    });
   }
 
