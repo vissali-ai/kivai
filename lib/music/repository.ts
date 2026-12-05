@@ -242,11 +242,9 @@ export async function deleteMusicRecord(kind:string,id:string) {
   if(!rows.length)throw new Error("Artista não encontrado.");
   const albums=await supabaseRest<Array<{id:string;cover_url:string}>>(`music_albums?select=id,cover_url&artist_id=eq.${encodedId}`);
   const tracks=albums.length?await supabaseRest<Array<{audio_url:string}>>(`music_tracks?select=audio_url&album_id=in.(${albums.map(album=>album.id).join(",")})`):[];
+  const linkedSubmissions=await supabaseRest<Array<{id:string}>>(`music_submissions?select=id&published_artist_id=eq.${encodedId}`);
   assetUrls=[rows[0].photo_url,rows[0].cover_url,...albums.map(album=>album.cover_url),...tracks.map(track=>track.audio_url)];deletePath=`music_artists?id=eq.${encodedId}`;
- }else throw new Error("Tipo de cadastro inválido.");
- await supabaseRest(deletePath,{method:"DELETE"});
- const cleanup=await removeMusicObjects(assetUrls);
- return {ok:true,...cleanup};
+ 
 }
 export async function createMusicUploadUrl(kind:string,mime:string,size:number) {
  await assertAdminApi();const isAudio=kind==="audio";const allowed=isAudio?["audio/mpeg","audio/mp3"]:["image/jpeg","image/png","image/webp"];
