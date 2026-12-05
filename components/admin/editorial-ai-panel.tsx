@@ -57,7 +57,7 @@ export function EditorialAiPanel({ postId, sourceUrl, onApplyArticle, onApplyBas
       const result = await getJson(response);
       if (action === "personalize") {
         const article = result.article as EditorialAiArticle;
-        if (!article?.contentHtml) throw new Error("O Gemini não retornou um texto completo.");
+        if (!article?.contentHtml) throw new Error("A IA não retornou um texto completo.");
         setProposal(article);
         onApplyArticle(article);
         setMessage("Sua versão foi inserida no rascunho. Revise e clique em Salvar rascunho para persistir as alterações.");
