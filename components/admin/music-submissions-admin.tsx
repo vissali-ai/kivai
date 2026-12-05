@@ -316,6 +316,12 @@ export function MusicSubmissionsAdmin() {
           </details>
         ))}
       </div>
+      {pendingDelete ? <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/55 p-4" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !busyId) setPendingDelete(null); }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="submission-delete-title" className="w-full max-w-lg space-y-4 rounded-2xl border border-border bg-background p-5 shadow-2xl">
+          <div><h2 id="submission-delete-title" className="text-lg font-semibold">Remover histórico do envio?</h2><p className="mt-2 text-sm text-muted-foreground">O registro de “{pendingDelete.payload.artistName || "Artista sem nome"}” será excluído permanentemente da lista de Envios de artistas. Esta ação não exclui um artista ou álbum que já esteja no catálogo.</p></div>
+          <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={Boolean(busyId)} onClick={() => setPendingDelete(null)}>Cancelar</Button><Button type="button" variant="destructive" disabled={Boolean(busyId)} onClick={() => void removeSubmission(pendingDelete)}>{busyId === pendingDelete.id ? "Removendo..." : "Remover registro"}</Button></div>
+        </section>
+      </div> : null}
     </section>
   );
 }

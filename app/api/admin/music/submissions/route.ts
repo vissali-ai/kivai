@@ -246,3 +246,20 @@ export async function PATCH(request: Request) {
     return errorResponse(error);
   }
 }
+
+export async function DELETE(request: Request) {
+  try {
+    await assertAdminApi();
+    const body = await request.json() as { submissionId?: unknown };
+    const submissionId = String(body.submissionId ?? "");
+    if (!uuid.test(submissionId)) throw new Error("Envio inválido.");
+    const existing = await supabaseRest<Array<{ id: string }>>(
+      "music_submissions?select=id&id=eq." + encodeURIComponent(submissionId) + "&limit=1",
+    );
+    if (!existing[0]) throw new Error("Registro de envio não encontrado.");
+    await supabaseRest("music_submissions?id=eq." + encodeURIComponent(submissionId), { method: "DELETE" });
+    return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "private, no-store" } });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
