@@ -65,6 +65,7 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
  if (artistName.length < 2 || albumTitle.length < 1 || !tracks.length || tracks.length > 20) {
   throw new Error("Informe artista, título do lançamento e ao menos uma faixa.");
  }
+ if (tracks.some(track => !clean(track.objectKey, 500))) throw new Error("Antes de adicionar ao catálogo, envie o arquivo MP3 de cada faixa enviada por link.");
  const sourceBucket = getR2SubmissionsBucket();
  const destinationBucket = process.env.R2_BUCKET_NAME?.trim();
  if (!destinationBucket) throw new Error("O bucket público de música não está configurado.");
