@@ -254,7 +254,7 @@ export function MusicPlaylistAdd({ trackId }: { trackId: string }) {
     finally { setBusy(false); }
   }
 
-  if (!signedIn) return <Button asChild size="sm" variant="ghost"><Link href="/conta/login?next=%2Fminha-biblioteca">Salvar</Link></Button>;
+  if (!signedIn) return <Button asChild size="sm" variant="ghost"><Link href="/conta/login?next=%2Fminha-biblioteca">Entrar para adicionar</Link></Button>;
   return <div className="flex flex-wrap items-center gap-1.5">
     {items.length ? <>
       <select aria-label="Playlist de destino" value={selected} onChange={(event) => setSelected(event.target.value)} className="h-8 max-w-32 rounded-full border border-border bg-background px-2 text-xs">
