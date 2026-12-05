@@ -66,7 +66,14 @@ export default function HowStreamingWorksPage() {
         </section>
 
         <section>
-          <h2 className="text-xl font-semibold text-foreground">5. Use no computador ou no celular</h2>
+          <h2 className="text-xl font-semibold text-foreground">5. Conheça a história de quem está tocando</h2>
+          <p className="mt-3">
+            Durante a reprodução, abra o Guia de Música e Cultura pelo botão flutuante próximo ao player. Você pode perguntar sobre o artista da faixa atual, conhecer sua história, trajetória, carreira, influências, discografia, curiosidades e pesquisar shows e apresentações. Quando a pergunta exigir informações atuais, o Guia consulta a pesquisa na web e apresenta fontes para você conferir. Tudo acontece dentro do Streaming Kivai: o recurso é gratuito para todos e não exige assinatura ou créditos.
+          </p>
+        </section>
+
+        <section>
+          <h2 className="text-xl font-semibold text-foreground">6. Use no computador ou no celular</h2>
           <p className="mt-3">
             A plataforma se adapta a diferentes tamanhos de tela. Você pode navegar, pesquisar e ouvir pelo computador,
             tablet ou celular, com os controles de reprodução disponíveis durante a navegação.
@@ -83,6 +90,8 @@ export default function HowStreamingWorksPage() {
             <li>Conta pessoal e biblioteca de playlists.</li>
             <li>Criação e gerenciamento de playlists personalizadas.</li>
             <li>Favoritos para salvar músicas, álbuns, artistas e estilos.</li>
+            <li>Guia gratuito de Música e Cultura para pesquisar sobre o artista que está tocando e conhecer sua trajetória sem sair da plataforma.</li>
+            <li>Pesquisa de shows e apresentações com fontes consultáveis quando houver informações disponíveis.</li>
             <li>Experiência gratuita e sem anúncios comerciais durante as músicas.</li>
           </ul>
         </section>
@@ -90,8 +99,7 @@ export default function HowStreamingWorksPage() {
         <section>
           <h2 className="text-xl font-semibold text-foreground">E para quem é artista?</h2>
           <p className="mt-3">
-            O Streaming Kivai também existe para ampliar a descoberta de artistas independentes.
-            Se você deseja divulgar seu trabalho pela plataforma, utilize o canal de contato indicado no site.
+            O Streaming Kivai também existe para ampliar a descoberta de artistas independentes. O Guia de Música e Cultura ajuda o público a ir além da reprodução: é possível pesquisar sobre quem está tocando e conhecer sua trajetória sem sair da plataforma. Se você deseja divulgar seu trabalho, envie suas músicas e uma biografia para avaliação em nossa página de publicação gratuita.
           </p>
         </section>
       </div>

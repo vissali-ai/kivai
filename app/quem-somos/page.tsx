@@ -28,7 +28,7 @@ export default function StreamingAboutPage() {
           <p className="mt-3">
             O Streaming Kivai é uma plataforma gratuita e sem anúncios, criada para divulgar artistas independentes e facilitar
             a descoberta de novas músicas. Queremos aproximar quem cria música de quem gosta de conhecer novos sons,
-            oferecendo um espaço digital simples e acessível para explorar artistas, álbuns e estilos musicais.
+            oferecendo um espaço digital simples e acessível para explorar artistas, álbuns e estilos musicais. Com o Guia gratuito de Música e Cultura, os ouvintes também podem pesquisar sobre o artista que está tocando e conhecer sua história sem sair da plataforma.
           </p>
         </section>
 
@@ -46,7 +46,7 @@ export default function StreamingAboutPage() {
           <div className="mt-4 space-y-5">
             <div>
               <h3 className="font-semibold text-foreground">Descoberta</h3>
-              <p>Facilitar o encontro entre ouvintes, artistas, álbuns, estilos e novos lançamentos.</p>
+              <p>Facilitar o encontro entre ouvintes, artistas, álbuns, estilos e novos lançamentos — e aproximar o público da história de quem faz música por meio do Guia gratuito de Música e Cultura.</p>
             </div>
             <div>
               <h3 className="font-semibold text-foreground">Valorização</h3>

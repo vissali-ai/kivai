@@ -14,11 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
   if (host !== "streaming.kivai.com.br") return {};
   return {
     title: "Streaming Kivai | Música independente",
-    description: "Descubra artistas independentes, ouça álbuns e divulgue sua música gratuitamente no Streaming Kivai, uma plataforma de streaming sem anúncios.",
+    description: "Ouça música independente grátis e sem anúncios. Descubra artistas, conheça a história de quem está tocando com o Guia de Música e Cultura e divulgue sua música no Kivai.",
     alternates: { canonical: "https://streaming.kivai.com.br" },
     openGraph: {
       title: "Streaming Kivai | Música independente",
-      description: "Descubra artistas independentes e publique sua música gratuitamente no Kivai.",
+      description: "Ouça artistas independentes sem anúncios, descubra a trajetória de quem está tocando com o Guia gratuito de Música e Cultura e publique sua música no Kivai.",
       url: "https://streaming.kivai.com.br",
       type: "website",
     },

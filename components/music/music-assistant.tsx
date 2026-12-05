@@ -87,7 +87,10 @@ export function MusicAssistant() {
           className="fixed right-3 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-[60] flex h-[min(68dvh,560px)] w-[min(92vw,420px)] flex-col overflow-hidden rounded-2xl border border-border bg-background shadow-2xl sm:right-5"
         >
           <header className="flex shrink-0 items-center justify-between border-b border-border px-4 py-3">
-            <h2 className="text-sm font-semibold">Guia de Música e Cultura</h2>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold">Guia de Música e Cultura</h2>
+              <p className="mt-0.5 text-[11px] text-muted-foreground">Conheça o artista que está tocando e descubra mais sobre música e cultura. Gratuito para todos.</p>
+            </div>
             <button
               type="button"
               aria-label="Fechar Guia de Música e Cultura"
@@ -99,6 +102,12 @@ export function MusicAssistant() {
           </header>
 
           <div ref={messageListRef} aria-live="polite" className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-4">
+            {messages.length === 0 ? (
+              <div className="rounded-xl border border-primary/15 bg-primary/[0.035] p-3 text-sm leading-6 text-muted-foreground">
+                <p className="font-semibold text-foreground">A música está tocando. A curiosidade também pode começar.</p>
+                <p className="mt-1">Pergunte sobre a história do artista, sua carreira, influências, álbuns, curiosidades ou agenda de shows. Você pesquisa e descobre tudo por aqui, sem sair do Streaming Kivai e sem pagar pelo Guia.</p>
+              </div>
+            ) : null}
             {messages.map((message, index) => (
               <div key={index} className={message.role === "user" ? "flex justify-end" : "flex justify-start"}>
                 <div className={message.role === "user"

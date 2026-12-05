@@ -223,6 +223,10 @@ export function MusicSubmissionForm() {
 
   return (
     <form onSubmit={submit} className="space-y-5">
+      <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4 text-sm leading-6 text-muted-foreground">
+        <p className="font-semibold text-foreground">Conte sua história para quem vai ouvir sua música.</p>
+        <p className="mt-1">Preencha a biografia com a trajetória do artista ou da banda. Ela ficará disponível no perfil público e ajuda os ouvintes a conhecerem melhor seu trabalho. No Streaming Kivai, todos também podem usar gratuitamente o Guia de Música e Cultura para pesquisar sobre o artista que está tocando, descobrir sua história e explorar sua carreira sem sair da plataforma.</p>
+      </div>
       <div className="space-y-2">
         <label htmlFor="artist-name" className="text-sm font-medium">Artista ou banda *</label>
         <Input id="artist-name" value={artistName} onChange={event => setArtistName(event.target.value)} maxLength={120} required placeholder="Nome artístico ou da banda" />
@@ -239,7 +243,7 @@ export function MusicSubmissionForm() {
 
       <div className="space-y-2">
         <label htmlFor="artist-bio" className="text-sm font-medium">Biografia <span className="font-normal text-muted-foreground">· opcional</span></label>
-        <textarea id="artist-bio" value={bio} onChange={event => setBio(event.target.value)} maxLength={12000} rows={3} placeholder="Sobre o artista ou banda" className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
+        <textarea id="artist-bio" value={bio} onChange={event => setBio(event.target.value)} maxLength={12000} rows={3} placeholder="Conte a história, trajetória, influências e momentos importantes do artista ou banda" className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring" />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">

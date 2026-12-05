@@ -8,7 +8,7 @@ export function StreamingFooter() {
           <p className="text-sm font-semibold tracking-tight text-foreground">Streaming Kivai</p>
           <p className="mx-auto mt-1.5 w-full max-w-none text-xs leading-5 text-muted-foreground md:mt-2 md:text-sm md:leading-6">
             Plataforma gratuita e sem anúncios dedicada à descoberta e divulgação de artistas independentes.
-            Conectamos artistas e ouvintes para dar visibilidade a novos talentos.
+            Ouça suas músicas, conheça a história de quem está tocando com o Guia gratuito de Música e Cultura e descubra novos talentos sem sair daqui.
           </p>
         </div>
 

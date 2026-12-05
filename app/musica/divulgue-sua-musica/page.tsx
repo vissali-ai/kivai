@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     ...getPageMetadata({
       title: "Divulgue sua música independente grátis | Kivai",
-      description: "Publique músicas e álbuns gratuitamente no Kivai. Envie suas faixas, capa e biografia para avaliação e alcance novos ouvintes em uma plataforma de streaming sem anúncios.",
+      description: "Publique músicas e álbuns gratuitamente no Kivai. Apresente sua biografia e alcance ouvintes que podem conhecer sua história com o Guia gratuito de Música e Cultura.",
       pathname,
     }),
     keywords: [
@@ -30,6 +30,7 @@ const benefits = [
   "Você envia músicas, capa e informações do artista",
   "Todos os lançamentos passam por moderação",
   "Após a aprovação, seu álbum entra no catálogo do Kivai",
+  "O público pode conhecer sua trajetória com o Guia gratuito de Música e Cultura",
 ];
 
 export default async function DivulgueSuaMusicaPage() {
@@ -93,6 +94,15 @@ export default async function DivulgueSuaMusicaPage() {
           </div>
         </section>
 
+        {host === "streaming.kivai.com.br" ? (
+          <section className="mb-6 rounded-2xl border border-primary/25 bg-primary/[0.045] p-5 sm:p-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Mais do que publicar músicas</p>
+            <h2 className="mt-2 text-xl font-bold tracking-tight sm:text-2xl">Ajude o público a conhecer a história por trás do seu som.</h2>
+            <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base sm:leading-7">
+              No Streaming Kivai, ouvintes podem abrir o Guia de Música e Cultura enquanto escutam uma faixa e pesquisar sobre o artista que está tocando — conhecer sua história, trajetória, carreira, curiosidades e discografia sem sair da plataforma. Esse recurso é gratuito para todos os ouvintes, sem assinatura ou créditos. Por isso, capriche na biografia e nas informações do seu perfil: elas ajudam a apresentar seu trabalho a quem está descobrindo sua música.
+            </p>
+          </section>
+        ) : null}
         <section id="enviar-musica" className="scroll-mt-28 rounded-3xl border border-border bg-card p-4 shadow-sm sm:p-7">
           <div className="mb-6">
             <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Envie seu álbum para o Kivai</h2>

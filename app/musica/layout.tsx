@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 
 const baseMetadata = getPageMetadata({
   title: "Kivai Música | Artistas independentes",
-  description: "Descubra artistas independentes e ouça seus álbuns no Kivai.",
+  description: "Descubra artistas independentes, ouça álbuns e conheça trajetórias musicais com o Guia de Música e Cultura do Kivai.",
   pathname: "/musica",
 });
 
@@ -22,11 +22,17 @@ export async function generateMetadata(): Promise<Metadata> {
     manifest: "/manifest.webmanifest",
     appleWebApp: {
       capable: true,
-      title: "Streaming Kivai",
+      title: "Streaming Kivai | Música, artistas e cultura",
       statusBarStyle: "black-translucent",
     },
+    description: "Streaming gratuito e sem anúncios para descobrir música independente. Pesquise sobre o artista que está tocando, conheça sua história e explore música e cultura sem sair da plataforma.",
     alternates: { canonical },
-    openGraph: { ...metadata.openGraph, url: canonical },
+    openGraph: {
+      ...metadata.openGraph,
+      title: "Streaming Kivai | Música, artistas e cultura",
+      description: "Ouça música independente grátis e conheça a história do artista que está tocando com o Guia gratuito de Música e Cultura.",
+      url: canonical,
+    },
   };
 }
 
