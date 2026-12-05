@@ -110,6 +110,10 @@ export function MusicSubmissionsAdmin() {
       setMessage("Selecione o gênero musical antes de aprovar.");
       return;
     }
+    if (row.payload.tracks.some(track => !track.objectKey)) {
+      setMessage("Envie o arquivo MP3 de cada faixa recebida por link antes de adicionar ao catálogo.");
+      return;
+    }
     setBusyId(row.id);
     setMessage("");
     try {
