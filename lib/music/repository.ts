@@ -244,7 +244,13 @@ export async function deleteMusicRecord(kind:string,id:string) {
   const tracks=albums.length?await supabaseRest<Array<{audio_url:string}>>(`music_tracks?select=audio_url&album_id=in.(${albums.map(album=>album.id).join(",")})`):[];
   const linked=await supabaseRest<Array<{id:string}>>(`music_submissions?select=id&published_artist_id=eq.${encodedId}`);
   linkedSubmissionIds=linked.map(row=>row.id);
-  assetUrls=[rows[0].photo_url,rows[0].cover_url,...albums.map(album=>album.cover_url),...tracks.map(track=>track.audio_url)];deletePath=`music_artists?id=eq.${encodedId}`;
+  assetUrls=[rows[0].photo_url,rows[0].cover_url,...albums.map(album=>album.cover_url),...tracks.map(track=>track.audio_url)];
+  const albumIds=albums.map(album=>album.id);
+  if(albumIds.length){
+   await supabaseRest(`music_tracks?album_id=in.(${albumIds.map(id=>enc(id)).join(",")})`,{method:"DELETE"});
+   await supabaseRest(`music_albums?id=in.(${albumIds.map(id=>enc(id)).join(",")})`,{method:"DELETE"});
+  }
+  deletePath=`music_artists?id=eq.${encodedId}`;
  }else throw new Error("Tipo de cadastro inválido.");
  await supabaseRest(deletePath,{method:"DELETE"});
  if(linkedSubmissionIds.length)await supabaseRest(`music_submissions?id=in.(${linkedSubmissionIds.map(id=>enc(id)).join(",")})`,{method:"DELETE"});
