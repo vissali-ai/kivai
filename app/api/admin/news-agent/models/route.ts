@@ -11,7 +11,7 @@ export async function GET() {
     const key = process.env.GEMINI_API_KEY;
     if (!key) return NextResponse.json({
       models: GEMINI_FREE_TEXT_MODELS.map((model) => ({ ...model, available: false })),
-      verified: false, message: "Chave Gemini indisponível no servidor.",
+      verified: false, message: "Configuração da IA indisponível no servidor.",
     }, { headers: { "Cache-Control": "private, no-store" } });
 
     // Consulta de catálogo: não gera texto, não usa Google Search e não revela a chave.
@@ -21,8 +21,8 @@ export async function GET() {
         method: "GET", cache: "no-store", signal: AbortSignal.timeout(10_000),
         headers: { "x-goog-api-key": key },
       });
-    } catch { throw new Error("Catálogo do Gemini indisponível. Tente novamente."); }
-    if (!upstream.ok) throw new Error("Não foi possível conferir o catálogo desta chave Gemini.");
+    } catch { throw new Error("Catálogo de modelos de IA indisponível. Tente novamente."); }
+    if (!upstream.ok) throw new Error("Não foi possível conferir o catálogo de modelos de IA desta configuração.");
     const data = await upstream.json() as { models?: GeminiModelInfo[] };
     const allowed = new Set((data.models || []).filter((model) =>
       model.supportedGenerationMethods?.includes("generateContent")

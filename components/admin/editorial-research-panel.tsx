@@ -188,7 +188,7 @@ export function EditorialResearchPanel({ initialTopics, initialSources }: {
   async function saveDraft(result: EditorialResearchResult) {
     if (savingUrl || bulkRunning) return;
     setSavingUrl(result.sourceUrl);
-    setMessage("Lendo a fonte com Gemini e preparando a reportagem...");
+    setMessage("Lendo a fonte com IA e preparando a reportagem...");
     try {
       const data = await requestDraft(result);
       resetResearchSession();
@@ -215,7 +215,7 @@ export function EditorialResearchPanel({ initialTopics, initialSources }: {
       for (const [index, item] of queue.entries()) {
         setBulkProgress(`Preparando ${index + 1} de ${queue.length}: ${item.title}`);
         try {
-          // Execução sequencial: cada reportagem pode consumir tempo e cota do Gemini.
+          // Execução sequencial: cada reportagem pode consumir tempo e cota da IA.
           const data = await requestDraft(item);
           nextDraftIds = { ...nextDraftIds, [item.sourceUrl]: data.id };
           nextSelected = nextSelected.filter((url) => url !== item.sourceUrl);
@@ -231,9 +231,9 @@ export function EditorialResearchPanel({ initialTopics, initialSources }: {
           const detail = error instanceof Error ? error.message : "Falha ao preparar a pauta.";
           failed++;
           setDraftErrors((old) => ({ ...old, [item.sourceUrl]: detail }));
-          // Evita gastar novas chamadas quando a cota do Gemini foi esgotada.
+          // Evita gastar novas chamadas quando a cota da IA foi esgotada.
           if (/cota|limite|429|quota/i.test(detail)) {
-            setMessage(`Limite do Gemini atingido após ${completed} rascunho(s). Pautas restantes continuam selecionadas.`);
+            setMessage(`Limite de uso da IA atingido após ${completed} rascunho(s). Pautas restantes continuam selecionadas.`);
             return;
           }
         }
@@ -366,7 +366,7 @@ export function EditorialResearchPanel({ initialTopics, initialSources }: {
       <div className="space-y-2 rounded-md border border-border p-3">
         <h3 className="text-sm font-medium">Criar rascunho a partir do link de uma reportagem</h3>
 
-        <GeminiFreeModelPicker task="url" value={draftModel} onChange={setDraftModel} label="Modelo Gemini para criar reportagem-base" />
+        <GeminiFreeModelPicker task="url" value={draftModel} onChange={setDraftModel} label="Modelo de IA para criar reportagem-base" />
         <div className="flex flex-col gap-2 sm:flex-row">
           <Input type="url" placeholder="https://site.com.br/materia" value={directSourceUrl}
             onChange={(event) => setDirectSourceUrl(event.target.value)} />
@@ -380,8 +380,8 @@ export function EditorialResearchPanel({ initialTopics, initialSources }: {
         </div>
       </div>
       <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{message}</p>
-      {/\b(cota|limite|429|faturamento)\b/i.test(message) && /Gemini|modelo|projeto/i.test(message) ? <p className="text-xs leading-relaxed text-muted-foreground">
-        Consulte o projeto da chave utilizada em <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">Google AI Studio</a>
+      {/\b(cota|limite|429|faturamento)\b/i.test(message) && /IA|modelo|projeto/i.test(message) ? <p className="text-xs leading-relaxed text-muted-foreground">
+        Consulte o projeto da chave utilizada em <a href="https://aistudio.google.com/" target="_blank" rel="noopener noreferrer" className="font-medium text-primary underline">painel de configuração da IA</a>
         , na área Dashboard &gt; Usage e Rate limits. Se o limite for diário ou a cota for zero, repetir a busca imediatamente não resolverá.
       </p> : null}
     </section>

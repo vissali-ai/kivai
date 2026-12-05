@@ -9,14 +9,14 @@ export type GeminiFreeTextModel = {
   tasks: readonly GeminiTextTask[];
 };
 export const GEMINI_FREE_TEXT_MODELS: readonly GeminiFreeTextModel[] = [
-  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash", tasks: ["url", "text"] },
-  { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash", tasks: ["url", "text"] },
-  { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash", tasks: ["url", "text"] },
-  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite", tasks: ["url", "text"] },
-  { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash-Lite", tasks: ["url", "text"] },
-  { id: "gemini-2.5-pro", label: "Gemini 2.5 Pro", legacy: true, tasks: ["url", "text"] },
-  { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash", legacy: true, tasks: ["search", "url", "text"] },
-  { id: "gemini-2.5-flash-lite", label: "Gemini 2.5 Flash-Lite", legacy: true, tasks: ["search", "url", "text"] },
+  { id: "gemini-3.8-flash", label: "IA 3.8 Flash", tasks: ["url", "text"] },
+  { id: "gemini-3.6-flash", label: "IA 3.6 Flash", tasks: ["url", "text"] },
+  { id: "gemini-3.5-flash", label: "IA 3.5 Flash", tasks: ["url", "text"] },
+  { id: "gemini-3.5-flash-lite", label: "IA 3.5 Flash-Lite", tasks: ["url", "text"] },
+  { id: "gemini-3.1-flash-lite", label: "IA 3.1 Flash-Lite", tasks: ["url", "text"] },
+  { id: "gemini-2.5-pro", label: "IA 2.5 Pro", legacy: true, tasks: ["url", "text"] },
+  { id: "gemini-2.5-flash", label: "IA 2.5 Flash", legacy: true, tasks: ["search", "url", "text"] },
+  { id: "gemini-2.5-flash-lite", label: "IA 2.5 Flash-Lite", legacy: true, tasks: ["search", "url", "text"] },
 ] as const;
 
 // Pesquisa integrada ao Google Search é gratuita no 2.5 Flash / Lite
@@ -28,7 +28,7 @@ export function geminiCandidates(task: GeminiTextTask, preferred?: unknown): str
   if (preferred !== undefined && preferred !== null && preferred !== "" && preferred !== "auto") {
     if (typeof preferred !== "string" ||
       !GEMINI_FREE_TEXT_MODELS.some((item) => item.id === preferred && item.tasks.includes(task))) {
-      throw new Error("Modelo Gemini incompatível com esta função ou não incluído no catálogo gratuito do Kivai.");
+      throw new Error("Modelo de IA incompatível com esta função ou não incluído no catálogo disponível do Kivai.");
     }
     return [preferred];
   }
