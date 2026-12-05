@@ -28,7 +28,7 @@ export function geminiCandidates(task: GeminiTextTask, preferred?: unknown): str
   if (preferred !== undefined && preferred !== null && preferred !== "" && preferred !== "auto") {
     if (typeof preferred !== "string" ||
       !GEMINI_FREE_TEXT_MODELS.some((item) => item.id === preferred && item.tasks.includes(task))) {
-      throw new Error("Modelo Gemini incompatível com esta função ou não incluído no catálogo gratuito do Kivai.");
+      throw new Error("Modelo de IA incompatível com esta função ou não incluído no catálogo disponível do Kivai.");
     }
     return [preferred];
   }
