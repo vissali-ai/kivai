@@ -20,7 +20,7 @@ export type PdfToolEditorialSlug =
 export const pdfToolEditorialContent = {
   "pdf-para-imagens": {
     overview: [
-      "PDF para Imagens renderiza cada página de um documento e cria uma imagem independente em PNG ou JPG. O conteúdo visual da página — textos, fotografias, gráficos e anotações exibidas — passa a fazer parte de uma imagem plana, adequada para prévias, apresentações e sistemas que não aceitam PDF.",
+      "PDF para Imagens renderiza cada página de um documento e cria uma imagem independente em PNG ou JPG. O conteúdo visual da página, incluindo textos, fotografias, gráficos e anotações exibidas, passa a fazer parte de uma imagem plana, adequada para prévias, apresentações e sistemas que não aceitam PDF.",
       "A ferramenta renderiza as páginas com escala ampliada para melhorar a nitidez e permite baixar resultados individualmente ou em conjunto. PNG favorece linhas, capturas e transparência; JPG costuma produzir arquivos menores para páginas fotográficas, mas utiliza compressão com perdas.",
     ],
     useCases: [
