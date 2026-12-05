@@ -12,8 +12,8 @@ export function editorialApiError(error: unknown) {
   }
   if (error instanceof GeminiRequestError) {
     return NextResponse.json({ error: error.status === 429
-      ? "Limite de uso do Gemini atingido. Aguarde e confira as cotas do projeto antes de tentar novamente."
-      : "O Gemini não conseguiu concluir a reportagem. Confira o modelo selecionado e tente novamente." },
+      ? "Limite de uso da IA atingido. Aguarde e confira as cotas do projeto antes de tentar novamente."
+      : "A IA não conseguiu concluir a reportagem. Confira o modelo selecionado e tente novamente." },
     { status: error.status === 429 ? 429 : 503, headers });
   }
   return apiError(error);
