@@ -38,6 +38,7 @@ export function MusicSubmissionsAdmin() {
   const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const [pendingDelete, setPendingDelete] = useState<Submission | null>(null);
 
   async function refresh() {
     setLoading(true);
@@ -135,6 +136,21 @@ export function MusicSubmissionsAdmin() {
 
   async function updateStatus(row: Submission, status: "changes_requested" | "rejected") {
     await save(row, status);
+  }
+
+  async function removeSubmission(row: Submission) {
+    setBusyId(row.id);
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/music/submissions", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ submissionId: row.id }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Não foi possível remover o histórico.");
+      setRows(current => current.filter(item => item.id !== row.id));
+      setPendingDelete(null);
+      setMessage("Registro do envio removido permanentemente.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Não foi possível remover o histórico.");
+    } finally { setBusyId(""); }
   }
 
   async function uploadImage(row: Submission, field: "artistPhotoKey" | "albumCoverKey", file?: File) {
@@ -311,6 +327,7 @@ export function MusicSubmissionsAdmin() {
                 <Button type="button" size="sm" disabled={busyId === row.id || row.status === "approved"} onClick={() => void approve(row)}>
                   <Check className="size-4" /> Aprovar e adicionar ao catálogo
                 </Button>
+                <Button type="button" size="sm" variant="outline" disabled={busyId === row.id} onClick={() => setPendingDelete(row)}>Remover histórico</Button>
               </div>
             </div>
           </details>
