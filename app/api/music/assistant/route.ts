@@ -18,25 +18,6 @@ const bodySchema = z.object({
   }).nullable().optional(),
 });
 
-type RateBucket = { count: number; resetAt: number };
-const rateBuckets = new Map<string, RateBucket>();
-
-// Limite best-effort por IP para reduzir abuso em uma rota pública sem exigir login.
-function allowRequest(ip: string) {
-  const now = Date.now();
-  const bucket = rateBuckets.get(ip);
-  if (!bucket || bucket.resetAt <= now) {
-    rateBuckets.set(ip, { count: 1, resetAt: now + 60_000 });
-    if (rateBuckets.size > 2_000) {
-      for (const [key, value] of rateBuckets) if (value.resetAt <= now) rateBuckets.delete(key);
-    }
-    return true;
-  }
-  if (bucket.count >= 10) return false;
-  bucket.count += 1;
-  return true;
-}
-
 function fail(error: string, status: number) {
   return Response.json({ error }, { status, headers });
 }
@@ -57,11 +38,6 @@ export async function POST(request: Request) {
 
   const userMessages = parsed.data.messages.filter((message) => message.role === "user").slice(-8);
   if (!userMessages.length) return fail("Digite uma pergunta para continuar.", 400);
-
-  const ip = request.headers.get("x-real-ip") ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown";
-  if (!allowRequest(ip)) return fail("Você enviou muitas perguntas em pouco tempo. Aguarde um minuto e tente novamente.", 429);
 
   const currentTrack = parsed.data.currentTrack ?? null;
   try {
