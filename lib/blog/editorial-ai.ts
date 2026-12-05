@@ -202,7 +202,7 @@ async function fetchGeminiWithTransientRetry(
 
 async function callGeminiWithUrl(url: string, prompt: string, preferredModel?: string) {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error("A chave IA não está configurada.");
+  if (!key) throw new Error("A configuração da IA não está disponível.");
   const deadline = Date.now() + 65_000;
   const models = geminiCandidatesWithFallback("url", preferredModel);
   let lastRetrievalError = "A fonte não pôde ser lida pela IA. Confira se o artigo é público e não exige cadastro.";
@@ -248,7 +248,7 @@ async function callGeminiWithUrl(url: string, prompt: string, preferredModel?: s
         if (attempt === 0 && await shortGeminiQuotaBackoff(quota)) continue;
         throw quota;
       }
-      if (!response.ok) throw new Error("Falha ao analisar a reportagem no IA (HTTP " + response.status + ").");
+      if (!response.ok) throw new Error("Falha ao analisar a reportagem pela IA (HTTP " + response.status + ").");
       let raw: GeminiResult;
       try { raw = await response.json() as GeminiResult; }
       catch { throw new Error("A IA retornou uma resposta inválida. Repita a geração."); }
