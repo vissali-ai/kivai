@@ -40,7 +40,7 @@ export function TrackDetail({ data }: { data: Data }) {
             {album.coverUrl ? <Image src={album.coverUrl} alt={`Capa do álbum ${album.title}`} fill sizes="(max-width: 640px) 100vw, 240px" className="object-cover" /> : null}
           </div>
           <div className="flex min-w-0 flex-col justify-center">
-            <p className="text-xs font-semibold uppercase tracking-[.18em] text-primary">Música · Faixa {String(track.trackNumber).padStart(2, "0")}</p>
+            <p className="text-xs font-semibold uppercase tracking-[.18em] text-primary">{track.fullAudio ? "EP" : "Música"} · Faixa {String(track.trackNumber).padStart(2, "0")}</p>
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">{track.title}</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               {albumArtists.map((item, index) => <span key={item.id}>{index > 0 ? ", " : ""}<Link href={`${prefix}/${item.slug}`} className="hover:text-primary hover:underline">{item.name}</Link></span>)}

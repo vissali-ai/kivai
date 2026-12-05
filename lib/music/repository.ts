@@ -269,6 +269,7 @@ export async function createMusicUploadUrl(kind:string,mime:string,size:number) 
 export type MusicAlbumListingItem = MusicAlbum & {
   artist: Pick<MusicArtist, "name" | "slug">;
   tracks?: MusicTrack[];
+  fullAudio?: boolean;
 };
 
 export async function listMusicAlbumsPage(page = 1, pageSize = 15): Promise<{
@@ -361,7 +362,7 @@ export async function listRecentMusicAlbums(limit = 8): Promise<MusicAlbumListin
     "&order=published_at.desc.nullslast,created_at.desc,id.desc",
     { headers: { Range: `0-${safeLimit - 1}`, "Range-Unit": "items" } },
   );
-  return rows.slice(0, safeLimit).map(row => ({
+  const albums = rows.slice(0, safeLimit).map(row => ({
     ...mapAlbum({
       ...row,
       artist_name: row.artist.name,
@@ -369,4 +370,11 @@ export async function listRecentMusicAlbums(limit = 8): Promise<MusicAlbumListin
     }),
     artist: { name: row.artist.name, slug: row.artist.slug },
   }));
+  if (!albums.length) return albums;
+  const fullAudioRows = await supabaseRest<Array<{ album_id: string }>>(
+    `music_tracks?select=album_id&album_id=in.(${albums.map(album => enc(album.id)).join(",")})&status=eq.published&full_audio=eq.true`,
+    { allowMissingConfig: true },
+  );
+  const fullAudioAlbumIds = new Set(fullAudioRows.map(track => track.album_id));
+  return albums.map(album => ({ ...album, fullAudio: fullAudioAlbumIds.has(album.id) }));
 }
