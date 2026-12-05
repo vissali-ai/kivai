@@ -12,6 +12,10 @@ type GeminiResponse = {
   candidates?: Array<{
     finishReason?: string;
     content?: { parts?: Array<{ text?: string; thought?: boolean }> };
+    groundingMetadata?: {
+      groundingChunks?: Array<{ web?: { title?: string; uri?: string } }>;
+      searchEntryPoint?: { renderedContent?: string };
+    };
   }>;
 };
 
@@ -102,6 +106,88 @@ export async function requestGeminiJsonParts(
       console.warn("[kivai-ai] Gemini invalid JSON", model);
       throw new GeminiRequestError(503);
     }
+  }
+
+  throw new GeminiRequestError(lastStatus);
+}
+
+
+export type GeminiAssistantSource = { title: string; url: string };
+
+/**
+ * Gera uma resposta conversacional. A pesquisa Google só é habilitada
+ * quando a pergunta exige dados atuais, como datas e locais de shows.
+ */
+export async function requestGeminiAssistantText(
+  systemInstruction: string,
+  prompt: string,
+  useGoogleSearch = false,
+): Promise<{ text: string; sources: GeminiAssistantSource[]; searchSuggestionsHtml: string }> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new GeminiRequestError(503);
+
+  const models = geminiCandidatesWithFallback(useGoogleSearch ? "search" : "text");
+  let lastStatus = 404;
+
+  for (const [index, model] of models.entries()) {
+    let response: Response;
+    try {
+      response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          cache: "no-store",
+          signal: AbortSignal.timeout(28_000),
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            ...(useGoogleSearch ? { tools: [{ googleSearchRetrieval: {} }] } : {}),
+            generationConfig: {
+              temperature: useGoogleSearch ? 1 : 0.7,
+              maxOutputTokens: 1200,
+            },
+          }),
+        },
+      );
+    } catch {
+      lastStatus = 503;
+      console.warn("[kivai-ai] Music assistant connection failed", model);
+      continue;
+    }
+
+    if (!response.ok) {
+      lastStatus = response.status === 404 ? 404 : response.status === 429 ? 429 : 503;
+      console.warn("[kivai-ai] Music assistant model/status", model, response.status);
+      if ((response.status === 404 || isGeminiTransientFailure(response.status)) && index < models.length - 1) continue;
+      throw new GeminiRequestError(lastStatus);
+    }
+
+    let json: GeminiResponse;
+    try {
+      json = await response.json() as GeminiResponse;
+    } catch {
+      throw new GeminiRequestError(503);
+    }
+
+    const candidate = json.candidates?.[0];
+    if (candidate?.finishReason !== "STOP") {
+      console.warn("[kivai-ai] Music assistant incomplete output", model, candidate?.finishReason ?? "unknown");
+      throw new GeminiRequestError(503);
+    }
+    const text = candidate.content?.parts?.filter((part) => !part.thought).map((part) => part.text ?? "").join("").trim();
+    if (!text) throw new GeminiRequestError(503);
+
+    const searchSuggestionsHtml = candidate.groundingMetadata?.searchEntryPoint?.renderedContent || "";
+    const uniqueSources = new Map<string, GeminiAssistantSource>();
+    for (const chunk of candidate.groundingMetadata?.groundingChunks ?? []) {
+      const url = chunk.web?.uri;
+      if (!url || !/^https:\/\//i.test(url)) continue;
+      let hostname = "Fonte consultada";
+      try { hostname = new URL(url).hostname; } catch { continue; }
+      uniqueSources.set(url, { title: (chunk.web?.title || hostname).slice(0, 180), url });
+    }
+    return { text, sources: [...uniqueSources.values()].slice(0, 6), searchSuggestionsHtml };
   }
 
   throw new GeminiRequestError(lastStatus);

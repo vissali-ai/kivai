@@ -4,6 +4,7 @@ import Image from "next/image";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play, SkipBack, SkipForward, Volume2, ListMusic, ChevronDown, ChevronUp, Disc3 } from "lucide-react";
 import type { MusicTrack } from "@/lib/music/types";
+import { MusicAssistant } from "@/components/music/music-assistant";
 
 type Item = MusicTrack & { artistName: string; albumTitle: string; coverUrl: string };
 type State = { queue: Item[]; index: number; playing: boolean; isStreamingHost: boolean; current: number; duration: number; volume: number; playbackError: boolean; play: (q: Item[], i: number) => void; change: (i: number) => void; toggle: () => void; nextTrack: () => void; previousTrack: () => void; setVolume: (v: number) => void; seek: (v: number) => void };
@@ -281,6 +282,7 @@ export function MusicPlayerProvider({ children, isStreamingHost, initialQueue = 
           if (!activeAudioUrlRef.current || !audio.currentSrc || audio.currentSrc === activeAudioUrlRef.current) nextTrack();
         }}
       />
+      {isStreamingHost ? <MusicAssistant /> : null}
       {isStreamingHost && <div className="fixed inset-x-0 bottom-0 z-50 flex w-full min-w-0 max-h-[calc(100dvh-env(safe-area-inset-top))] flex-col overflow-x-hidden border-t border-border bg-background/95 shadow-2xl backdrop-blur supports-[backdrop-filter]:bg-background/90">
         {expanded && item && <div className="mx-auto min-h-0 max-h-[min(78dvh,760px)] w-full min-w-0 max-w-7xl flex-1 overflow-x-hidden overflow-y-auto border-b border-border px-4 py-4 sm:px-8 md:flex-none">
           <div className="mb-5 flex items-center justify-between"><span className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">Tocando agora</span><button aria-label="Minimizar player" onClick={() => { setExpanded(false); setShowQueue(false); }} className="rounded-full p-2 hover:bg-muted"><ChevronDown className="size-5" /></button></div>
