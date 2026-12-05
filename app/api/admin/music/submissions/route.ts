@@ -30,6 +30,7 @@ type SubmissionTrack = {
 type SubmissionPayload = {
   artistName?: unknown;
   bio?: unknown;
+  genreId?: unknown;
   artistPhotoKey?: unknown;
   albumTitle?: unknown;
   albumCoverKey?: unknown;
@@ -78,6 +79,7 @@ function normalizedPayload(value: unknown, submissionId: string) {
   return {
     artistName: clean(payload.artistName, 120),
     bio: clean(payload.bio, 12000),
+    genreId: clean(payload.genreId, 64),
     artistPhotoKey: safeKey(payload.artistPhotoKey),
     albumTitle: clean(payload.albumTitle, 160),
     albumCoverKey: safeKey(payload.albumCoverKey),
@@ -189,6 +191,9 @@ export async function POST(request: Request) {
     if (action === "approve") {
       const payload = normalizedPayload(body.payload, submissionId);
       if (payload.tracks.some(track => !track.objectKey)) throw new Error("Antes de aprovar, envie os arquivos MP3 das faixas que chegaram por link.");
+      if (!uuid.test(payload.genreId)) throw new Error("Selecione o gênero musical antes de aprovar.");
+      const availableGenres = await supabaseRest<Array<{ id: string }>>("music_genres?select=id&id=eq." + encodeURIComponent(payload.genreId) + "&status=eq.published&limit=1");
+      if (!availableGenres[0]) throw new Error("O gênero selecionado não está publicado. Escolha um gênero ativo.");
       if (payload.artistName.length < 2 || payload.albumTitle.length < 1) {
         throw new Error("Informe o nome artístico e o título do lançamento antes de aprovar.");
       }

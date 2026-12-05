@@ -26,6 +26,7 @@ type SubmissionPayload = {
   artistPhotoKey: string;
   albumTitle: string;
   albumCoverKey: string;
+  genreId: string;
   tracks: StoredTrack[];
 };
 
@@ -77,6 +78,7 @@ export async function POST(request: Request) {
     const body = await request.json() as {
       artistName?: unknown;
       bio?: unknown;
+      genreId?: unknown;
       tracks?: unknown;
       artistPhoto?: unknown;
       albumCover?: unknown;
@@ -85,6 +87,10 @@ export async function POST(request: Request) {
       sourceLink?: unknown;
     };
     const artistName = clean(body.artistName, 120);
+    const genreId = clean(body.genreId, 64);
+    if (!uuid.test(genreId)) throw new Error("Selecione um gênero musical válido.");
+    const availableGenres = await supabaseRest<Array<{ id: string }>>("music_genres?select=id&id=eq." + encodeURIComponent(genreId) + "&status=eq.published&limit=1");
+    if (!availableGenres[0]) throw new Error("O gênero selecionado não está mais disponível. Atualize a página e escolha outro.");
     if (artistName.length < 2) throw new Error("Informe o nome do artista ou da banda.");
     if (body.termsAccepted !== true || body.termsVersion !== MUSIC_SUBMISSION_TERMS_VERSION) {
       throw new Error("É necessário aceitar os termos de envio.");
@@ -147,6 +153,7 @@ export async function POST(request: Request) {
     const payload: SubmissionPayload = {
       artistName,
       bio: clean(body.bio, 12000),
+      genreId,
       artistPhotoKey,
       albumTitle: "",
       albumCoverKey,

@@ -31,6 +31,7 @@ type SubmissionPayload = {
  artistPhotoKey?: unknown;
  albumTitle?: unknown;
  albumCoverKey?: unknown;
+ genreId?: unknown;
  tracks?: unknown;
 };
 
@@ -58,10 +59,13 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
  const artistName = clean(payload.artistName, 120);
  const bio = clean(payload.bio, 12000);
  const albumTitle = clean(payload.albumTitle, 160);
+ const genreId = clean(payload.genreId, 64);
+ if (!musicUuid.test(genreId)) throw new Error("Selecione um gênero musical válido antes de publicar.");
  const tracks = Array.isArray(payload.tracks) ? payload.tracks as SubmissionTrackPayload[] : [];
  if (artistName.length < 2 || albumTitle.length < 1 || !tracks.length || tracks.length > 20) {
   throw new Error("Informe artista, título do lançamento e ao menos uma faixa.");
  }
+ if (tracks.some(track => !clean(track.objectKey, 500))) throw new Error("Antes de adicionar ao catálogo, envie o arquivo MP3 de cada faixa enviada por link.");
  const sourceBucket = getR2SubmissionsBucket();
  const destinationBucket = process.env.R2_BUCKET_NAME?.trim();
  if (!destinationBucket) throw new Error("O bucket público de música não está configurado.");
@@ -109,6 +113,7 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
     bio,
     photoUrl,
     coverUrl: "",
+    genreId,
     status: "draft",
     indexable: false,
     includeInSitemap: false,
@@ -172,59 +177,13 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
    });
   }
 
-  for (const track of publishedTracks) {
-   await saveMusicTrack({
-    id: track.id,
-    albumId: album.id,
-    title: track.title,
-    slug: track.slug,
-    trackNumber: track.trackNumber,
-    durationSeconds: track.durationSeconds,
-    audioUrl: track.audioUrl,
-    fullAudio: false,
-    description: "",
-    status: "published",
-   });
-  }
-
-  await saveMusicAlbum({
-   id: album.id,
-   artistId,
-   title: albumTitle,
-   slug: albumSlug,
-   description: "",
-   coverUrl,
-   releaseDate: new Date().toISOString().slice(0, 10),
-   status: "published",
-   indexable: true,
-   includeInSitemap: true,
-   artistIds: [artistId],
-   artistSlugs: { [artistId]: albumSlug },
-  });
-
   if (existingArtist) {
    const nextBio = bio || existingArtist.bio;
    const nextPhoto = photoUrl || existingArtist.photo_url;
-   if (artistName !== existingArtist.name || nextBio !== existingArtist.bio || nextPhoto !== existingArtist.photo_url) {
+   if (artistName !== existingArtist.name || nextBio !== existingArtist.bio || nextPhoto !== existingArtist.photo_url || genreId !== existingArtist.genre_id) {
     await supabaseRest("music_artists?id=eq." + enc(existingArtist.id), {
      method: "PATCH",
-     body: JSON.stringify({ name: artistName, bio: nextBio, photo_url: nextPhoto, updated_at: new Date().toISOString() }),
-    });
-   }
-   if (existingArtist.status !== "published") {
-    await saveMusicArtist({
-     id: existingArtist.id,
-     name: artistName,
-     slug: existingArtist.slug,
-     bio: nextBio,
-     photoUrl: nextPhoto,
-     coverUrl: existingArtist.cover_url,
-     genreId: existingArtist.genre_id,
-     contactWhatsapp: existingArtist.contact_whatsapp,
-     contactMessage: existingArtist.contact_message,
-     status: "published",
-     indexable: existingArtist.indexable,
-     includeInSitemap: existingArtist.include_in_sitemap,
+     body: JSON.stringify({ name: artistName, bio: nextBio, photo_url: nextPhoto, genre_id: genreId, updated_at: new Date().toISOString() }),
     });
    }
   } else {
@@ -235,9 +194,10 @@ export async function publishMusicSubmission(submissionId: string, payloadInput:
     bio,
     photoUrl,
     coverUrl: "",
-    status: "published",
-    indexable: true,
-    includeInSitemap: true,
+    genreId,
+    status: "draft",
+    indexable: false,
+    includeInSitemap: false,
    });
   }
 

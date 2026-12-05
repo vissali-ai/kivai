@@ -6,6 +6,7 @@ import { FileAudio, ImagePlus, Music2, UploadCloud, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getStoredSession } from "@/lib/user-auth";
+import type { MusicGenre } from "@/lib/music/types";
 import { MUSIC_SUBMISSION_MAX_IMAGE_SIZE, MUSIC_SUBMISSION_MAX_TOTAL_SIZE, MUSIC_SUBMISSION_MAX_TRACKS, MUSIC_SUBMISSION_MAX_TRACK_SIZE, MUSIC_SUBMISSION_TERMS_VERSION } from "@/lib/music/submission-constants";
 
 type SelectedFile = File | null;
@@ -51,6 +52,9 @@ export function MusicSubmissionForm() {
   const [authReady, setAuthReady] = useState(false);
   const [artistName, setArtistName] = useState("");
   const [bio, setBio] = useState("");
+  const [genres, setGenres] = useState<MusicGenre[]>([]);
+  const [genreId, setGenreId] = useState("");
+  const [genresLoading, setGenresLoading] = useState(true);
   const [tracks, setTracks] = useState<File[]>([]);
   const [sourceLink, setSourceLink] = useState("");
   const [artistPhoto, setArtistPhoto] = useState<SelectedFile>(null);
@@ -63,6 +67,10 @@ export function MusicSubmissionForm() {
 
   useEffect(() => {
     let active = true;
+    fetch("/api/music/genres", { cache: "no-store" })
+      .then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.error ?? "Não foi possível carregar os gêneros musicais."); if (active) setGenres(result.genres ?? []); })
+      .catch(() => { if (active) setError("Não foi possível carregar os gêneros musicais. Atualize a página e tente novamente."); })
+      .finally(() => { if (active) setGenresLoading(false); });
     Promise.resolve().then(() => {
       if (!active) return;
       setLoggedIn(Boolean(getStoredSession()?.access_token));
@@ -119,6 +127,7 @@ export function MusicSubmissionForm() {
     setError("");
     setSuccess(false);
     if (artistName.trim().length < 2) { setError("Informe o nome do artista ou da banda."); return; }
+    if (!genreId) { setError("Selecione o gênero musical do artista."); return; }
     const normalizedLink = sourceLink.trim();
     if (!tracks.length && !normalizedLink) { setError("Adicione uma música em MP3 ou informe um link."); return; }
     if (tracks.length && normalizedLink) { setError("Escolha apenas uma opção: arquivo MP3 ou link."); return; }
@@ -146,6 +155,7 @@ export function MusicSubmissionForm() {
         body: JSON.stringify({
           artistName,
           bio,
+          genreId,
           artistPhoto: artistPhoto ? { fileName: artistPhoto.name, size: artistPhoto.size, contentType: artistPhoto.type } : null,
           albumCover: albumCover ? { fileName: albumCover.name, size: albumCover.size, contentType: albumCover.type } : null,
           tracks: tracks.map(file => ({ fileName: file.name, size: file.size, contentType: file.type || "audio/mpeg" })),
@@ -180,6 +190,7 @@ export function MusicSubmissionForm() {
       setSuccess(true);
       setArtistName("");
       setBio("");
+      setGenreId("");
       setTracks([]);
       setSourceLink("");
       setArtistPhoto(null);
@@ -215,6 +226,15 @@ export function MusicSubmissionForm() {
       <div className="space-y-2">
         <label htmlFor="artist-name" className="text-sm font-medium">Artista ou banda *</label>
         <Input id="artist-name" value={artistName} onChange={event => setArtistName(event.target.value)} maxLength={120} required placeholder="Nome artístico ou da banda" />
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="music-genre" className="text-sm font-medium">Gênero musical *</label>
+        <select id="music-genre" value={genreId} onChange={event => setGenreId(event.target.value)} required disabled={genresLoading || genres.length === 0 || busy} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <option value="">{genresLoading ? "Carregando gêneros..." : genres.length ? "Selecione o gênero musical" : "Nenhum gênero disponível"}</option>
+          {genres.map(genre => <option key={genre.id} value={genre.id}>{genre.name}</option>)}
+        </select>
+        <p className="text-xs text-muted-foreground">Escolha o estilo que melhor representa o artista ou banda.</p>
       </div>
 
       <div className="space-y-2">
@@ -287,7 +307,7 @@ export function MusicSubmissionForm() {
       {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p>}
       {success && <div role="status" className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-3 text-sm text-emerald-700">Envio recebido. Suas músicas estão aguardando aprovação.</div>}
       {busy && <p className="text-xs text-muted-foreground">{progress}</p>}
-      <Button type="submit" className="h-12 w-full" disabled={busy || (!tracks.length && !sourceLink.trim()) || !acceptedTerms}>
+      <Button type="submit" className="h-12 w-full" disabled={busy || genresLoading || !genres.length || !genreId || (!tracks.length && !sourceLink.trim()) || !acceptedTerms}>
         <Music2 className="size-4" /> {busy ? "Enviando..." : "Enviar para aprovação"}
       </Button>
     </form>
