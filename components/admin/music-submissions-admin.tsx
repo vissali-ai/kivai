@@ -119,9 +119,9 @@ export function MusicSubmissionsAdmin() {
         body: JSON.stringify({ action: "approve", submissionId: row.id, payload: row.payload }),
       });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "Não foi possível publicar o lançamento.");
+      if (!response.ok) throw new Error(result.error ?? "Não foi possível adicionar o lançamento ao catálogo.");
       await refresh();
-      setMessage("Lançamento aprovado e publicado no catálogo.");
+      setMessage("Envio aprovado e adicionado ao catálogo como rascunho. A publicação fica sob seu controle no painel Artistas e Lançamentos.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível aprovar o envio.");
     } finally {
@@ -204,7 +204,7 @@ export function MusicSubmissionsAdmin() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">Envios de artistas</h2>
-          <p className="text-xs text-muted-foreground">Revise, edite e aprove antes de publicar.</p>
+          <p className="text-xs text-muted-foreground">Revise, edite e adicione ao catálogo. A publicação é feita depois, manualmente, no painel Artistas e Lançamentos.</p>
         </div>
         <Button type="button" size="sm" variant="outline" onClick={() => void refresh()} disabled={loading}>
           <RefreshCw className="size-4" /> Atualizar
@@ -305,7 +305,7 @@ export function MusicSubmissionsAdmin() {
                   <X className="size-4" /> Reprovar
                 </Button>
                 <Button type="button" size="sm" disabled={busyId === row.id || row.status === "approved"} onClick={() => void approve(row)}>
-                  <Check className="size-4" /> Aprovar e publicar
+                  <Check className="size-4" /> Aprovar e adicionar ao catálogo
                 </Button>
               </div>
             </div>
