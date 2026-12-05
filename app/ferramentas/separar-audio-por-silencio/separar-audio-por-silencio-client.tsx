@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import JSZip from "jszip";
-import { Download, FileAudio, RotateCcw, Sparkles, X } from "lucide-react";
+import { Download, FileAudio, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToolPageShell } from "@/components/tools/tool-page-shell";
@@ -13,17 +13,11 @@ import { formatFileSize } from "@/lib/tool-files";
 
 const MAX_AUDIO_SIZE = 150 * 1024 * 1024;
 const MIN_SEGMENT_SECONDS = 30;
-const WAVEFORM_BUCKETS = 240;
-const MIN_CUT_SPACING_SECONDS = 0.5;
-const MAX_CUT_MARKERS = 79;
 const SUPPORTED_EXTENSIONS = new Set(["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "webm"]);
 
 type TimeRange = { start: number; end: number };
 type TrackMetadata = { title: string; artist: string; album: string };
 type AudioPart = TimeRange & TrackMetadata & { blob: Blob; url: string };
-type CutMarker = { id: number; time: number };
-type AudioAnalysis = { file: File; duration: number; segments: TimeRange[]; waveform: number[] };
-
 function formatDuration(seconds: number) {
   if (!Number.isFinite(seconds)) return "--:--";
   const wholeSeconds = Math.max(0, Math.floor(seconds));
@@ -33,30 +27,22 @@ function formatDuration(seconds: number) {
   return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}` : `${minutes}:${String(rest).padStart(2, "0")}`;
 }
 
-function rangesFromCutMarkers(markers: number[], duration: number): TimeRange[] {
-  const boundaries = [0, ...markers.filter(time => time > 0 && time < duration).sort((a, b) => a - b), duration];
-  return boundaries.slice(0, -1).map((start, index) => ({ start, end: boundaries[index + 1] })).filter(range => range.end - range.start >= MIN_CUT_SPACING_SECONDS);
-}
-
 function baseName(name: string) {
   return name.replace(/\.[^.]+$/, "").normalize("NFKC").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").trim().slice(0, 100) || "audio";
 }
 
-function audioLevels(buffer: AudioBuffer) {
+function rmsDecibels(buffer: AudioBuffer) {
   let sum = 0;
   let count = 0;
-  let peak = 0;
   for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
     const samples = buffer.getChannelData(channel);
     for (let index = 0; index < samples.length; index++) {
-      const sample = samples[index];
-      sum += sample * sample;
-      peak = Math.max(peak, Math.abs(sample));
+      sum += samples[index] * samples[index];
       count++;
     }
   }
   const rms = count ? Math.sqrt(sum / count) : 0;
-  return { decibels: rms > 0 ? 20 * Math.log10(rms) : -100, peak };
+  return rms > 0 ? 20 * Math.log10(rms) : -100;
 }
 
 function findSegments(silence: TimeRange[], duration: number, minSilence: number) {
@@ -166,16 +152,10 @@ export default function SeparateAudioBySilenceClient() {
   const [aiProgressLabel, setAiProgressLabel] = useState("");
   const [aiWarning, setAiWarning] = useState("");
   const [parts, setParts] = useState<AudioPart[]>([]);
-  const [analysis, setAnalysis] = useState<AudioAnalysis | null>(null);
-  const [cutMarkers, setCutMarkers] = useState<CutMarker[]>([]);
-  const [manualCutsEnabled, setManualCutsEnabled] = useState(false);
-  const [analysisBusy, setAnalysisBusy] = useState(false);
   const [zipBusy, setZipBusy] = useState(false);
   const [individualDownloadBusy, setIndividualDownloadBusy] = useState<number | null>(null);
   const sourceUrlRef = useRef("");
   const partUrlsRef = useRef<string[]>([]);
-  const timelineRef = useRef<HTMLDivElement | null>(null);
-  const nextMarkerIdRef = useRef(1);
 
   useEffect(() => () => {
     if (sourceUrlRef.current) URL.revokeObjectURL(sourceUrlRef.current);
@@ -186,15 +166,6 @@ export default function SeparateAudioBySilenceClient() {
     partUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     partUrlsRef.current = [];
     setParts([]);
-  }
-
-  function clearAnalysis() {
-    setAnalysis(null);
-    setCutMarkers([]);
-    setManualCutsEnabled(false);
-    setProgress(0);
-    setProgressMessage("Ajustes alterados. Detecte novamente as pausas para atualizar os marcadores.");
-    setStatus(file ? "ready" : "idle");
   }
 
   function chooseFile(next?: File) {
@@ -214,7 +185,6 @@ export default function SeparateAudioBySilenceClient() {
     setSourceUrl(url);
     setFile(next);
     clearParts();
-    clearAnalysis();
     setStatus("ready");
     setProgress(0);
     setError("");
@@ -251,17 +221,13 @@ export default function SeparateAudioBySilenceClient() {
 
       const sink = new AudioSampleSink(track);
       const silence: TimeRange[] = [];
-      const waveformPeaks = new Float32Array(WAVEFORM_BUCKETS);
       let activeSilence: TimeRange | null = null;
       let lastProgress = -1;
 
       for await (const sample of sink.samples()) {
         const start = Math.max(0, sample.timestamp);
         const end = Math.min(duration, sample.timestamp + sample.duration);
-        const levels = audioLevels(sample.toAudioBuffer());
-        const isSilent = end > start && levels.decibels <= thresholdDb;
-        const bucket = Math.min(WAVEFORM_BUCKETS - 1, Math.max(0, Math.floor(((start + end) / 2 / duration) * WAVEFORM_BUCKETS)));
-        waveformPeaks[bucket] = Math.max(waveformPeaks[bucket], levels.peak);
+        const isSilent = end > start && rmsDecibels(sample.toAudioBuffer()) <= thresholdDb;
 
         if (isSilent) {
           if (activeSilence && start <= activeSilence.end + 0.08) activeSilence.end = end;
@@ -287,9 +253,7 @@ export default function SeparateAudioBySilenceClient() {
       if (detectedSegments.length > 80) {
         throw new Error("Foram encontrados mais de 80 trechos. Aumente o tempo mínimo da pausa e tente novamente.");
       }
-      const maximumPeak = Math.max(0, ...waveformPeaks);
-      const waveform = Array.from(waveformPeaks, peak => maximumPeak > 0 ? peak / maximumPeak : 0);
-      return { duration, segments: detectedSegments, waveform };
+      return { duration, segments: detectedSegments };
     } finally {
       input.dispose();
     }
@@ -359,62 +323,6 @@ export default function SeparateAudioBySilenceClient() {
     });
   }
 
-  async function analyzeAudio() {
-    if (!file || status === "processing") return;
-    setAnalysisBusy(true);
-    setStatus("processing");
-    setProgress(0);
-    setProgressMessage("Detectando pausas e preparando a forma de onda...");
-    setError("");
-    setAiWarning("");
-    try {
-      const result = await detectSilence(file);
-      const markers = result.segments.slice(1).map(segment => ({ id: nextMarkerIdRef.current++, time: segment.start }));
-      setAnalysis({ file, ...result });
-      setCutMarkers(markers);
-      setManualCutsEnabled(false);
-      setProgress(100);
-      setProgressMessage("Pausas detectadas. Arraste os marcadores para ajustar os cortes.");
-      setStatus("success");
-    } catch (cause) {
-      setStatus("error");
-      setProgress(0);
-      setError(cause instanceof Error ? cause.message : "Não foi possível analisar o áudio.");
-    } finally {
-      setAnalysisBusy(false);
-    }
-  }
-
-  function addCutMarker(event: React.MouseEvent<HTMLDivElement>) {
-    if (!analysis || event.target instanceof HTMLElement && event.target.closest("[data-cut-marker]")) return;
-    if (cutMarkers.length >= MAX_CUT_MARKERS) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const time = Math.min(analysis.duration - MIN_CUT_SPACING_SECONDS, Math.max(MIN_CUT_SPACING_SECONDS, ((event.clientX - rect.left) / rect.width) * analysis.duration));
-    if (cutMarkers.some(marker => Math.abs(marker.time - time) < MIN_CUT_SPACING_SECONDS)) return;
-    setManualCutsEnabled(true);
-    setCutMarkers(current => [...current, { id: nextMarkerIdRef.current++, time }].sort((a, b) => a.time - b.time));
-  }
-
-  function moveCutMarker(id: number, requestedTime: number) {
-    if (!analysis) return;
-    setManualCutsEnabled(true);
-    setCutMarkers(current => {
-      const sorted = [...current].sort((a, b) => a.time - b.time);
-      const index = sorted.findIndex(marker => marker.id === id);
-      if (index < 0) return current;
-      const minimum = index > 0 ? sorted[index - 1].time + MIN_CUT_SPACING_SECONDS : MIN_CUT_SPACING_SECONDS;
-      const maximum = index < sorted.length - 1 ? sorted[index + 1].time - MIN_CUT_SPACING_SECONDS : analysis.duration - MIN_CUT_SPACING_SECONDS;
-      const time = Math.min(maximum, Math.max(minimum, requestedTime));
-      return sorted.map(marker => marker.id === id ? { ...marker, time } : marker).sort((a, b) => a.time - b.time);
-    });
-  }
-
-  function restoreDetectedCuts() {
-    if (!analysis) return;
-    setCutMarkers(analysis.segments.slice(1).map(segment => ({ id: nextMarkerIdRef.current++, time: segment.start })));
-    setManualCutsEnabled(false);
-  }
-
   async function generateTracks() {
     if (!file || status === "processing") return;
     setStatus("processing");
@@ -431,22 +339,14 @@ export default function SeparateAudioBySilenceClient() {
       const trackList = parseTrackList(lyricsText);
       const hasTimedList = trackList.length > 0 && trackList.every((track) => track.start !== undefined);
       const hasNamesOnlyList = trackList.length > 0 && trackList.every((track) => track.start === undefined);
-      const cachedAnalysis = analysis?.file === file ? analysis : null;
-      const automaticDetection = hasTimedList ? null : cachedAnalysis ?? await detectSilence(file);
+      const automaticDetection = hasTimedList ? null : await detectSilence(file);
       const duration = hasTimedList ? await getAudioDuration(file) : automaticDetection!.duration;
-      if (!hasTimedList && !cachedAnalysis) {
-        setAnalysis({ file, ...automaticDetection! });
-        setCutMarkers(automaticDetection!.segments.slice(1).map(segment => ({ id: nextMarkerIdRef.current++, time: segment.start })));
-        setManualCutsEnabled(false);
-      }
       const ranges: TimeRange[] = hasTimedList
         ? trackList.map((track, index) => ({
             start: track.start!,
             end: trackList[index + 1]?.start ?? duration,
           }))
-        : manualCutsEnabled && cachedAnalysis
-          ? rangesFromCutMarkers(cutMarkers.map(marker => marker.time), duration)
-          : automaticDetection!.segments;
+        : automaticDetection!.segments;
 
       if (ranges.some((range) => range.start < 0 || range.end <= range.start || range.end > duration + 0.05)) {
         throw new Error("Confira os minutos e segundos informados: todos os pontos precisam estar dentro da duração do áudio.");
@@ -637,7 +537,7 @@ export default function SeparateAudioBySilenceClient() {
     setSourceUrl("");
     setFile(null);
     clearParts();
-    clearAnalysis();
+   
     setAiWarning("");
     setLyricsText("");
     setStatus("idle");
@@ -677,7 +577,6 @@ export default function SeparateAudioBySilenceClient() {
             <select id="recording-preset" value={recordingPreset} disabled={status === "processing"} onChange={(event) => {
               const preset = event.target.value;
               setRecordingPreset(preset);
-              clearAnalysis();
               if (preset === "live") { setThresholdDb(-35); setMinimumSilence(2); }
               else if (preset === "studio") { setThresholdDb(-30); setMinimumSilence(1); }
               else if (preset === "acoustic") { setThresholdDb(-32); setMinimumSilence(1.5); }
@@ -704,42 +603,6 @@ export default function SeparateAudioBySilenceClient() {
           <textarea id="pasted-lyrics" value={lyricsText} onChange={(event) => setLyricsText(event.target.value)} disabled={status === "processing"} rows={7} placeholder={"0:01 NÃO DEIXE O SAMBA MORRER\n3:53 ALÉM DA CAMA\n7:51 O QUE EU FAÇO AMANHÃ"} className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
           {lyricsText.trim() && <p className="text-xs text-muted-foreground">{(() => { try { const entries = parseTrackList(lyricsText); const timed = entries.every((entry) => entry.start !== undefined); return timed ? `${entries.length} faixa(s) com pontos de corte reconhecida(s). O Gemini não será acionado.` : `${entries.length} nome(s) reconhecido(s). O Kivai detectará as pausas e o Gemini identificará as músicas.`; } catch (cause) { return cause instanceof Error ? cause.message : "Confira a lista de faixas."; } })()}</p>}
         </div>}
-
-        {file && <Card>
-          <CardHeader className="pb-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-1">
-                <CardTitle className="text-base">Forma de onda e pontos de corte</CardTitle>
-                <CardDescription>Detecte as pausas automaticamente. Depois, arraste os marcadores, clique na forma de onda para adicionar um corte ou remova um marcador no botão ×.</CardDescription>
-              </div>
-              <Button type="button" variant="outline" onClick={() => void analyzeAudio()} disabled={status === "processing"}>
-                <Sparkles aria-hidden="true" />{analysisBusy ? "Analisando áudio..." : analysis?.file === file ? "Analisar novamente" : "Detectar pausas e exibir forma de onda"}
-              </Button>
-            </div>
-          </CardHeader>
-          {analysis?.file === file && <CardContent className="space-y-3">
-            <div ref={timelineRef} onClick={addCutMarker} role="group" aria-label="Forma de onda. Clique para adicionar pontos de corte e arraste os marcadores para ajustar." className="relative h-32 cursor-crosshair overflow-hidden rounded-lg border border-border bg-muted/40 px-1 touch-pan-y">
-              <div className="absolute inset-x-1 bottom-3 top-3 flex items-center gap-[2px]" aria-hidden="true">
-                {analysis.waveform.map((peak, index) => <span key={index} className="min-w-0 flex-1 rounded-full bg-primary/75" style={{ height: `${Math.max(3, peak * 100)}%` }} />)}
-              </div>
-              {cutMarkers.map((marker, index) => <div key={marker.id} data-cut-marker className="absolute inset-y-0 z-20 -translate-x-1/2" style={{ left: `${(marker.time / analysis.duration) * 100}%` }}>
-                <button type="button" aria-label={`Mover ponto de corte ${index + 1}, ${formatDuration(marker.time)}`} title={`Arraste para ajustar: ${formatDuration(marker.time)}`} onPointerDown={event => { event.preventDefault(); event.stopPropagation(); event.currentTarget.setPointerCapture(event.pointerId); setManualCutsEnabled(true); }} onPointerMove={event => { if (event.buttons === 0) return; const rect = timelineRef.current?.getBoundingClientRect(); if (rect) moveCutMarker(marker.id, ((event.clientX - rect.left) / rect.width) * analysis.duration); }} onPointerUp={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} onPointerCancel={event => { if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); }} onKeyDown={event => { if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); moveCutMarker(marker.id, marker.time + (event.key === "ArrowRight" ? 1 : -1)); } }} className="absolute inset-y-0 left-1/2 w-5 -translate-x-1/2 cursor-ew-resize touch-none">
-                  <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-amber-400 shadow-[0_0_5px_rgba(251,191,36,0.8)]" />
-                  <span className="absolute left-1/2 top-1 -translate-x-1/2 rounded bg-amber-400 px-1 py-0.5 text-[9px] font-bold text-black">{formatDuration(marker.time)}</span>
-                </button>
-                <button type="button" aria-label={`Remover ponto de corte ${index + 1}`} title="Remover ponto de corte" onClick={() => { setManualCutsEnabled(true); setCutMarkers(current => current.filter(item => item.id !== marker.id)); }} className="absolute right-0 top-7 grid size-5 -translate-x-1/2 place-items-center rounded-full border border-amber-300 bg-amber-400 text-black shadow">
-                  <X aria-hidden="true" className="size-3" />
-                </button>
-              </div>)}
-            </div>
-            <div className="flex items-center justify-between text-xs text-muted-foreground"><span>00:00</span><span>{formatDuration(analysis.duration)}</span></div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">{manualCutsEnabled ? `${cutMarkers.length} corte(s) manual(is) · ${cutMarkers.length + 1} faixa(s) previstas` : `${analysis.segments.length} trecho(s) detectado(s) automaticamente`}</p>
-              <Button type="button" size="sm" variant="ghost" onClick={restoreDetectedCuts} disabled={!manualCutsEnabled}>Restaurar pausas detectadas</Button>
-            </div>
-            {lyricsText.trim() && (() => { try { const entries = parseTrackList(lyricsText); return entries.length > 0 && entries.every(entry => entry.start !== undefined); } catch { return false; } })() && <p className="text-xs text-amber-700 dark:text-amber-300">A lista manual com horários informados abaixo tem prioridade sobre os marcadores da forma de onda.</p>}
-          </CardContent>}
-        </Card>}
 
         {file && <div className="space-y-2 rounded-lg border border-primary/20 bg-primary/5 p-4">
           <h3 className="flex items-center gap-2 text-sm font-semibold"><Sparkles aria-hidden="true" className="size-4 text-primary" />Identificação automática com IA</h3>
