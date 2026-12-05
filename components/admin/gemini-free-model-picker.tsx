@@ -36,7 +36,7 @@ export function GeminiFreeModelPicker({ task, value, onChange, label }: {
       <option value="auto">Automático · recomendado</option>
       {models.map((model) => <option key={model.id} value={model.id}
         disabled={Boolean(catalog?.verified && !model.available)}>
-        {model.label}{model.legacy ? " · acesso restrito" : ""}
+        {model.label.replace(/Gemini\s*/i, "IA ")}{model.legacy ? " · acesso restrito" : ""}
         {catalog?.verified && !model.available ? " · não listado para esta chave" : ""}
       </option>)}
     </select>
