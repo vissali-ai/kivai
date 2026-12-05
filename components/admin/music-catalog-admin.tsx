@@ -149,7 +149,7 @@ export function MusicCatalogAdmin() {
     setId(row?.id ?? "");
     setPendingDelete(null);
     if (!row) {
-      setFields({ status: type === "track" ? "published" : "draft", ...(type === "album" ? { weeklyHighlight: "false" } : {}), ...(type === "track" ? { trackNumber: String(data.tracks.length + 1) } : {}) });
+      setFields({ status: type === "track" ? "published" : "draft", ...(type === "album" ? { weeklyHighlight: "false", releaseType: "music" } : {}), ...(type === "track" ? { trackNumber: String(data.tracks.length + 1) } : {}) });
       return;
     }
     const values = row as unknown as Record<string, unknown>;
@@ -443,7 +443,7 @@ export function MusicCatalogAdmin() {
               </label>;
             })}
           </div>
-          {label("title", "Título")}{label("slug", "Slug")}{label("description", "Descrição")}{label("releaseDate", "Data de lançamento", "date")}{uploadField("coverUrl", "Capa do álbum", "image/jpeg,image/png,image/webp", "cover", true)}
+          {label("title", "Título")}{label("slug", "Slug")}<label className="block space-y-1 text-sm">Tipo de lançamento<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.releaseType ?? "music"} onChange={event => setFields(current => ({ ...current, releaseType: event.target.value }))}><option value="ep">EP</option><option value="music">Música</option></select><span className="text-xs text-muted-foreground">Essa classificação aparece nos cards e no detalhe das faixas deste lançamento.</span></label>{label("description", "Descrição")}{label("releaseDate", "Data de lançamento", "date")}{uploadField("coverUrl", "Capa do álbum", "image/jpeg,image/png,image/webp", "cover", true)}
         </> : null}
         {kind === "track" ? <>
           <label className="block space-y-1 text-sm">Álbum<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.albumId ?? ""} onChange={event => setFields(current => ({ ...current, albumId: event.target.value }))}><option value="">Selecione...</option>{data.albums.map(album => <option key={album.id} value={album.id}>{data.artists.find(artist => artist.id === album.artistId)?.name ?? "Artista"} · {album.title}</option>)}</select></label>
