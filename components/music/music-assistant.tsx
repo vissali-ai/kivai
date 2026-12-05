@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { LoaderCircle, MessageCircle, Send, X } from "lucide-react";
+import { Bot, LoaderCircle, Send, X } from "lucide-react";
 import { useMusicPlayer } from "@/components/music/music-player-provider";
 
 type Source = { title: string; url: string };
@@ -78,7 +78,7 @@ export function MusicAssistant() {
           onClick={() => setOpen(true)}
           className="fixed right-4 bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-[60] inline-flex size-12 items-center justify-center rounded-full border border-border bg-card text-foreground shadow-xl transition hover:border-primary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
-          <MessageCircle className="size-5" aria-hidden="true" />
+          <Bot className="size-6" strokeWidth={2.1} aria-hidden="true" />
         </button>
       ) : (
         <section
