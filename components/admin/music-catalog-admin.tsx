@@ -8,7 +8,7 @@ import { slugify } from "@/lib/blog/slug";
 
 type MusicKind = "artist" | "album" | "track";
 type MusicRow = MusicArtist | MusicAlbum | MusicTrack;
-type Catalog = { artists: MusicArtist[]; albums: MusicAlbum[]; tracks: MusicTrack[]; genres: { id: string; name: string }[] };
+type Catalog = { artists: MusicArtist[]; albums: MusicAlbum[]; tracks: MusicTrack[]; genres: { id: string; name: string }[]; submissionArtistIds?: string[]; submissionAlbumIds?: string[] };
 type PendingDelete = { kind: MusicKind; id: string; label: string; impact: string };
 
 function formatDuration(seconds: number) {
@@ -80,12 +80,21 @@ export function MusicCatalogAdmin() {
   const [selectionBusy, setSelectionBusy] = useState("");
 
   async function refresh() {
-    const response = await fetch("/api/admin/music", { cache: "no-store" });
+    const [response, submissionsResponse] = await Promise.all([
+      fetch("/api/admin/music", { cache: "no-store" }),
+      fetch("/api/admin/music/submissions", { cache: "no-store" }),
+    ]);
     if (!response.ok) {
       setMessage("Não foi possível carregar o catálogo. A migração precisa estar aplicada.");
       return;
     }
-    const catalog = await response.json() as Catalog;
+    const [catalog, submissionsResult] = await Promise.all([
+      response.json() as Promise<Catalog>,
+      submissionsResponse.ok ? submissionsResponse.json() : Promise.resolve({ submissions: [] }),
+    ]);
+    const approvedSubmissions = (submissionsResult.submissions ?? []).filter((row: { status?: string; published_artist_id?: string | null; published_album_id?: string | null }) => row.status === "approved");
+    catalog.submissionArtistIds = approvedSubmissions.map((row: { published_artist_id?: string | null }) => row.published_artist_id).filter(Boolean);
+    catalog.submissionAlbumIds = approvedSubmissions.map((row: { published_album_id?: string | null }) => row.published_album_id).filter(Boolean);
     setData(catalog);
 
     // Recupera automaticamente a duração de faixas antigas que foram cadastradas sem metadados.
@@ -352,10 +361,10 @@ export function MusicCatalogAdmin() {
           const albums = data.albums.filter(album => (album.artistIds ?? [album.artistId]).includes(artist.id));
           const tracksCount = data.tracks.filter(track => albums.some(album => album.id === track.albumId)).length;
           return <details key={artist.id} className="rounded-xl border border-border bg-card p-3">
-            <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span><strong>{artist.name}</strong><small className="ml-2 text-muted-foreground">{albums.length} álbuns · {tracksCount} músicas · {data.tracks.filter(track => albums.some(album => album.id === track.albumId)).reduce((total, track) => total + (track.playCount ?? 0), 0).toLocaleString("pt-BR")} plays</small></span><span className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();edit("artist",artist);}}>Editar</Button><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();setId("");setKind("album");setFields({status:"draft",artistId:artist.id});}}>Novo álbum</Button><Button type="button" size="sm" variant="destructive" onClick={event => {event.preventDefault();event.stopPropagation();askDelete("artist",artist);}}>Excluir artista</Button></span></summary>
+            <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span><strong>{artist.name}</strong>{data.submissionArtistIds?.includes(artist.id) && <small className="ml-2 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">Envio de artista</small>}<small className="ml-2 text-muted-foreground">{albums.length} álbuns · {tracksCount} músicas · {data.tracks.filter(track => albums.some(album => album.id === track.albumId)).reduce((total, track) => total + (track.playCount ?? 0), 0).toLocaleString("pt-BR")} plays</small></span><span className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();edit("artist",artist);}}>Editar</Button><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();setId("");setKind("album");setFields({status:"draft",artistId:artist.id});}}>Novo álbum</Button><Button type="button" size="sm" variant="destructive" onClick={event => {event.preventDefault();event.stopPropagation();askDelete("artist",artist);}}>Excluir artista</Button></span></summary>
             <div className="mt-3 space-y-2 border-l pl-3">{albums.map(album => {
               const tracks = data.tracks.filter(track => track.albumId === album.id).sort((a,b)=>a.trackNumber-b.trackNumber);
-              return <details key={album.id} className="rounded-lg border border-border/70 p-3"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="min-w-0"><strong className="text-sm">{album.title}</strong><small className="ml-2 text-muted-foreground">{tracks.length} músicas · {tracks.reduce((total, track) => total + (track.playCount ?? 0), 0).toLocaleString("pt-BR")} plays · {statusLabels[album.status]}</small></span><span className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-1.5 whitespace-nowrap text-xs" onClick={event => event.stopPropagation()}><input type="checkbox" checked={Boolean(album.weeklyHighlightOrder)} disabled={Boolean(selectionBusy)} onChange={event => void updateSelection("weeklyHighlight", album.id, event.target.checked)} />Destaque da Semana</label><Button type="button" size="sm" variant="outline" onClick={event=>{event.preventDefault();edit("album",album);}}>Editar álbum</Button><Button type="button" size="sm" variant="outline" onClick={event => {
+              return <details key={album.id} className="rounded-lg border border-border/70 p-3"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="min-w-0"><strong className="text-sm">{album.title}</strong>{data.submissionAlbumIds?.includes(album.id) && <small className="ml-2 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">Envio de artista</small>}<small className="ml-2 text-muted-foreground">{tracks.length} músicas · {tracks.reduce((total, track) => total + (track.playCount ?? 0), 0).toLocaleString("pt-BR")} plays · {statusLabels[album.status]}</small></span><span className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-1.5 whitespace-nowrap text-xs" onClick={event => event.stopPropagation()}><input type="checkbox" checked={Boolean(album.weeklyHighlightOrder)} disabled={Boolean(selectionBusy)} onChange={event => void updateSelection("weeklyHighlight", album.id, event.target.checked)} />Destaque da Semana</label><Button type="button" size="sm" variant="outline" onClick={event=>{event.preventDefault();edit("album",album);}}>Editar álbum</Button><Button type="button" size="sm" variant="outline" onClick={event => {
                   event.preventDefault();
                   setId("");
                   setKind("track");
