@@ -549,12 +549,12 @@ export default function SeparateAudioBySilenceClient() {
     description="Separe músicas por pausas detectadas automaticamente ou informe os pontos de início no formato MM:SS com o nome de cada faixa. Sem lista, a IA identifica as músicas."
     categoryName="Vídeos"
     categoryHref="/ferramentas/videos"
-    privacyMessage="Ao clicar em Separar e gerar, o áudio é enviado temporariamente ao armazenamento seguro do Kivai e encaminhado ao IA (Google) somente para tentar identificar os nomes das músicas. O arquivo temporário é excluído após o processamento; a detecção de pausas e a conversão MP3 acontecem no navegador."
+    privacyMessage="Ao clicar em Separar e gerar, o áudio é enviado temporariamente ao armazenamento seguro do Kivai e encaminhado aa IA (Google) somente para tentar identificar os nomes das músicas. O arquivo temporário é excluído após o processamento; a detecção de pausas e a conversão MP3 acontecem no navegador."
   >
     <Card>
       <CardHeader>
         <CardTitle>Escolha uma gravação</CardTitle>
-        <CardDescription>Selecione um áudio de até 150 MB. Informe opcionalmente os pontos de início no formato MM:SS ou HH:MM:SS e os nomes das músicas. Se deixar a lista vazia, o Kivai detecta as pausas e aciona o IA para identificar as faixas.</CardDescription>
+        <CardDescription>Selecione um áudio de até 150 MB. Informe opcionalmente os pontos de início no formato MM:SS ou HH:MM:SS e os nomes das músicas. Se deixar a lista vazia, o Kivai detecta as pausas e aciona a IA para identificar as faixas.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         <ToolUploadArea
@@ -596,7 +596,7 @@ export default function SeparateAudioBySilenceClient() {
         {file && <div className="space-y-3 rounded-lg border border-border bg-muted/10 p-4">
           <div className="space-y-1">
             <h3 className="text-sm font-semibold">Lista de faixas (opcional)</h3>
-            <p className="text-xs leading-5 text-muted-foreground">Informe uma música por linha. Com horário (MM:SS ou HH:MM:SS), o Kivai usa os pontos para cortar sem chamar o IA. Somente com os nomes, o Kivai detecta as pausas e a IA identifica as músicas, associando os resultados na ordem da lista. Se deixar vazio, o Kivai detecta as pausas e o IA identifica todas as faixas.</p>
+            <p className="text-xs leading-5 text-muted-foreground">Informe uma música por linha. Com horário (MM:SS ou HH:MM:SS), o Kivai usa os pontos para cortar sem chamar a IA. Somente com os nomes, o Kivai detecta as pausas e a IA identifica as músicas, associando os resultados na ordem da lista. Se deixar vazio, o Kivai detecta as pausas e a IA identifica todas as faixas.</p>
           </div>
           <label htmlFor="pasted-lyrics" className="text-sm font-medium">Horários e nomes das músicas (ou somente os nomes)</label>
           <textarea id="pasted-lyrics" value={lyricsText} onChange={(event) => setLyricsText(event.target.value)} disabled={status === "processing"} rows={7} placeholder={"0:01 NÃO DEIXE O SAMBA MORRER\n3:53 ALÉM DA CAMA\n7:51 O QUE EU FAÇO AMANHÃ"} className="w-full resize-y rounded-md border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" />
