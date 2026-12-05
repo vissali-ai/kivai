@@ -147,7 +147,7 @@ export function isMatchingEditorialSource(requested: string, retrieved: string) 
   } catch { return false; }
 }
 
-/** Retry limitado para indisponibilidades transitórias do IA.
+/** Retry limitado para indisponibilidades transitórias da IA.
  * Respeita Retry-After quando possível e nunca ultrapassa o deadline da operação.
  * HTTP 429 permanece sob o tratamento específico de cotas.
  */
@@ -161,7 +161,7 @@ async function fetchGeminiWithTransientRetry(
 ): Promise<Response> {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const remaining = deadline - Date.now();
-    if (remaining <= 0) throw new Error("Tempo limite atingido ao comunicar com o IA.");
+    if (remaining <= 0) throw new Error("Tempo limite atingido ao comunicar com a IA.");
     let response: Response;
     try {
       response = await fetch(url, {
@@ -169,9 +169,9 @@ async function fetchGeminiWithTransientRetry(
         signal: AbortSignal.timeout(Math.max(1, Math.min(timeoutMs, remaining))),
       });
     } catch {
-      if (attempt === 1) throw new Error("Falha temporária de conexão com o IA após nova tentativa.");
+      if (attempt === 1) throw new Error("Falha temporária de conexão com a IA após nova tentativa.");
       const delay = 1_000 + Math.floor(Math.random() * 500);
-      if (delay + 500 >= deadline - Date.now()) throw new Error("Tempo limite atingido ao comunicar com o IA.");
+      if (delay + 500 >= deadline - Date.now()) throw new Error("Tempo limite atingido ao comunicar com a IA.");
       console.warn("[kivai-editorial] Falha transitória de conexão com IA; nova tentativa", { context, model, attempt: attempt + 1 });
       await new Promise<void>((resolve) => setTimeout(resolve, delay));
       continue;
@@ -197,7 +197,7 @@ async function fetchGeminiWithTransientRetry(
     });
     await new Promise<void>((resolve) => setTimeout(resolve, delay));
   }
-  throw new Error("Falha temporária de comunicação com o IA.");
+  throw new Error("Falha temporária de comunicação com a IA.");
 }
 
 async function callGeminiWithUrl(url: string, prompt: string, preferredModel?: string) {
@@ -205,10 +205,10 @@ async function callGeminiWithUrl(url: string, prompt: string, preferredModel?: s
   if (!key) throw new Error("A chave IA não está configurada.");
   const deadline = Date.now() + 65_000;
   const models = geminiCandidatesWithFallback("url", preferredModel);
-  let lastRetrievalError = "A fonte não pôde ser lida pelo IA. Confira se o artigo é público e não exige cadastro.";
+  let lastRetrievalError = "A fonte não pôde ser lida pela IA. Confira se o artigo é público e não exige cadastro.";
   for (const [index, model] of models.entries()) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
-      if (Date.now() >= deadline) throw new Error("O IA não respondeu a tempo de preparar a reportagem.");
+      if (Date.now() >= deadline) throw new Error("A IA não respondeu a tempo de preparar a reportagem.");
       let response: Response;
       try {
         response = await fetchGeminiWithTransientRetry(
@@ -227,8 +227,8 @@ async function callGeminiWithUrl(url: string, prompt: string, preferredModel?: s
       } catch (error) {
         const reason = error instanceof Error ? error.message.slice(0, 120) : "unknown";
         console.warn("[kivai-editorial] Falha ao consultar IA para leitura de URL", { model, reason });
-        if (Date.now() >= deadline) throw new Error("O IA não respondeu a tempo de preparar a reportagem.");
-        lastRetrievalError = "O serviço IA apresentou uma falha de conexão. O Kivai tentou outro modelo disponível.";
+        if (Date.now() >= deadline) throw new Error("A IA não respondeu a tempo de preparar a reportagem.");
+        lastRetrievalError = "O serviço de IA apresentou uma falha de conexão. O Kivai tentou outro modelo disponível.";
         // Uma falha de rede não deve impedir o fallback para o próximo modelo.
         break;
       }
@@ -251,26 +251,26 @@ async function callGeminiWithUrl(url: string, prompt: string, preferredModel?: s
       if (!response.ok) throw new Error("Falha ao analisar a reportagem no IA (HTTP " + response.status + ").");
       let raw: GeminiResult;
       try { raw = await response.json() as GeminiResult; }
-      catch { throw new Error("O IA retornou uma resposta inválida. Repita a geração."); }
+      catch { throw new Error("A IA retornou uma resposta inválida. Repita a geração."); }
       const candidate = raw.candidates?.[0];
       if (candidate?.finishReason !== "STOP") {
-        throw new Error("O IA interrompeu a reportagem antes de concluí-la. Repita a geração.");
+        throw new Error("A IA interrompeu a reportagem antes de concluí-la. Repita a geração.");
       }
       const matches = candidate.urlContextMetadata?.urlMetadata || [];
       if (!matches.some((item) => item.urlRetrievalStatus === "URL_RETRIEVAL_STATUS_SUCCESS" &&
         typeof item.retrievedUrl === "string" && isMatchingEditorialSource(url, item.retrievedUrl))) {
         const statuses = matches.map((item) => item.urlRetrievalStatus || "UNKNOWN");
-        // Não registrar URLs completas, texto da fonte nem o corpo do IA.
+        // Não registrar URLs completas, texto da fonte nem o corpo da IA.
         console.warn("[kivai-editorial] Leitura da fonte não confirmada", { model, statuses, metadataCount: matches.length });
         if (statuses.includes("URL_RETRIEVAL_STATUS_PAYWALL")) {
-          throw new Error("A reportagem exige assinatura ou cadastro e não pôde ser lida pelo IA.");
+          throw new Error("A reportagem exige assinatura ou cadastro e não pôde ser lida pela IA.");
         }
         if (statuses.includes("URL_RETRIEVAL_STATUS_UNSAFE")) {
-          throw new Error("O IA bloqueou o acesso à URL por segurança. Escolha outra fonte.");
+          throw new Error("A IA bloqueou o acesso à URL por segurança. Escolha outra fonte.");
         }
         lastRetrievalError = matches.some((item) => item.urlRetrievalStatus === "URL_RETRIEVAL_STATUS_SUCCESS")
-          ? "O IA retornou conteúdo de uma URL diferente da reportagem informada. Confira o redirecionamento e utilize o link direto da matéria."
-          : "O IA não confirmou a leitura do artigo. A fonte pode bloquear acesso automatizado ou o modelo não ter conseguido recuperá-la.";
+          ? "A IA retornou conteúdo de uma URL diferente da reportagem informada. Confira o redirecionamento e utilize o link direto da matéria."
+          : "A IA não confirmou a leitura do artigo. A fonte pode bloquear acesso automatizado ou o modelo não ter conseguido recuperá-la.";
         // No modo automático, tente outro modelo sem recorrer a informações não verificadas.
         // Não repita a mesma leitura falha nem contorne PAYWALL/UNSAFE.
         break;
@@ -291,7 +291,7 @@ async function callGeminiWithUrl(url: string, prompt: string, preferredModel?: s
     });
     throw new Error(lastRetrievalError + " Também não foi possível obter texto público completo da fonte diretamente.");
   }
-  let publicTextFailure = "Nenhum modelo IA conseguiu processar o texto público da reportagem.";
+  let publicTextFailure = "Nenhum modelo de IA conseguiu processar o texto público da reportagem.";
   for (const model of models) {
     if (Date.now() >= deadline) throw new Error("Tempo limite atingido para gerar a reportagem. Repita a tentativa.");
     let response: Response;
@@ -312,7 +312,7 @@ async function callGeminiWithUrl(url: string, prompt: string, preferredModel?: s
       );
     } catch (error) {
       if (Date.now() >= deadline) throw new Error("Tempo limite atingido ao processar o conteúdo público.");
-      publicTextFailure = "Falha de conexão com o IA ao processar o conteúdo público.";
+      publicTextFailure = "Falha de conexão com a IA ao processar o conteúdo público.";
       console.warn("[kivai-editorial] Falha no modelo ao processar texto público; tentando próximo modelo", {
         model, reason: error instanceof Error ? error.message.slice(0, 120) : "unknown",
       });
@@ -329,10 +329,10 @@ async function callGeminiWithUrl(url: string, prompt: string, preferredModel?: s
     if (!response.ok) throw new Error("Falha ao gerar reportagem a partir do conteúdo público (HTTP " + response.status + ").");
     let raw: GeminiResult;
     try { raw = await response.json() as GeminiResult; }
-    catch { throw new Error("O IA retornou resposta inválida ao conteúdo público."); }
+    catch { throw new Error("A IA retornou resposta inválida ao conteúdo público."); }
     const candidate = raw.candidates?.[0];
     if (candidate?.finishReason !== "STOP") {
-      throw new Error("O IA interrompeu a geração da reportagem antes de concluí-la.");
+      throw new Error("A IA interrompeu a geração da reportagem antes de concluí-la.");
     }
     const resultText = candidate.content?.parts?.filter((part) => !part.thought).map((part) => part.text || "").join("") || "";
     console.info("[kivai-editorial] Reportagem gerada com fonte HTML pública", { model });
