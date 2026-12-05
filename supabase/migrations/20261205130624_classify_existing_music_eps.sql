@@ -1,0 +1,1 @@
+UPDATE public.music_albums SET release_type = 'ep' WHERE title IN ('Psirico Experimental Volume 2', 'Psirico Experimental Volume 1', 'paGGodin na Varanda Ao Vivo') OR title ILIKE 'Delírius do Samba Ao Vivo no Pel%';

@@ -30,7 +30,7 @@ export default async function MusicPage() {
     title: album.title,
     coverUrl: album.coverUrl,
     artist: { name: album.artist.name, slug: album.artist.slug },
-    fullAudio: Boolean(album.fullAudio),
+    releaseType: album.releaseType,
     href: musicPath(prefix, album.artist.slug, album.slug),
     artistHref: musicPath(prefix, album.artist.slug),
   }));
