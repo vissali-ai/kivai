@@ -26,6 +26,7 @@ type SubmissionPayload = {
   artistPhotoKey: string;
   albumTitle: string;
   albumCoverKey: string;
+  genreId: string;
   tracks: StoredTrack[];
 };
 
