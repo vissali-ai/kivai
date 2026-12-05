@@ -9,11 +9,11 @@ export class GeminiQuotaError extends Error {
     readonly retrySeconds: number | null,
   ) {
     const message = {
-      minute: "Limite temporário de solicitações ou tokens do Gemini atingido. Aguarde um pouco e tente novamente.",
-      day: "Cota diária do Gemini esgotada neste projeto. Confira as cotas no Google AI Studio e aguarde a renovação ou ajuste o plano.",
-      zero: "A cota disponível para este modelo Gemini parece ser zero neste projeto. Confira os limites e o faturamento no Google AI Studio.",
-      spend: "O Gemini indicou especificamente uma restrição de gastos ou faturamento. Confira as informações do projeto no Google AI Studio.",
-      unknown: "O Gemini retornou HTTP 429. Verifique as cotas e o faturamento do projeto no Google AI Studio antes de repetir a solicitação.",
+      minute: "Limite temporário de solicitações ou tokens da IA atingido. Aguarde um pouco e tente novamente.",
+      day: "Cota diária da IA esgotada neste projeto. Confira os limites no painel de configuração da IA e aguarde a renovação ou ajuste o plano.",
+      zero: "A cota disponível para este modelo de IA parece ser zero neste projeto. Confira os limites e o faturamento no painel de configuração da IA.",
+      spend: "A IA indicou especificamente uma restrição de gastos ou faturamento. Confira as informações do projeto no painel de configuração da IA.",
+      unknown: "A IA retornou um limite de uso. Verifique as cotas e o faturamento do projeto no painel de configuração da IA antes de repetir a solicitação.",
     }[kind];
     super(message);
     this.name = "GeminiQuotaError";
