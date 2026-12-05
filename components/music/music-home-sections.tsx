@@ -91,12 +91,9 @@ export function MusicHomeSections({ albums, artists, genres, allAlbumsHref, allA
                       {album.coverUrl ? <Image src={album.coverUrl} alt={"Capa do álbum " + album.title} fill sizes="(max-width:640px) 19vw, 11vw" className="object-cover transition-transform group-hover:scale-[1.03]" /> : null}
                     </PageLink>
                     <div className="absolute left-2 top-2 z-10"><MusicAlbumSave albumId={album.id} albumTitle={album.title} compact /></div>
-                    <span className="absolute right-2 top-2 z-10 rounded-full border border-white/20 bg-black/75 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-white shadow-sm">{album.releaseType === "ep" ? "EP" : "Música"}</span>
-                    <div className="hidden md:block">
-                      <AlbumPlayButton artistSlug={album.artist.slug} albumSlug={album.slug} albumTitle={album.title} artistName={album.artist.name} coverUrl={album.coverUrl} />
-                    </div>
                   </div>
-                  <div className="flex justify-end md:hidden">
+                  <div className="mt-1 flex min-h-8 items-center justify-between gap-2">
+                    <span className="inline-flex min-w-0 items-center rounded-full border border-white/20 bg-black/20 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-white/95 shadow-sm">{album.releaseType === "ep" ? "EP" : "Música"}</span>
                     <AlbumPlayButton mobileOutside artistSlug={album.artist.slug} albumSlug={album.slug} albumTitle={album.title} artistName={album.artist.name} coverUrl={album.coverUrl} />
                   </div>
                   <PageLink href={album.href} className="mt-1.5 block truncate text-sm font-semibold md:text-base">{album.title}</PageLink>
