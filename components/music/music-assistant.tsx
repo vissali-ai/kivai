@@ -56,7 +56,7 @@ export function MusicAssistant() {
       const data = await response.json() as { answer?: string; sources?: Source[]; searchSuggestionsHtml?: string; error?: string };
       if (!response.ok || !data.answer) throw new Error(data.error || "Não foi possível responder agora.");
       setMessages((current) => [...current, {
-        role: "assistant",
+        role: "assistant" as const,
         content: data.answer || "",
         sources: Array.isArray(data.sources) ? data.sources : [],
         searchSuggestionsHtml: typeof data.searchSuggestionsHtml === "string" ? data.searchSuggestionsHtml : undefined,
