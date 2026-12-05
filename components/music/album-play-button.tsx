@@ -32,7 +32,7 @@ export function AlbumPlayButton({ artistSlug, albumSlug, albumTitle, artistName,
   const buttonSize = compact ? "size-7" : "size-9";
   const iconSize = compact ? "size-3.5" : "size-4";
   const positionClass = mobileOutside
-    ? "relative ml-auto mt-1 size-8 md:absolute md:bottom-2 md:right-2 md:ml-0 md:mt-0 md:" + buttonSize
+    ? "relative size-8 md:" + buttonSize
     : "absolute bottom-2 right-2 " + buttonSize;
   const surfaceClass = mobileOutside
     ? "rounded-lg border border-primary/25 bg-primary/10 text-foreground hover:bg-primary/20 md:rounded-full md:border-white/55 md:bg-black/35 md:text-white md:hover:bg-black/60"
