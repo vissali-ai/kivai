@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     ...getPageMetadata({
       title: "Divulgue sua música independente grátis | Kivai",
-      description: "Publique músicas e álbuns gratuitamente no Kivai. Apresente sua biografia e alcance ouvintes que podem conhecer sua história com o Guia gratuito de Música e Cultura.",
+      description: isStreamingHost ? "Publique músicas e álbuns gratuitamente no Kivai. Apresente sua biografia e alcance ouvintes que podem conhecer sua história com o Guia gratuito de Música e Cultura." : "Publique músicas e álbuns gratuitamente no Kivai. Envie suas faixas, capa e biografia para avaliação e alcance novos ouvintes.",
       pathname,
     }),
     keywords: [
@@ -30,7 +30,6 @@ const benefits = [
   "Você envia músicas, capa e informações do artista",
   "Todos os lançamentos passam por moderação",
   "Após a aprovação, seu álbum entra no catálogo do Kivai",
-  "O público pode conhecer sua trajetória com o Guia gratuito de Música e Cultura",
 ];
 
 export default async function DivulgueSuaMusicaPage() {
@@ -110,7 +109,7 @@ export default async function DivulgueSuaMusicaPage() {
               Qualquer pessoa pode preencher os dados e enviar as músicas, desde que tenha autorização para disponibilizar o conteúdo. Aceite os termos de distribuição; o material será revisado antes de entrar no catálogo.
             </p>
           </div>
-          <MusicSubmissionForm />
+          <MusicSubmissionForm isStreamingHost={host === "streaming.kivai.com.br"} />
         </section>
 
         <p className="mx-auto mt-8 max-w-3xl text-center text-xs leading-5 text-muted-foreground">

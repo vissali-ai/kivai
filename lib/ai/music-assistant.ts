@@ -46,7 +46,7 @@ SHOWS E APRESENTAÇÕES
 - Deixe claro quando a fonte não informar horário, preço ou disponibilidade de ingressos.`;
 
 const SHOW_INTENT = /\b(show|shows|turnê|turnes|tour|tours|apresentação|apresentações|agenda|ingresso|ingressos|ticket|tickets|festival|festivais|concerto|concertos|vai tocar|vai cantar|vem para|passa por|se apresentar|se apresenta)\b/i;
-const ARTIST_RESEARCH_INTENT = /\b(história|historia|biografia|trajetória|trajetoria|carreira|origem|influências|influencias|curiosidades|discografia|quem é|quem foi|me fale sobre|fale sobre|conte sobre|conhecer melhor|conheça melhor|de onde é|de onde veio)\b/i;
+const ARTIST_RESEARCH_INTENT = /\b(história|historia|biografia|trajetória|trajetoria|carreira|origem|influências|influencias|curiosidades|discografia|quem é|quem foi|me fale sobre|fale sobre|conte sobre|pesquise sobre|conhecer melhor|conheça melhor|de onde é|de onde veio)\b/i;
 
 export async function answerMusicAssistant(
   messages: MusicAssistantMessage[],

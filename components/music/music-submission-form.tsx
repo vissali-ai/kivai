@@ -47,7 +47,7 @@ function uploadFile(url: string, file: File, contentType: string, onProgress: (v
   });
 }
 
-export function MusicSubmissionForm() {
+export function MusicSubmissionForm({ isStreamingHost = false }: { isStreamingHost?: boolean }) {
   const [loggedIn, setLoggedIn] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [artistName, setArtistName] = useState("");
@@ -223,10 +223,12 @@ export function MusicSubmissionForm() {
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4 text-sm leading-6 text-muted-foreground">
-        <p className="font-semibold text-foreground">Conte sua história para quem vai ouvir sua música.</p>
-        <p className="mt-1">Preencha a biografia com a trajetória do artista ou da banda. Ela ficará disponível no perfil público e ajuda os ouvintes a conhecerem melhor seu trabalho. No Streaming Kivai, todos também podem usar gratuitamente o Guia de Música e Cultura para pesquisar sobre o artista que está tocando, descobrir sua história e explorar sua carreira sem sair da plataforma.</p>
-      </div>
+      {isStreamingHost ? (
+        <div className="rounded-xl border border-primary/20 bg-primary/[0.04] p-4 text-sm leading-6 text-muted-foreground">
+          <p className="font-semibold text-foreground">Conte sua história para quem vai ouvir sua música.</p>
+          <p className="mt-1">Preencha a biografia com a trajetória do artista ou da banda. Ela ficará disponível no perfil público e ajuda os ouvintes a conhecerem melhor seu trabalho. No Streaming Kivai, todos também podem usar gratuitamente o Guia de Música e Cultura para pesquisar sobre o artista que está tocando, descobrir sua história e explorar sua carreira sem sair da plataforma.</p>
+        </div>
+      ) : null}
       <div className="space-y-2">
         <label htmlFor="artist-name" className="text-sm font-medium">Artista ou banda *</label>
         <Input id="artist-name" value={artistName} onChange={event => setArtistName(event.target.value)} maxLength={120} required placeholder="Nome artístico ou da banda" />
