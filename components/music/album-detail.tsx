@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Play, Pause } from "lucide-react";
 import { useMusicPlayer } from "@/components/music/music-player-provider";
 import { MusicShareButton } from "@/components/music/music-share-button";
-import { MusicAlbumSave, MusicTrackSave } from "@/components/music/music-account-features";
+import { MusicAlbumSave, MusicPlaylistAdd, MusicTrackSave } from "@/components/music/music-account-features";
 import type { MusicCatalog } from "@/lib/music/types";
 
 export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
@@ -81,7 +81,7 @@ export function MusicAlbumDetail({ data }: { data: MusicCatalog }) {
   <span className="hidden text-[11px] tabular-nums text-muted-foreground sm:inline">{(track.playCount ?? 0).toLocaleString("pt-BR")} plays</span>
   <span className="hidden text-xs tabular-nums text-muted-foreground sm:inline">{track.durationSeconds ? Math.floor(track.durationSeconds / 60) + ":" + String(track.durationSeconds % 60).padStart(2, "0") : "—"}</span>
   <MusicShareButton compact title={track.title + " | " + artistLabel} text={"Ouça " + track.title + ", de " + artistLabel + ", no Kivai Música."} url={trackShareUrl} />
-  <MusicTrackSave trackId={track.id} trackTitle={track.title} compact />
+  <div className="flex shrink-0 items-center gap-1"><MusicPlaylistAdd trackId={track.id} /><MusicTrackSave trackId={track.id} trackTitle={track.title} compact /></div>
 </li>
               );
             })}
