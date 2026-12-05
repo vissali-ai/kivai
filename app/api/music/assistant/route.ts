@@ -71,7 +71,7 @@ export async function POST(request: Request) {
     if (error instanceof GeminiRequestError && error.status === 429) {
       return fail("O serviço está recebendo muitas solicitações neste momento. Tente novamente em alguns minutos.", 429);
     }
-    console.error("[kivai-music-assistant] request failed", error instanceof Error ? error.name : "UnknownError");
+    console.error("[kivai-music-assistant] request failed", error instanceof GeminiRequestError ? `GeminiRequestError:${error.status}` : error instanceof Error ? error.name : "UnknownError");
     return fail("Não foi possível responder agora. Tente novamente em instantes.", 503);
   }
 }

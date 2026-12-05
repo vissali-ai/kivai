@@ -10,19 +10,21 @@ export type GeminiFreeTextModel = {
 };
 export const GEMINI_FREE_TEXT_MODELS: readonly GeminiFreeTextModel[] = [
   { id: "gemini-3.8-flash", label: "IA 3.8 Flash", tasks: ["url", "text"] },
-  { id: "gemini-3.6-flash", label: "IA 3.6 Flash", tasks: ["url", "text"] },
-  { id: "gemini-3.5-flash", label: "IA 3.5 Flash", tasks: ["url", "text"] },
-  { id: "gemini-3.5-flash-lite", label: "IA 3.5 Flash-Lite", tasks: ["url", "text"] },
+  { id: "gemini-3.6-flash", label: "IA 3.6 Flash", tasks: ["search", "url", "text"] },
+  { id: "gemini-3.5-flash", label: "IA 3.5 Flash", tasks: ["search", "url", "text"] },
+  { id: "gemini-3.5-flash-lite", label: "IA 3.5 Flash-Lite", tasks: ["search", "url", "text"] },
   { id: "gemini-3.1-flash-lite", label: "IA 3.1 Flash-Lite", tasks: ["url", "text"] },
   { id: "gemini-2.5-pro", label: "IA 2.5 Pro", legacy: true, tasks: ["url", "text"] },
   { id: "gemini-2.5-flash", label: "IA 2.5 Flash", legacy: true, tasks: ["search", "url", "text"] },
   { id: "gemini-2.5-flash-lite", label: "IA 2.5 Flash-Lite", legacy: true, tasks: ["search", "url", "text"] },
 ] as const;
 
-// Pesquisa integrada ao Google Search é gratuita no 2.5 Flash / Lite
-// para projetos elegíveis. Grounding no 3.x não está no Free Tier da API.
+// Os modelos 2.5 podem retornar 404 em projetos sem histórico de uso. O Guia usa
+// modelos atuais com suporte oficial a Google Search e fallback entre versões 3.x.
+// A pesquisa 3.x requer projeto com faturamento habilitado; a tabela oficial prevê
+// 5.000 consultas gratuitas por mês, compartilhadas entre os modelos 3.x.
 export const GEMINI_DEFAULT_TEXT_MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"] as const;
-export const GEMINI_DEFAULT_SEARCH_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash"] as const;
+export const GEMINI_DEFAULT_SEARCH_MODELS = ["gemini-3.5-flash-lite", "gemini-3.6-flash"] as const;
 
 export function geminiCandidates(task: GeminiTextTask, preferred?: unknown): string[] {
   if (preferred !== undefined && preferred !== null && preferred !== "" && preferred !== "auto") {

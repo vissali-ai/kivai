@@ -116,7 +116,7 @@ export type GeminiAssistantSource = { title: string; url: string };
 
 /**
  * Gera uma resposta conversacional. A pesquisa Google só é habilitada
- * quando a pergunta exige dados atuais, como datas e locais de shows.
+ * quando a pergunta exige dados atuais, como datas e locais de shows, ou pesquisa biográfica.
  */
 export async function requestGeminiAssistantText(
   systemInstruction: string,
@@ -142,7 +142,7 @@ export async function requestGeminiAssistantText(
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemInstruction }] },
             contents: [{ role: "user", parts: [{ text: prompt }] }],
-            ...(useGoogleSearch ? { tools: [{ googleSearchRetrieval: {} }] } : {}),
+            ...(useGoogleSearch ? { tools: [{ googleSearch: {} }] } : {}),
             generationConfig: {
               temperature: useGoogleSearch ? 1 : 0.7,
               maxOutputTokens: 1200,
