@@ -2,8 +2,8 @@ import "server-only";
 
 import { plainText, sanitizePostHtml } from "@/lib/blog/sanitize";
 import { supabaseRest } from "@/lib/blog/supabase";
-import { interpretIAQuota, shortIAQuotaBackoff } from "@/lib/ai/gemini-quota";
-import { geminiCandidatesWithFallback, isIATransientFailure } from "@/lib/ai/free-models";
+import { interpretGeminiQuota, shortGeminiQuotaBackoff } from "@/lib/ai/gemini-quota";
+import { geminiCandidatesWithFallback, isGeminiTransientFailure } from "@/lib/ai/free-models";
 import { readPublicEditorialArticle } from "@/lib/blog/public-editorial-source";
 
 
@@ -236,16 +236,16 @@ async function callGeminiWithUrl(url: string, prompt: string, preferredModel?: s
         console.warn("[kivai-editorial] Modelo sem suporte ou indisponível para leitura de URL", { model, status: 404 });
         break;
       }
-      if (isIATransientFailure(response.status)) {
-        lastRetrievalError = "O serviço IA está temporariamente indisponível nos modelos disponíveis.";
+      if (isGeminiTransientFailure(response.status)) {
+        lastRetrievalError = "O serviço de IA está temporariamente indisponível nos modelos disponíveis.";
         console.warn("[kivai-editorial] Modelo IA indisponível após retry; acionando próximo modelo", {
           model, status: response.status,
         });
         break;
       }
       if (response.status === 429) {
-        const quota = await interpretIAQuota(response, "draft", model);
-        if (attempt === 0 && await shortIAQuotaBackoff(quota)) continue;
+        const quota = await interpretGeminiQuota(response, "draft", model);
+        if (attempt === 0 && await shortGeminiQuotaBackoff(quota)) continue;
         throw quota;
       }
       if (!response.ok) throw new Error("Falha ao analisar a reportagem no IA (HTTP " + response.status + ").");
@@ -318,14 +318,14 @@ async function callGeminiWithUrl(url: string, prompt: string, preferredModel?: s
       });
       continue;
     }
-    if (response.status === 404 || isIATransientFailure(response.status)) {
-      publicTextFailure = "O IA está temporariamente indisponível para processar o texto público.";
+    if (response.status === 404 || isGeminiTransientFailure(response.status)) {
+      publicTextFailure = "A IA está temporariamente indisponível para processar o texto público.";
       console.warn("[kivai-editorial] Modelo indisponível para texto público; tentando próximo modelo", {
         model, status: response.status,
       });
       continue;
     }
-    if (response.status === 429) throw await interpretIAQuota(response, "draft", model);
+    if (response.status === 429) throw await interpretGeminiQuota(response, "draft", model);
     if (!response.ok) throw new Error("Falha ao gerar reportagem a partir do conteúdo público (HTTP " + response.status + ").");
     let raw: GeminiResult;
     try { raw = await response.json() as GeminiResult; }
@@ -395,8 +395,8 @@ export async function personalizeEditorialBase(base: EditorialBase, userInstruct
     "URL DE REFERÊNCIA: " + base.sourceUrl,
   ].join("\n");
   // Reuse the already configured JSON generation module; this path does not browse new URLs.
-  const { requestIAJsonParts } = await import("@/lib/ai/gemini");
-  const response = await requestIAJsonParts(
+  const { requestGeminiJsonParts } = await import("@/lib/ai/gemini");
+  const response = await requestGeminiJsonParts(
     "Você é um editor-chefe sênior de padrão jornalístico internacional atuando para o Kivai. Siga a persona editorial, diferencie fatos de opiniões e devolva apenas JSON válido.", [{ text: prompt }], 4096, preferredModel,
   );
   const output = articleFromResult(response as GeneratedArticle, "gemini-editorial-marcus");
