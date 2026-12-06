@@ -78,6 +78,7 @@ export function MusicCatalogAdmin() {
   const [participantSearch, setParticipantSearch] = useState("");
   const [batchAlbumId, setBatchAlbumId] = useState("");
   const [batchFiles, setBatchFiles] = useState<Array<{ file: File; title: string; duration: number }>>([]);
+  const [audioFile, setAudioFile] = useState<File | null>(null);
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0, percent: 0, label: "" });
   const [selectionBusy, setSelectionBusy] = useState("");
 
@@ -147,6 +148,7 @@ export function MusicCatalogAdmin() {
 
 
   function edit(type: MusicKind, row?: MusicRow) {
+    setAudioFile(null);
     setPublishFlow(null);
     setKind(type);
     setId(row?.id ?? "");
@@ -192,15 +194,20 @@ export function MusicCatalogAdmin() {
     if (!file) return;
     setBusy(true);
     try {
-      const durationSeconds = uploadKind === "audio" ? await readAudioDuration(file) : 0;
+      if (uploadKind === "audio" && !file.name.toLowerCase().endsWith(".mp3")) throw new Error("Selecione um arquivo MP3.");
+      let durationSeconds = 0;
+      if (uploadKind === "audio") {
+        try { durationSeconds = await readAudioDuration(file); } catch { /* Metadados ausentes não bloqueiam o envio. */ }
+      }
       const mime = uploadKind === "audio" ? (file.type === "audio/mp3" ? "audio/mp3" : "audio/mpeg") : file.type;
       const prepared = await fetch("/api/admin/music", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "upload", uploadKind, mime, size: file.size }) });
       const signed = await prepared.json();
       if (!prepared.ok) throw new Error(signed.error);
       await putMusicFile(signed.uploadUrl, file, mime);
       const key = uploadKind === "audio" ? "audioUrl" : uploadKind === "photo" ? "photoUrl" : uploadKind === "genre" ? "imageUrl" : "coverUrl";
-      setFields(current => ({ ...current, [key]: signed.publicUrl, ...(uploadKind === "audio" ? { durationSeconds: String(durationSeconds), title: current.title?.trim() ? current.title : file.name.replace(/\.mp3$/i, "").replace(/[_-]+/g, " ") } : {}) }));
-      setMessage(uploadKind === "audio" ? `Upload concluído. Duração identificada: ${formatDuration(durationSeconds)}.` : "Upload concluído. Salve o cadastro para aplicar.");
+      setFields(current => ({ ...current, [key]: signed.publicUrl, ...(uploadKind === "audio" ? { ...(durationSeconds > 0 ? { durationSeconds: String(durationSeconds) } : {}), title: current.title?.trim() ? current.title : file.name.replace(/\.mp3$/i, "").replace(/[_-]+/g, " ") } : {}) }));
+      if (uploadKind === "audio") setAudioFile(null);
+      setMessage(uploadKind === "audio" ? (durationSeconds > 0 ? `Upload concluído. Duração identificada: ${formatDuration(durationSeconds)}. Agora salve o cadastro.` : "Upload concluído. Não foi possível identificar a duração automaticamente, mas o MP3 foi enviado. Salve o cadastro.") : "Upload concluído. Salve o cadastro para aplicar.");
     } catch (error) { setMessage(error instanceof Error ? error.message : "Falha no upload."); }
     finally { setBusy(false); }
   }
@@ -228,7 +235,8 @@ export function MusicCatalogAdmin() {
       const item = batchFiles[index];
       setBatchProgress({ current: index + 1, total: batchFiles.length, percent: 0, label: item.file.name });
       try {
-        const duration = item.duration || await readAudioDuration(item.file);
+        let duration = item.duration;
+        if (!duration) { try { duration = await readAudioDuration(item.file); } catch { /* A duração pode ficar pendente sem impedir o envio. */ } }
         const mime = item.file.type === "audio/mp3" ? "audio/mp3" : "audio/mpeg";
         const prepared = await fetch("/api/admin/music", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "upload", uploadKind: "audio", mime, size: item.file.size }) });
         const signed = await prepared.json();
@@ -335,7 +343,7 @@ export function MusicCatalogAdmin() {
   );
 
   const uploadField = (key: string, title: string, accept: string, uploadKind: string, square = false, banner = false) => (
-    <label className="block space-y-2 text-sm">
+    <div className="block space-y-2 text-sm">
       <span className="block font-medium">{title}</span>
       {square || banner ? (
         <div className="flex flex-wrap items-start gap-4">
@@ -351,11 +359,19 @@ export function MusicCatalogAdmin() {
       ) : (
         <>
           <span className="block text-xs text-muted-foreground">{fields[key] ? "Arquivo definido" : "Sem arquivo"}</span>
-          <Input type="file" accept={accept} multiple={uploadKind === "audio" && (publishFlow === "multiple" || publishFlow === null)} disabled={busy} onChange={event => { const selected = event.target.files; if (uploadKind === "audio" && publishFlow !== "full-ep" && publishFlow !== "single") { setBatchAlbumId(fields.albumId ?? ""); void selectBatchFiles(selected); } else { setBatchFiles([]); void upload(selected?.[0], uploadKind); } }} />
+          <Input type="file" accept={accept} multiple={uploadKind === "audio" && !(publishFlow === "full-ep" || publishFlow === "single" || Boolean(id))} disabled={busy} onChange={event => { const selected = event.currentTarget.files; if (uploadKind === "audio" && (publishFlow === "full-ep" || publishFlow === "single" || Boolean(id))) { setAudioFile(selected?.[0] ?? null); setBatchFiles([]); } else if (uploadKind === "audio") { setBatchAlbumId(fields.albumId ?? ""); void selectBatchFiles(selected); } else { void upload(selected?.[0], uploadKind); } }} />
+          {uploadKind === "audio" && (publishFlow === "full-ep" || publishFlow === "single" || Boolean(id)) && (
+            <div className="space-y-2 rounded-md bg-muted/50 p-3">
+              <p className="break-all text-xs text-muted-foreground">{audioFile ? "Selecionado: " + audioFile.name : fields[key] ? "MP3 enviado e pronto para salvar." : "Nenhum MP3 enviado."}</p>
+              <Button type="button" className="w-full" disabled={busy || !audioFile} onClick={event => { event.preventDefault(); event.stopPropagation(); void upload(audioFile ?? undefined, "audio"); }}>
+                {busy ? "Enviando MP3..." : "Enviar MP3"}
+              </Button>
+            </div>
+          )}
           <small className="block break-all text-muted-foreground">{fields[key]}</small>
         </>
       )}
-    </label>
+    </div>
   );
 
   const filteredParticipantArtists = data.artists.filter(artist => {
