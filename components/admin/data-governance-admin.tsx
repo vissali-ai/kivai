@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Activity, Archive, Database, RefreshCw, ShieldCheck, Trash2 } from "lucide-react";
+import { Activity, Archive, Database, RefreshCw, ShieldCheck, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 type InventoryItem = {
@@ -126,16 +126,21 @@ export function DataGovernanceAdmin() {
       </div>
     </>}
 
-    {selected && <div className="space-y-3 border border-amber-500/40 bg-amber-500/5 p-4" role="dialog" aria-modal="true" aria-label="Confirmar limpeza de dados temporários">
-      <div className="flex items-center gap-2"><Archive className="size-4" /><p className="font-semibold">Revisar: {selected.label}</p></div>
-      <p className="text-sm leading-5">{selected.description}</p>
-      <p className="text-sm">Registros elegíveis na prévia: <strong>{selected.count.toLocaleString("pt-BR")}</strong>. O banco revalida a condição e remove no máximo 500 por execução.</p>
-      <label className="block text-sm">Digite CONFIRMAR LIMPEZA
-        <input value={confirmation} onChange={event => setConfirmation(event.target.value)} className="mt-1 h-10 w-full rounded border border-border bg-background px-3" />
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <Button variant="destructive" disabled={loading || confirmation !== "CONFIRMAR LIMPEZA"} onClick={() => void clean()}>Executar limpeza</Button>
-        <Button variant="outline" disabled={loading} onClick={() => { setSelected(null); setConfirmation(""); }}>Cancelar</Button>
+    {selected && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4" onMouseDown={event => { if (event.target === event.currentTarget && !loading) { setSelected(null); setConfirmation(""); } }}>
+      <div className="w-full max-w-lg space-y-4 rounded-xl border border-border bg-background p-5 shadow-2xl" role="dialog" aria-modal="true" aria-labelledby="cleanup-dialog-title">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2"><Archive className="size-5 text-amber-600" /><h3 id="cleanup-dialog-title" className="text-lg font-semibold">Revisar: {selected.label}</h3></div>
+          <Button variant="ghost" size="icon" aria-label="Fechar" disabled={loading} onClick={() => { setSelected(null); setConfirmation(""); }}><X className="size-4" /></Button>
+        </div>
+        <p className="text-sm leading-6 text-muted-foreground">{selected.description}</p>
+        <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">Registros elegíveis na prévia: <strong>{selected.count.toLocaleString("pt-BR")}</strong>. O banco revalida a condição e remove no máximo 500 por execução.</div>
+        <label className="block text-sm font-medium">Digite CONFIRMAR LIMPEZA
+          <input autoFocus value={confirmation} onChange={event => setConfirmation(event.target.value)} className="mt-2 h-11 w-full rounded-lg border border-border bg-background px-3 font-normal" />
+        </label>
+        <div className="flex flex-wrap justify-end gap-2 pt-1">
+          <Button variant="outline" disabled={loading} onClick={() => { setSelected(null); setConfirmation(""); }}>Cancelar</Button>
+          <Button variant="destructive" disabled={loading || confirmation !== "CONFIRMAR LIMPEZA"} onClick={() => void clean()}>{loading ? "Executando…" : "Executar limpeza"}</Button>
+        </div>
       </div>
     </div>}
   </section>;
