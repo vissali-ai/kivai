@@ -7,6 +7,7 @@ import type { MusicAlbum, MusicArtist, MusicTrack } from "@/lib/music/types";
 import { slugify } from "@/lib/blog/slug";
 
 type MusicKind = "artist" | "album" | "track";
+type PublishFlow = "multiple" | "full-ep" | "single";
 type MusicRow = MusicArtist | MusicAlbum | MusicTrack;
 type Catalog = { artists: MusicArtist[]; albums: MusicAlbum[]; tracks: MusicTrack[]; genres: { id: string; name: string }[]; submissionArtistIds?: string[]; submissionAlbumIds?: string[] };
 type PendingDelete = { kind: MusicKind; id: string; label: string; impact: string };
@@ -67,6 +68,7 @@ export function MusicCatalogAdmin() {
   const [data, setData] = useState(blank);
   const [message, setMessage] = useState("");
   const [kind, setKind] = useState<MusicKind>("artist");
+  const [publishFlow, setPublishFlow] = useState<PublishFlow | null>(null);
   const [id, setId] = useState("");
   const [fields, setFields] = useState<Record<string, string>>({ status: "draft" });
   const [busy, setBusy] = useState(false);
@@ -145,6 +147,7 @@ export function MusicCatalogAdmin() {
 
 
   function edit(type: MusicKind, row?: MusicRow) {
+    setPublishFlow(null);
     setKind(type);
     setId(row?.id ?? "");
     setPendingDelete(null);
@@ -262,8 +265,34 @@ export function MusicCatalogAdmin() {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Falha ao salvar.");
+      if (kind === "album" && publishFlow && result.id) {
+        const flow = publishFlow;
+        setId("");
+        setKind("track");
+        setBatchAlbumId(result.id);
+        setBatchFiles([]);
+        setBatchProgress({ current: 0, total: 0, percent: 0, label: "" });
+        setFields({
+          status: fields.status ?? "draft",
+          albumId: result.id,
+          title: flow === "multiple" ? "" : String(fields.title ?? ""),
+          trackNumber: "1",
+          fullAudio: flow === "full-ep" ? "true" : "false",
+          description: "",
+        });
+        await refresh();
+        setMessage(
+          flow === "multiple"
+            ? "Álbum salvo. Agora selecione os MP3 das músicas; você pode enviar várias faixas de uma vez."
+            : flow === "full-ep"
+              ? "Lançamento salvo. Agora cadastre o áudio único do EP/LP e preencha a lista de faixas na descrição."
+              : "Single salvo. A capa cadastrada será a imagem da música. Agora selecione o MP3 da faixa."
+        );
+        return;
+      }
       setId("");
       setFields({ status: "draft" });
+      setPublishFlow(null);
       await refresh();
       setMessage("Cadastro salvo.");
     } catch (error) {
@@ -314,7 +343,7 @@ export function MusicCatalogAdmin() {
             {fields[key] ? <img src={fields[key]} alt={"Prévia: " + title} className="h-full w-full object-cover" /> : <div className="flex h-full flex-col items-center justify-center gap-2 p-3 text-center text-muted-foreground"><span className="text-3xl" aria-hidden="true">▧</span><span className="text-xs">{banner ? "Prévia horizontal 16:5" : "Prévia quadrada 1:1"}</span></div>}
           </div>
           <div className="min-w-0 flex-1 space-y-2">
-            <Input type="file" accept={accept} disabled={busy} multiple={uploadKind === "audio"} onChange={event => { const selected = event.target.files; if (uploadKind === "audio" && selected && selected.length > 1) { setBatchAlbumId(fields.albumId ?? ""); void selectBatchFiles(selected); } else { setBatchFiles([]); void upload(selected?.[0], uploadKind); } }} />
+            <Input type="file" accept={accept} disabled={busy} multiple={uploadKind === "audio" && (publishFlow === "multiple" || publishFlow === null)} onChange={event => { const selected = event.target.files; if (uploadKind === "audio" && publishFlow !== "full-ep" && publishFlow !== "single" && selected && selected.length > 1) { setBatchAlbumId(fields.albumId ?? ""); void selectBatchFiles(selected); } else { setBatchFiles([]); void upload(selected?.[0], uploadKind); } }} />
             <p className="text-xs text-muted-foreground">{banner ? "Proporção recomendada: horizontal 16:5. JPG, PNG ou WebP · até 8 MB." : "Proporção recomendada: 1:1 (quadrada). JPG, PNG ou WebP · até 8 MB."}</p>
             <small className="block break-all text-muted-foreground">{fields[key]}</small>
           </div>
@@ -322,7 +351,7 @@ export function MusicCatalogAdmin() {
       ) : (
         <>
           <span className="block text-xs text-muted-foreground">{fields[key] ? "Arquivo definido" : "Sem arquivo"}</span>
-          <Input type="file" accept={accept} multiple={uploadKind === "audio"} disabled={busy} onChange={event => { const selected = event.target.files; if (uploadKind === "audio") { setBatchAlbumId(fields.albumId ?? ""); void selectBatchFiles(selected); } else { void upload(selected?.[0], uploadKind); } }} />
+          <Input type="file" accept={accept} multiple={uploadKind === "audio" && (publishFlow === "multiple" || publishFlow === null)} disabled={busy} onChange={event => { const selected = event.target.files; if (uploadKind === "audio" && publishFlow !== "full-ep" && publishFlow !== "single") { setBatchAlbumId(fields.albumId ?? ""); void selectBatchFiles(selected); } else { setBatchFiles([]); void upload(selected?.[0], uploadKind); } }} />
           <small className="block break-all text-muted-foreground">{fields[key]}</small>
         </>
       )}
@@ -389,7 +418,25 @@ export function MusicCatalogAdmin() {
 
       <div className="space-y-4">
       <form onSubmit={save} className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
-        <h2 className="font-semibold">{id ? "Editar" : "Novo"} {kindLabels[kind]}</h2>
+        {!id && !publishFlow && <section className="space-y-3">
+          <div><h2 className="font-semibold">Como deseja publicar?</h2><p className="mt-1 text-xs text-muted-foreground">Escolha o formato. O painel abrirá as etapas necessárias usando o cadastro musical já existente.</p></div>
+          <div className="grid gap-2">
+            <button type="button" className="rounded-lg border border-border p-3 text-left transition-colors hover:border-primary hover:bg-primary/5" onClick={() => { setPublishFlow("multiple"); setKind("album"); setId(""); setFields({ status: "draft", releaseType: "ep", weeklyHighlight: "false" }); setBatchFiles([]); }}>
+              <strong className="block text-sm">Álbum com várias músicas</strong><span className="mt-1 block text-xs text-muted-foreground">Cadastre o lançamento e depois envie vários MP3s. A numeração das faixas é automática.</span>
+            </button>
+            <button type="button" className="rounded-lg border border-border p-3 text-left transition-colors hover:border-primary hover:bg-primary/5" onClick={() => { setPublishFlow("full-ep"); setKind("album"); setId(""); setFields({ status: "draft", releaseType: "ep", weeklyHighlight: "false" }); setBatchFiles([]); }}>
+              <strong className="block text-sm">EP/LP em um único áudio</strong><span className="mt-1 block text-xs text-muted-foreground">Cadastre o lançamento, envie um único MP3 e mantenha a opção de áudio completo e a lista de faixas.</span>
+            </button>
+            <button type="button" className="rounded-lg border border-border p-3 text-left transition-colors hover:border-primary hover:bg-primary/5" onClick={() => { setPublishFlow("single"); setKind("album"); setId(""); setFields({ status: "draft", releaseType: "music", weeklyHighlight: "false" }); setBatchFiles([]); }}>
+              <strong className="block text-sm">Música avulsa (Single)</strong><span className="mt-1 block text-xs text-muted-foreground">Cadastre uma música independente com imagem própria e um único MP3.</span>
+            </button>
+          </div>
+        </section>}
+        {publishFlow && !id && <div className="flex items-start justify-between gap-3 rounded-lg bg-muted/60 p-3">
+          <div><p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Fluxo selecionado</p><p className="text-sm font-medium">{publishFlow === "multiple" ? "Álbum com várias músicas" : publishFlow === "full-ep" ? "EP/LP em um único áudio" : "Música avulsa (Single)"}</p><p className="mt-1 text-xs text-muted-foreground">{kind === "album" ? "Etapa 1 de 2 · Dados do lançamento" : "Etapa 2 de 2 · Arquivo e dados da faixa"}</p></div>
+          <button type="button" className="text-xs font-medium text-primary underline underline-offset-4" onClick={() => { setPublishFlow(null); setId(""); setKind("artist"); setFields({ status: "draft" }); setBatchFiles([]); }}>Trocar fluxo</button>
+        </div>}
+        <h2 className="font-semibold">{id ? "Editar" : publishFlow ? (kind === "album" ? "Dados do lançamento" : "Dados da faixa") : "Novo"} {publishFlow ? "" : kindLabels[kind]}</h2>
         {kind === "artist" ? <>{label("name", "Nome")}{label("slug", "Slug")}<label className="block space-y-1 text-sm">Estilo musical<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.genreId ?? ""} onChange={event => setFields(current => ({ ...current, genreId: event.target.value }))}><option value="">Sem estilo definido</option>{data.genres.map(genre => <option key={genre.id} value={genre.id}>{genre.name}</option>)}</select></label>{label("bio", "Biografia")}{label("contactWhatsapp", "WhatsApp para contratação")}{label("contactMessage", "Mensagem inicial para WhatsApp")}{uploadField("photoUrl", "Foto principal do artista", "image/jpeg,image/png,image/webp", "photo", true)}</> : null}
         {kind === "album" ? <>
           <label className="block space-y-1 text-sm">Artista<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.artistId ?? ""} onChange={event => setFields(current => ({ ...current, artistId: event.target.value, artistIds: [...new Set([...(current.artistIds ?? current.artistId ?? "").split(",").filter(Boolean), event.target.value])].join(",") }))}><option value="">Selecione...</option>{data.artists.map(artist => <option key={artist.id} value={artist.id}>{artist.name}</option>)}</select></label>
@@ -447,7 +494,7 @@ export function MusicCatalogAdmin() {
         </> : null}
         {kind === "track" ? <>
           <label className="block space-y-1 text-sm">Álbum<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.albumId ?? ""} onChange={event => setFields(current => ({ ...current, albumId: event.target.value }))}><option value="">Selecione...</option>{data.albums.map(album => <option key={album.id} value={album.id}>{data.artists.find(artist => artist.id === album.artistId)?.name ?? "Artista"} · {album.title}</option>)}</select></label>
-          {label("title", "Título da faixa")}{label("slug", "URL personalizada (slug)")}<p className="text-xs text-muted-foreground">Gerado automaticamente pelo título. Pode ser personalizado; o sistema evita URLs duplicadas dentro do álbum.</p><p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">Para manter as reproduções, edite esta faixa e substitua o MP3 no mesmo cadastro. Se excluir e recriar, o histórico será restaurado quando artista, álbum e título coincidirem. O histórico de uma faixa excluída antes desta proteção não pode ser recuperado.</p><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fields.fullAudio === "true"} onChange={event => setFields(current => ({ ...current, fullAudio: String(event.target.checked) }))} />Este áudio contém um EP/LP completo</label>{fields.fullAudio === "true" && <label className="block space-y-1 text-sm"><span>Descrição do áudio completo</span><textarea rows={8} maxLength={8000} value={fields.description ?? ""} onChange={event => setFields(current => ({ ...current, description: event.target.value }))} placeholder={"EP/LP: nome do lançamento\nArtista: nome do artista\n\nFAIXAS:\n01. Nome da música\n02. Nome da música\n\nCréditos e outras informações..."} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label>}<p className="text-xs text-muted-foreground">A duração é identificada automaticamente pelo MP3.</p>{uploadField("audioUrl", "Arquivo(s) MP3 · até 100 MB por arquivo", "audio/mpeg,.mp3", "audio")}<p className="text-xs text-muted-foreground">Você pode selecionar um ou vários arquivos MP3 de uma só vez. Os títulos são preenchidos pelos nomes dos arquivos e a numeração continua automaticamente.</p>{batchFiles.length > 0 && <div className="space-y-3 rounded-lg border border-border p-3"><p className="text-sm font-medium">{batchFiles.length} arquivo(s) selecionado(s) para este álbum</p><div className="max-h-48 space-y-2 overflow-auto">{batchFiles.map((item,index)=><div key={item.file.name+index} className="grid grid-cols-[1fr_auto] items-center gap-2"><Input aria-label={`Título da faixa ${index+1}`} value={item.title} onChange={event=>setBatchFiles(current=>current.map((entry,i)=>i===index?{...entry,title:event.target.value}:entry))}/><small className="text-muted-foreground">{item.duration?formatDuration(item.duration):"Duração não lida"}</small></div>)}</div>{batchProgress.total>0&&<div className="space-y-1"><div className="flex justify-between text-xs"><span>{batchProgress.label||"Processamento"}</span><span>{batchProgress.current}/{batchProgress.total} · {batchProgress.percent}%</span></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{width:`${batchProgress.percent}%`}}/></div></div>}<Button type="button" className="w-full" disabled={busy||!fields.albumId||!batchFiles.length} onClick={()=>void uploadBatch()}>{busy?"Enviando músicas...":`Enviar ${batchFiles.length} música(s)`}</Button></div>}
+          {label("title", "Título da faixa")}{label("slug", "URL personalizada (slug)")}<p className="text-xs text-muted-foreground">Gerado automaticamente pelo título. Pode ser personalizado; o sistema evita URLs duplicadas dentro do álbum.</p><p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">Para manter as reproduções, edite esta faixa e substitua o MP3 no mesmo cadastro. Se excluir e recriar, o histórico será restaurado quando artista, álbum e título coincidirem. O histórico de uma faixa excluída antes desta proteção não pode ser recuperado.</p><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fields.fullAudio === "true"} onChange={event => setFields(current => ({ ...current, fullAudio: String(event.target.checked) }))} />Este áudio contém um EP/LP completo</label>{fields.fullAudio === "true" && <label className="block space-y-1 text-sm"><span>Descrição do áudio completo</span><textarea rows={8} maxLength={8000} value={fields.description ?? ""} onChange={event => setFields(current => ({ ...current, description: event.target.value }))} placeholder={"EP/LP: nome do lançamento\nArtista: nome do artista\n\nFAIXAS:\n01. Nome da música\n02. Nome da música\n\nCréditos e outras informações..."} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" /></label>}<p className="text-xs text-muted-foreground">A duração é identificada automaticamente pelo MP3.</p>{uploadField("audioUrl", "Arquivo(s) MP3 · até 100 MB por arquivo", "audio/mpeg,.mp3", "audio")}<p className="text-xs text-muted-foreground">{publishFlow === "multiple" || publishFlow === null ? "Você pode selecionar um ou vários arquivos MP3 de uma só vez. Os títulos são preenchidos pelos nomes dos arquivos e a numeração continua automaticamente." : "Neste fluxo, selecione somente um arquivo MP3. A duração será identificada automaticamente."}</p>{batchFiles.length > 0 && <div className="space-y-3 rounded-lg border border-border p-3"><p className="text-sm font-medium">{batchFiles.length} arquivo(s) selecionado(s) para este álbum</p><div className="max-h-48 space-y-2 overflow-auto">{batchFiles.map((item,index)=><div key={item.file.name+index} className="grid grid-cols-[1fr_auto] items-center gap-2"><Input aria-label={`Título da faixa ${index+1}`} value={item.title} onChange={event=>setBatchFiles(current=>current.map((entry,i)=>i===index?{...entry,title:event.target.value}:entry))}/><small className="text-muted-foreground">{item.duration?formatDuration(item.duration):"Duração não lida"}</small></div>)}</div>{batchProgress.total>0&&<div className="space-y-1"><div className="flex justify-between text-xs"><span>{batchProgress.label||"Processamento"}</span><span>{batchProgress.current}/{batchProgress.total} · {batchProgress.percent}%</span></div><div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{width:`${batchProgress.percent}%`}}/></div></div>}<Button type="button" className="w-full" disabled={busy||!fields.albumId||!batchFiles.length} onClick={()=>void uploadBatch()}>{busy?"Enviando músicas...":`Enviar ${batchFiles.length} música(s)`}</Button></div>}
         </> : null}
         <label className="block space-y-1 text-sm">Publicação<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.status ?? "draft"} onChange={event => setFields(current => ({ ...current, status: event.target.value }))}><option value="draft">Rascunho</option><option value="published">Publicado</option><option value="archived">Arquivado</option></select></label>
         {kind !== "track" && <><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fields.indexable === "true"} onChange={event => setFields(current => ({ ...current, indexable: String(event.target.checked) }))} />Indexável</label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={fields.includeInSitemap === "true"} onChange={event => setFields(current => ({ ...current, includeInSitemap: String(event.target.checked) }))} />Incluir no sitemap</label></>}
