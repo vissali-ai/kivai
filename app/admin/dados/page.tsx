@@ -2,6 +2,7 @@ import { Database, HardDrive, Layers3, Image, Activity, Wrench } from "lucide-re
 import { VideoStudyStorageAdmin } from "@/components/admin/video-study-storage-admin";
 import { MediaStorageAdmin } from "@/components/admin/media-storage-admin";
 import { SavedProjectsStorageAdmin } from "@/components/admin/saved-projects-storage-admin";
+import { DataGovernanceAdmin } from "@/components/admin/data-governance-admin";
 import { supabaseRest } from "@/lib/blog/supabase";
 import Link from "next/link";
 
@@ -40,7 +41,7 @@ export default async function AdminDataPage() {
         <p className="font-medium text-foreground">A reativação das vendas e cobranças só deve acontecer depois da apresentação das recomendações e da sua autorização para a etapa final.</p>
       </div>
     </section>
-    <header><p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Sistema</p><h1 className="mt-1 text-3xl font-semibold">Dados e armazenamento</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Monitore o banco e os arquivos. Consulte os dados guardados e remova definitivamente itens que não precisam mais existir. Cobranças e registros financeiros são preservados.</p></header>
+    <header><p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Sistema</p><h1 className="mt-1 text-3xl font-semibold">Dados e armazenamento</h1></header>
     {error ? <p role="status" className="border border-amber-500/30 bg-amber-500/5 p-4 text-sm">Não foi possível consultar as métricas agora. Atualize a página mais tarde.</p> : null}
     {capacity ? <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumo de armazenamento">
       {[
@@ -63,6 +64,7 @@ export default async function AdminDataPage() {
         <a className="mt-3 inline-flex text-sm font-medium text-primary underline" href="/admin/blog/manutencao">Abrir painel de manutenção</a>
       </section>
     </section>
+    <DataGovernanceAdmin />
     <MediaStorageAdmin />
     <SavedProjectsStorageAdmin />
     <VideoStudyStorageAdmin />
