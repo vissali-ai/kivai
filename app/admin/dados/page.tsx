@@ -27,6 +27,19 @@ export default async function AdminDataPage() {
   try { capacity = await supabaseRest<Capacity>("rpc/kivai_admin_capacity_metrics", { method: "POST", body: "{}" }); }
   catch { error = true; }
   return <main className="space-y-6">
+    <section aria-labelledby="reactivate-monetization" className="border-2 border-primary/30 bg-primary/[0.04] p-5 sm:p-6">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Comando importante · reativação comercial</p>
+      <h2 id="reactivate-monetization" className="mt-2 text-xl font-semibold">Quando quiser voltar a vender os planos</h2>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Envie esta frase no ChatGPT para iniciar a revisão completa do Kivai antes de reativar a monetização:</p>
+      <div className="mt-4 inline-flex max-w-full items-center border border-primary/30 bg-background px-4 py-3">
+        <code className="break-words text-sm font-bold tracking-wide text-primary sm:text-base">REATIVAR MONETIZAÇÃO</code>
+      </div>
+      <div className="mt-4 space-y-2 text-sm leading-6 text-muted-foreground">
+        <p>Esse comando deve revisar o projeto inteiro, identificar ferramentas e funcionalidades com potencial de gerar valor nos planos Pro e Agency e recomendar como distribuir os recursos entre os planos.</p>
+        <p>A análise deve considerar utilidade para o usuário, diferenciação entre planos, potencial de recorrência, custos de operação, consumo de IA, limitações técnicas e oportunidades de novas funcionalidades. Também deve verificar os fluxos de assinatura e pagamento.</p>
+        <p className="font-medium text-foreground">A reativação das vendas e cobranças só deve acontecer depois da apresentação das recomendações e da sua autorização para a etapa final.</p>
+      </div>
+    </section>
     <header><p className="text-xs font-semibold uppercase tracking-[0.2em] text-primary">Sistema</p><h1 className="mt-1 text-3xl font-semibold">Dados e armazenamento</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">Monitore o banco e os arquivos. Consulte os dados guardados e remova definitivamente itens que não precisam mais existir. Cobranças e registros financeiros são preservados.</p></header>
     {error ? <p role="status" className="border border-amber-500/30 bg-amber-500/5 p-4 text-sm">Não foi possível consultar as métricas agora. Atualize a página mais tarde.</p> : null}
     {capacity ? <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumo de armazenamento">
