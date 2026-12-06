@@ -79,6 +79,8 @@ export function MusicCatalogAdmin() {
   const [batchAlbumId, setBatchAlbumId] = useState("");
   const [batchFiles, setBatchFiles] = useState<Array<{ file: File; title: string; duration: number }>>([]);
   const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [audioUploadProgress, setAudioUploadProgress] = useState(0);
+  const [audioUploadStage, setAudioUploadStage] = useState("");
   const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0, percent: 0, label: "" });
   const [selectionBusy, setSelectionBusy] = useState("");
 
@@ -149,6 +151,8 @@ export function MusicCatalogAdmin() {
 
   function edit(type: MusicKind, row?: MusicRow) {
     setAudioFile(null);
+    setAudioUploadProgress(0);
+    setAudioUploadStage("");
     setPublishFlow(null);
     setKind(type);
     setId(row?.id ?? "");
@@ -193,6 +197,11 @@ export function MusicCatalogAdmin() {
   async function upload(file?: File, uploadKind = "image") {
     if (!file) return;
     setBusy(true);
+    if (uploadKind === "audio") {
+      setAudioUploadProgress(0);
+      setAudioUploadStage("Preparando o envio do MP3...");
+      setMessage("");
+    }
     try {
       if (uploadKind === "audio" && !file.name.toLowerCase().endsWith(".mp3")) throw new Error("Selecione um arquivo MP3.");
       let durationSeconds = 0;
@@ -202,13 +211,23 @@ export function MusicCatalogAdmin() {
       const mime = uploadKind === "audio" ? (file.type === "audio/mp3" ? "audio/mp3" : "audio/mpeg") : file.type;
       const prepared = await fetch("/api/admin/music", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "upload", uploadKind, mime, size: file.size }) });
       const signed = await prepared.json();
-      if (!prepared.ok) throw new Error(signed.error);
-      await putMusicFile(signed.uploadUrl, file, mime);
+      if (!prepared.ok) throw new Error(signed.error ?? "Não foi possível preparar o upload (HTTP " + prepared.status + ").");
+      if (!signed.uploadUrl || !signed.publicUrl) throw new Error("O servidor não retornou os endereços de envio e reprodução do MP3.");
+      if (uploadKind === "audio") setAudioUploadStage("Enviando arquivo ao Cloudflare R2...");
+      await putMusicFile(signed.uploadUrl, file, mime, uploadKind === "audio" ? percent => setAudioUploadProgress(percent) : undefined);
+      if (uploadKind === "audio") {
+        setAudioUploadProgress(100);
+        setAudioUploadStage("MP3 enviado ao armazenamento. Agora clique em Salvar para gravar o cadastro.");
+      }
       const key = uploadKind === "audio" ? "audioUrl" : uploadKind === "photo" ? "photoUrl" : uploadKind === "genre" ? "imageUrl" : "coverUrl";
       setFields(current => ({ ...current, [key]: signed.publicUrl, ...(uploadKind === "audio" ? { ...(durationSeconds > 0 ? { durationSeconds: String(durationSeconds) } : {}), title: current.title?.trim() ? current.title : file.name.replace(/\.mp3$/i, "").replace(/[_-]+/g, " ") } : {}) }));
       if (uploadKind === "audio") setAudioFile(null);
       setMessage(uploadKind === "audio" ? (durationSeconds > 0 ? `Upload concluído. Duração identificada: ${formatDuration(durationSeconds)}. Agora salve o cadastro.` : "Upload concluído. Não foi possível identificar a duração automaticamente, mas o MP3 foi enviado. Salve o cadastro.") : "Upload concluído. Salve o cadastro para aplicar.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Falha no upload."); }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "Falha desconhecida no upload.";
+      if (uploadKind === "audio") setAudioUploadStage("Falha no envio: " + detail);
+      setMessage(detail);
+    }
     finally { setBusy(false); }
   }
 
@@ -362,10 +381,19 @@ export function MusicCatalogAdmin() {
           <Input type="file" accept={accept} multiple={uploadKind === "audio" && !(publishFlow === "full-ep" || publishFlow === "single" || Boolean(id))} disabled={busy} onChange={event => { const selected = event.currentTarget.files; if (uploadKind === "audio" && (publishFlow === "full-ep" || publishFlow === "single" || Boolean(id))) { setAudioFile(selected?.[0] ?? null); setBatchFiles([]); } else if (uploadKind === "audio") { setBatchAlbumId(fields.albumId ?? ""); void selectBatchFiles(selected); } else { void upload(selected?.[0], uploadKind); } }} />
           {uploadKind === "audio" && (publishFlow === "full-ep" || publishFlow === "single" || Boolean(id)) && (
             <div className="space-y-2 rounded-md bg-muted/50 p-3">
-              <p className="break-all text-xs text-muted-foreground">{audioFile ? "Selecionado: " + audioFile.name : fields[key] ? "MP3 enviado e pronto para salvar." : "Nenhum MP3 enviado."}</p>
+              <p className="break-all text-xs text-muted-foreground">{audioFile ? "Selecionado: " + audioFile.name : fields[key] ? "MP3 enviado. Salve o cadastro para concluir." : "Nenhum MP3 enviado."}</p>
               <Button type="button" className="w-full" disabled={busy || !audioFile} onClick={event => { event.preventDefault(); event.stopPropagation(); void upload(audioFile ?? undefined, "audio"); }}>
-                {busy ? "Enviando MP3..." : "Enviar MP3"}
+                {busy ? "Enviando MP3... " + audioUploadProgress + "%" : "Enviar MP3"}
               </Button>
+              {(audioUploadStage || audioUploadProgress > 0) && (
+                <div className="space-y-1" role="status" aria-live="polite">
+                  <div className="flex justify-between gap-2 text-xs text-muted-foreground">
+                    <span>{audioUploadStage}</span>
+                    {busy && <span>{audioUploadProgress}%</span>}
+                  </div>
+                  {busy && <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all" style={{ width: audioUploadProgress + "%" }} /></div>}
+                </div>
+              )}
             </div>
           )}
           <small className="block break-all text-muted-foreground">{fields[key]}</small>
