@@ -148,6 +148,7 @@ export function MusicCatalogAdmin() {
 
 
   function edit(type: MusicKind, row?: MusicRow) {
+    setAudioFile(null);
     setPublishFlow(null);
     setKind(type);
     setId(row?.id ?? "");
@@ -342,7 +343,7 @@ export function MusicCatalogAdmin() {
   );
 
   const uploadField = (key: string, title: string, accept: string, uploadKind: string, square = false, banner = false) => (
-    <label className="block space-y-2 text-sm">
+    <div className="block space-y-2 text-sm">
       <span className="block font-medium">{title}</span>
       {square || banner ? (
         <div className="flex flex-wrap items-start gap-4">
@@ -370,7 +371,7 @@ export function MusicCatalogAdmin() {
           <small className="block break-all text-muted-foreground">{fields[key]}</small>
         </>
       )}
-    </label>
+    </div>
   );
 
   const filteredParticipantArtists = data.artists.filter(artist => {
