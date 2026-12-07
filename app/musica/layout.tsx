@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { MusicPlayerProvider } from "@/components/music/music-player-provider";
+import { MusicSubmissionPopup } from "@/components/music/music-submission-popup";
 import { getCmsHubMetadata, getPageMetadata } from "@/lib/seo";
 import { listWeeklyHighlightAlbums } from "@/lib/music/repository";
 import { headers } from "next/headers";
@@ -52,6 +53,7 @@ export default async function MusicLayout({ children }: { children: React.ReactN
   return (
     <MusicPlayerProvider isStreamingHost={isStreamingHost} initialQueue={initialQueue}>
       {children}
+      {isStreamingHost ? <MusicSubmissionPopup /> : null}
     </MusicPlayerProvider>
   );
 }
