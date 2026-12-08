@@ -75,7 +75,7 @@ export function MusicCatalogAdmin() {
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [catalogSearch, setCatalogSearch] = useState("");
   const [artistPage, setArtistPage] = useState(1);
-  const [participantSearch, setParticipantSearch] = useState("");
+  const [artistAlbumSearch, setArtistAlbumSearch] = useState("");
   const [batchAlbumId, setBatchAlbumId] = useState("");
   const [batchFiles, setBatchFiles] = useState<Array<{ file: File; title: string; duration: number }>>([]);
   const [audioFile, setAudioFile] = useState<File | null>(null);
@@ -158,12 +158,14 @@ export function MusicCatalogAdmin() {
     setId(row?.id ?? "");
     setPendingDelete(null);
     if (!row) {
-      setFields({ status: type === "track" ? "published" : "draft", ...(type === "album" ? { weeklyHighlight: "false", releaseType: "music" } : {}), ...(type === "track" ? { trackNumber: String(data.tracks.length + 1) } : {}) });
+      setArtistAlbumSearch("");
+      setFields({ status: type === "track" ? "published" : "draft", ...(type === "artist" ? { albumIds: "" } : {}), ...(type === "album" ? { weeklyHighlight: "false", releaseType: "music" } : {}), ...(type === "track" ? { trackNumber: String(data.tracks.length + 1) } : {}) });
       return;
     }
     const values = row as unknown as Record<string, unknown>;
     const mapped = Object.fromEntries(Object.entries(values).filter(([, value]) => value !== null && value !== undefined && !Array.isArray(value)).map(([key, value]) => [key, String(value)]));
-    if (type === "album") { const album = row as MusicAlbum; mapped.artistIds = (album.artistIds ?? [album.artistId]).join(","); mapped.artistSlugs = JSON.stringify(album.artistSlugs ?? Object.fromEntries((album.artistIds ?? [album.artistId]).map(artistId => [artistId, album.slug]))); }
+    if (type === "artist") { const artist = row as MusicArtist; mapped.albumIds = data.albums.filter(album => (album.artistIds ?? [album.artistId]).includes(artist.id)).map(album => album.id).join(","); }
+    setArtistAlbumSearch("");
     setFields(mapped);
   }
 
@@ -288,7 +290,7 @@ export function MusicCatalogAdmin() {
       const response = await fetch("/api/admin/music", {
         method: id ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...fields, ...(kind === "album" ? { artistIds: (fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean), artistSlugs: (() => { try { return JSON.parse(fields.artistSlugs ?? "{}"); } catch { return {}; } })() } : {}), id, kind }),
+        body: JSON.stringify({ ...fields, ...(kind === "artist" ? { albumIds: (fields.albumIds ?? "").split(",").filter(Boolean) } : {}), id, kind }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? "Falha ao salvar.");
@@ -402,11 +404,12 @@ export function MusicCatalogAdmin() {
     </div>
   );
 
-  const filteredParticipantArtists = data.artists.filter(artist => {
-    const term = participantSearch.trim().toLocaleLowerCase("pt-BR");
+  const filteredArtistAlbums = data.albums.filter(album => {
+    const term = artistAlbumSearch.trim().toLocaleLowerCase("pt-BR");
     if (!term) return true;
-    const genreName = data.genres.find(genre => genre.id === artist.genreId)?.name ?? "";
-    return artist.name.toLocaleLowerCase("pt-BR").includes(term) || genreName.toLocaleLowerCase("pt-BR").includes(term);
+    const primaryArtist = data.artists.find(artist => artist.id === album.artistId)?.name ?? "";
+    return album.title.toLocaleLowerCase("pt-BR").includes(term)
+      || primaryArtist.toLocaleLowerCase("pt-BR").includes(term);
   });
 
   const filteredArtists = data.artists.filter(artist => {
@@ -434,7 +437,7 @@ export function MusicCatalogAdmin() {
           const albums = data.albums.filter(album => (album.artistIds ?? [album.artistId]).includes(artist.id));
           const tracksCount = data.tracks.filter(track => albums.some(album => album.id === track.albumId)).length;
           return <details key={artist.id} className="rounded-xl border border-border bg-card p-3">
-            <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span><strong>{artist.name}</strong>{data.submissionArtistIds?.includes(artist.id) && <small className="ml-2 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">Envio de artista</small>}<small className="ml-2 text-muted-foreground">{albums.length} álbuns · {tracksCount} músicas · {data.tracks.filter(track => albums.some(album => album.id === track.albumId)).reduce((total, track) => total + (track.playCount ?? 0), 0).toLocaleString("pt-BR")} plays</small></span><span className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();edit("artist",artist);}}>Editar</Button><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();setId("");setKind("album");setFields({status:"draft",artistId:artist.id});}}>Novo álbum</Button><Button type="button" size="sm" variant="destructive" onClick={event => {event.preventDefault();event.stopPropagation();askDelete("artist",artist);}}>Excluir artista</Button></span></summary>
+            <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span><strong>{artist.name}</strong>{data.submissionArtistIds?.includes(artist.id) && <small className="ml-2 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">Envio de artista</small>}<small className="ml-2 text-muted-foreground">{albums.length} álbuns · {tracksCount} músicas · {data.tracks.filter(track => albums.some(album => album.id === track.albumId)).reduce((total, track) => total + (track.playCount ?? 0), 0).toLocaleString("pt-BR")} plays</small></span><span className="flex gap-2"><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();edit("artist",artist);}}>Editar</Button><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();edit("artist",artist);}}>Associar álbuns</Button><Button type="button" size="sm" variant="outline" onClick={event => {event.preventDefault();setId("");setKind("album");setFields({status:"draft",artistId:artist.id});}}>Novo álbum</Button><Button type="button" size="sm" variant="destructive" onClick={event => {event.preventDefault();event.stopPropagation();askDelete("artist",artist);}}>Excluir artista</Button></span></summary>
             <div className="mt-3 space-y-2 border-l pl-3">{albums.map(album => {
               const tracks = data.tracks.filter(track => track.albumId === album.id).sort((a,b)=>a.trackNumber-b.trackNumber);
               return <details key={album.id} className="rounded-lg border border-border/70 p-3"><summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2"><span className="min-w-0"><strong className="text-sm">{album.title}</strong>{data.submissionAlbumIds?.includes(album.id) && <small className="ml-2 rounded-full border border-primary/30 bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">Envio de artista</small>}<small className="ml-2 text-muted-foreground">{tracks.length} músicas · {tracks.reduce((total, track) => total + (track.playCount ?? 0), 0).toLocaleString("pt-BR")} plays · {statusLabels[album.status]}</small></span><span className="flex flex-wrap items-center gap-2"><label className="flex items-center gap-1.5 whitespace-nowrap text-xs" onClick={event => event.stopPropagation()}><input type="checkbox" checked={Boolean(album.weeklyHighlightOrder)} disabled={Boolean(selectionBusy)} onChange={event => void updateSelection("weeklyHighlight", album.id, event.target.checked)} />Destaque da Semana</label><Button type="button" size="sm" variant="outline" onClick={event=>{event.preventDefault();edit("album",album);}}>Editar álbum</Button><Button type="button" size="sm" variant="destructive" onClick={event=>{event.preventDefault();event.stopPropagation();askDelete("album",album);}}>Excluir álbum</Button><Button type="button" size="sm" variant="outline" onClick={event => {
@@ -481,59 +484,36 @@ export function MusicCatalogAdmin() {
           <button type="button" className="text-xs font-medium text-primary underline underline-offset-4" onClick={() => { setPublishFlow(null); setId(""); setKind("artist"); setFields({ status: "draft" }); setBatchFiles([]); }}>Trocar fluxo</button>
         </div>}
         <h2 className="font-semibold">{id ? "Editar" : publishFlow ? (kind === "album" ? "Dados do lançamento" : "Dados da faixa") : "Novo"} {publishFlow ? "" : kindLabels[kind]}</h2>
-        {kind === "artist" ? <>{label("name", "Nome")}{label("slug", "Slug")}<label className="block space-y-1 text-sm">Estilo musical<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.genreId ?? ""} onChange={event => setFields(current => ({ ...current, genreId: event.target.value }))}><option value="">Sem estilo definido</option>{data.genres.map(genre => <option key={genre.id} value={genre.id}>{genre.name}</option>)}</select></label>{label("bio", "Biografia")}{label("contactWhatsapp", "WhatsApp para contratação")}{label("contactMessage", "Mensagem inicial para WhatsApp")}{uploadField("photoUrl", "Foto principal do artista", "image/jpeg,image/png,image/webp", "photo", true)}</> : null}
+        {kind === "artist" ? <>{label("name", "Nome")}{label("slug", "Slug")}<label className="block space-y-1 text-sm">Estilo musical<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.genreId ?? ""} onChange={event => setFields(current => ({ ...current, genreId: event.target.value }))}><option value="">Sem estilo definido</option>{data.genres.map(genre => <option key={genre.id} value={genre.id}>{genre.name}</option>)}</select></label>{label("bio", "Biografia")}{label("contactWhatsapp", "WhatsApp para contratação")}{label("contactMessage", "Mensagem inicial para WhatsApp")}{uploadField("photoUrl", "Foto principal do artista", "image/jpeg,image/png,image/webp", "photo", true)}
+          {id ? <fieldset className="space-y-2 rounded-lg border border-border p-3">
+            <legend className="px-1 text-sm font-medium">Álbuns associados</legend>
+            <p className="text-xs text-muted-foreground">Marque os álbuns dos quais este artista também participa. Os álbuns em que ele é o artista principal ficam selecionados automaticamente.</p>
+            <Input value={artistAlbumSearch} onChange={event => setArtistAlbumSearch(event.target.value)} placeholder="Buscar álbum ou artista principal..." aria-label="Buscar álbuns para associar ao artista" />
+            <div className="max-h-72 space-y-2 overflow-y-auto rounded-md border border-border/70 p-2">
+              {filteredArtistAlbums.map(album => {
+                const primary = album.artistId === id;
+                const selectedIds = (fields.albumIds ?? "").split(",").filter(Boolean);
+                const selected = primary || selectedIds.includes(album.id);
+                const primaryName = data.artists.find(artist => artist.id === album.artistId)?.name ?? "Artista não identificado";
+                return <label key={album.id} className="flex min-w-0 items-start gap-2 rounded-md p-2 text-sm hover:bg-muted/50">
+                  <input type="checkbox" className="mt-1 shrink-0" checked={selected} disabled={primary} onChange={event => setFields(current => {
+                    const currentIds = (current.albumIds ?? "").split(",").filter(Boolean);
+                    const nextIds = event.target.checked ? [...new Set([...currentIds, album.id])] : currentIds.filter(value => value !== album.id);
+                    return { ...current, albumIds: nextIds.join(",") };
+                  })} />
+                  <span className="min-w-0">
+                    <span className="block font-medium">{album.title}</span>
+                    <span className="block text-xs text-muted-foreground">{primaryName}{primary ? " · Artista principal" : ""}</span>
+                  </span>
+                </label>;
+              })}
+              {!filteredArtistAlbums.length && <p className="py-4 text-center text-xs text-muted-foreground">Nenhum álbum encontrado.</p>}
+            </div>
+            <p className="text-xs text-muted-foreground">As associações existentes são preservadas. Você pode desmarcar somente os álbuns em que este artista participa como convidado.</p>
+          </fieldset> : <p className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground">Salve o cadastro do artista primeiro. Depois, edite-o para associar álbuns existentes.</p>}
+        </> : null}
         {kind === "album" ? <>
-          <label className="block space-y-1 text-sm">Artista<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.artistId ?? ""} onChange={event => setFields(current => ({ ...current, artistId: event.target.value, artistIds: [...new Set([...(current.artistIds ?? current.artistId ?? "").split(",").filter(Boolean), event.target.value])].join(",") }))}><option value="">Selecione...</option>{data.artists.map(artist => <option key={artist.id} value={artist.id}>{artist.name}</option>)}</select></label>
-          <fieldset className="space-y-2 rounded-lg border border-border p-3">
-            <legend className="px-1 text-sm font-medium">Artistas participantes</legend>
-            <Input
-              value={participantSearch}
-              onChange={event => setParticipantSearch(event.target.value)}
-              placeholder="Buscar por nome do artista ou estilo musical..."
-              aria-label="Buscar artistas participantes por nome ou estilo musical"
-            />
-            {participantSearch.trim() ? (
-              <>
-                <p className="text-xs text-muted-foreground">
-                  {filteredParticipantArtists.length} artista(s) encontrado(s).
-                </p>
-                <div className="grid max-h-72 gap-2 overflow-y-auto sm:grid-cols-2">
-                  {filteredParticipantArtists.map(artist => {
-                    const selected = (fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean).includes(artist.id);
-                    const genreName = data.genres.find(genre => genre.id === artist.genreId)?.name;
-                    return <label key={artist.id} className="flex min-w-0 items-start gap-2 text-sm">
-                      <input type="checkbox" className="mt-1 shrink-0" checked={selected || fields.artistId === artist.id} disabled={fields.artistId === artist.id} onChange={event => setFields(current => {
-                        const currentIds = (current.artistIds ?? current.artistId ?? "").split(",").filter(Boolean);
-                        const nextIds = event.target.checked ? [...new Set([...currentIds, artist.id])] : currentIds.filter(value => value !== artist.id);
-                        const slugs = (() => { try { return JSON.parse(current.artistSlugs ?? "{}") as Record<string,string>; } catch { return {}; } })(); if (event.target.checked && !slugs[artist.id]) slugs[artist.id] = current.slug ?? ""; return { ...current, artistIds: nextIds.join(","), artistSlugs: JSON.stringify(slugs) };
-                      })} />
-                      <span className="min-w-0">
-                        <span className="block">{artist.name}</span>
-                        {genreName && <span className="block text-xs text-muted-foreground">{genreName}</span>}
-                      </span>
-                    </label>;
-                  })}
-                  {!filteredParticipantArtists.length && <p className="col-span-full py-3 text-center text-xs text-muted-foreground">Nenhum artista encontrado para essa pesquisa.</p>}
-                </div>
-              </>
-            ) : null}
-          </fieldset>
-          <div className="space-y-3 rounded-lg border border-border p-3">
-            <p className="text-sm font-medium">URL de cada artista</p>
-            {(fields.artistIds ?? fields.artistId ?? "").split(",").filter(Boolean).map(artistId => {
-              const artist = data.artists.find(item => item.id === artistId);
-              let slugs: Record<string,string> = {};
-              try { slugs = JSON.parse(fields.artistSlugs ?? "{}") as Record<string,string>; } catch {}
-              const value = slugs[artistId] ?? fields.slug ?? "";
-              return <label key={artistId} className="block space-y-1 text-sm">
-                <span>{artist?.name ?? "Artista"} <span className="text-muted-foreground">/{artist?.slug ?? ""}/</span></span>
-                <input className="h-10 w-full rounded-md border border-input bg-background px-3" value={value} placeholder="url-do-album" onChange={event => {
-                  const next = { ...slugs, [artistId]: event.target.value };
-                  setFields(current => ({ ...current, artistSlugs: JSON.stringify(next), ...(artistId === current.artistId ? { slug: event.target.value } : {}) }));
-                }} />
-              </label>;
-            })}
-          </div>
+          <label className="block space-y-1 text-sm">Artista principal<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.artistId ?? ""} onChange={event => setFields(current => ({ ...current, artistId: event.target.value }))}><option value="">Selecione...</option>{data.artists.map(artist => <option key={artist.id} value={artist.id}>{artist.name}</option>)}</select></label>
           {label("title", "Título")}{label("slug", "Slug")}<label className="block space-y-1 text-sm">Tipo de lançamento<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.releaseType ?? "music"} onChange={event => setFields(current => ({ ...current, releaseType: event.target.value }))}><option value="ep">EP</option><option value="music">Música</option></select><span className="text-xs text-muted-foreground">Essa classificação aparece nos cards e no detalhe das faixas deste lançamento.</span></label>{label("description", "Descrição")}{label("releaseDate", "Data de lançamento", "date")}{uploadField("coverUrl", "Capa do álbum", "image/jpeg,image/png,image/webp", "cover", true)}
         </> : null}
         {kind === "track" ? <>

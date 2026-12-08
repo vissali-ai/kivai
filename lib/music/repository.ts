@@ -40,6 +40,71 @@ async function syncAlbumArtists(albumId:string, artistIds:unknown, artistSlugs:u
  await supabaseRest("music_album_artists",{method:"POST",body:JSON.stringify(rows)});
 }
 
+async function syncArtistAlbums(artistId: string, artistSlug: string, requestedAlbumIds: unknown) {
+ const selectedIds = Array.isArray(requestedAlbumIds)
+  ? [...new Set(requestedAlbumIds.map(value => clean(value, 64)).filter(Boolean))]
+  : [];
+ const [primaryAlbums, currentLinks] = await Promise.all([
+  supabaseRest<Array<{id:string;slug:string;artist_id:string}>>(
+   `music_albums?select=id,slug,artist_id&artist_id=eq.${enc(artistId)}`,
+  ),
+  supabaseRest<Array<{album_id:string;artist_slug:string}>>(
+   `music_album_artists?select=album_id,artist_slug&artist_id=eq.${enc(artistId)}`,
+  ),
+ ]);
+ const targetIds = new Set([...selectedIds, ...primaryAlbums.map(album => album.id)]);
+ const albumRows = targetIds.size
+  ? await supabaseRest<Array<{id:string;slug:string;artist_id:string}>>(
+     `music_albums?select=id,slug,artist_id&id=in.(${[...targetIds].map(enc).join(",")})`,
+    )
+  : [];
+ if (albumRows.length !== targetIds.size) throw new Error("Um ou mais álbuns selecionados não foram encontrados.");
+ const currentByAlbum = new Map(currentLinks.map(link => [link.album_id, link.artist_slug]));
+ const removedIds = currentLinks.map(link => link.album_id).filter(albumId => !targetIds.has(albumId));
+ if (removedIds.length) {
+  await supabaseRest(
+   `music_album_artists?artist_id=eq.${enc(artistId)}&album_id=in.(${removedIds.map(enc).join(",")})`,
+   { method: "DELETE" },
+  );
+ }
+ const missing = albumRows.filter(album => !currentByAlbum.has(album.id));
+ if (!missing.length) return;
+ const remainingLinks = await supabaseRest<Array<{artist_slug:string}>>(
+  `music_album_artists?select=artist_slug&artist_id=eq.${enc(artistId)}`,
+ );
+ const usedSlugs = new Set(remainingLinks.map(link => link.artist_slug));
+ const rows = missing.map(album => {
+  const base = slugify(`${album.slug}-${artistSlug}`) || slugify(album.slug);
+  let candidate = base;
+  let suffix = 2;
+  while (!candidate || usedSlugs.has(candidate)) candidate = `${base}-${suffix++}`;
+  usedSlugs.add(candidate);
+  return { album_id: album.id, artist_id: artistId, artist_slug: candidate };
+ });
+ await supabaseRest("music_album_artists", { method: "POST", body: JSON.stringify(rows) });
+}
+
+async function ensureAlbumArtistLink(albumId: string, artistId: string, albumSlug: string) {
+ const existing = await supabaseRest<Array<{album_id:string;artist_slug:string}>>(
+  `music_album_artists?select=album_id,artist_slug&album_id=eq.${enc(albumId)}&artist_id=eq.${enc(artistId)}&limit=1`,
+ );
+ if (existing.length) return;
+ const [artistRows, links] = await Promise.all([
+  supabaseRest<Array<{slug:string}>>(`music_artists?select=slug&id=eq.${enc(artistId)}&limit=1`),
+  supabaseRest<Array<{artist_slug:string}>>(`music_album_artists?select=artist_slug&artist_id=eq.${enc(artistId)}`),
+ ]);
+ const artistSlug = artistRows[0]?.slug ?? artistId;
+ const usedSlugs = new Set(links.map(link => link.artist_slug));
+ const base = slugify(albumSlug) || "album";
+ let candidate = base;
+ let suffix = 2;
+ while (usedSlugs.has(candidate)) candidate = `${base}-${slugify(artistSlug)}-${suffix++}`;
+ await supabaseRest("music_album_artists", {
+  method: "POST",
+  body: JSON.stringify({ album_id: albumId, artist_id: artistId, artist_slug: candidate }),
+ });
+}
+
 export async function listMusicArtists(includeDrafts=false) { const q=includeDrafts?"music_artists?select=*&order=name.asc":"music_artists?select=*&status=eq.published&order=name.asc"; return (await supabaseRest<Array<ArtistRow & {genre_id?:string|null}>>(q,{allowMissingConfig:true})).map(mapArtist); }
 export async function listMusicGenres(includeDrafts=false):Promise<MusicGenre[]> { const q=includeDrafts?"music_genres?select=*&order=name.asc":"music_genres?select=*&status=eq.published&order=name.asc"; return (await supabaseRest<GenreRow[]>(q,{allowMissingConfig:true})).map(mapGenre); }
 export async function getMusicGenreBySlug(slug:string) { const genres=await listMusicGenres(); const genre=genres.find(item=>item.slug===slug); if(!genre)return null; const catalog=await listMusicCatalog(); return {genre,artists:catalog.filter(item=>item.artist.genreId===genre.id)}; }
@@ -113,7 +178,7 @@ export async function saveMusicArtist(input:Record<string,unknown>) {
  const status=cleanStatus(input.status);const indexable=status==="published"&&Boolean(input.indexable);const include=status==="published"&&indexable&&Boolean(input.includeInSitemap);
  const genreId=clean(input.genreId,64)||null;
  const body={slug,name,bio:String(input.bio??"").slice(0,12000),photo_url:clean(input.photoUrl,1000),cover_url:clean(input.coverUrl,1000),genre_id:genreId,contact_whatsapp:clean(input.contactWhatsapp,40),contact_message:clean(input.contactMessage,500),status,indexable,include_in_sitemap:include,published_at:status==="published"?new Date().toISOString():null};
- const rows=await supabaseRest<ArtistRow[]>(id?`music_artists?id=eq.${enc(id)}`:"music_artists",{method:id?"PATCH":"POST",body:JSON.stringify(body)});return mapArtist(rows[0]);
+ const rows=await supabaseRest<ArtistRow[]>(id?`music_artists?id=eq.${enc(id)}`:"music_artists",{method:id?"PATCH":"POST",body:JSON.stringify(body)});const saved=mapArtist(rows[0]);if(Array.isArray(input.albumIds))await syncArtistAlbums(saved.id,saved.slug,input.albumIds);return saved;
 }
 export async function saveMusicAlbum(input:Record<string,unknown>) {
  const id=clean(input.id,64),artistId=clean(input.artistId,64),title=clean(input.title,160),slug=slugify(clean(input.slug||title,160));if(!artistId||title.length<2||!slug)throw new Error("Informe artista, título e slug válidos.");
@@ -124,9 +189,9 @@ export async function saveMusicAlbum(input:Record<string,unknown>) {
  const body={artist_id:artistId,slug,title,description:String(input.description??"").slice(0,8000),cover_url:clean(input.coverUrl,1000),release_date:clean(input.releaseDate,10)||null,release_type:input.releaseType==="ep"?"ep":"music",status,indexable,include_in_sitemap:include,published_at:publishedAt,weekly_highlight_order:weeklyHighlightOrder};
  const rows=await supabaseRest<AlbumRow[]>(id?`music_albums?id=eq.${enc(id)}`:"music_albums",{method:id?"PATCH":"POST",body:JSON.stringify(body)});
  const saved=mapAlbum(rows[0]);
- await syncAlbumArtists(saved.id,input.artistIds,input.artistSlugs,artistId,slug);
- const selectedArtistIds=Array.isArray(input.artistIds)?input.artistIds.map(value=>clean(value,64)).filter(Boolean):[];
- return {...saved,artistIds:[...new Set([artistId,...selectedArtistIds])]};
+ if(Array.isArray(input.artistIds)) await syncAlbumArtists(saved.id,input.artistIds,input.artistSlugs,artistId,slug);
+ else await ensureAlbumArtistLink(saved.id,artistId,slug);
+ return {...saved,artistIds:[artistId]};
 }
 export async function setMusicAlbumWeeklyHighlight(id:string, selected:boolean) {
  if(!musicUuid.test(id))throw new Error("Identificador inválido.");
