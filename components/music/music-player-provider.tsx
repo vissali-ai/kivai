@@ -181,14 +181,11 @@ export function MusicPlayerProvider({ children, isStreamingHost, initialQueue = 
         const nextIndex = indexRef.current + 1;
         if (nextIndex < queueRef.current.length) change(nextIndex);
       });
-      session.setActionHandler("seekbackward", (event) => {
-        const audio = audioRef.current;
-        if (audio) audio.currentTime = Math.max(0, audio.currentTime - (event.seekOffset ?? 10));
-      });
-      session.setActionHandler("seekforward", (event) => {
-        const audio = audioRef.current;
-        if (audio) audio.currentTime = Math.min(audio.duration || Infinity, audio.currentTime + (event.seekOffset ?? 10));
-      });
+      // Não registrar seekbackward/seekforward: em telas bloqueadas de alguns
+      // dispositivos, esses handlers substituem os controles de faixa anterior/próxima.
+      // A barra de progresso do player continua permitindo buscar dentro da faixa.
+      session.setActionHandler("seekbackward", null);
+      session.setActionHandler("seekforward", null);
     } catch {
       // Media Session is optional and varies by browser.
     }
