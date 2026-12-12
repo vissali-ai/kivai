@@ -123,6 +123,7 @@ export function MobileFileSaveChooser() {
   const type = request.blob?.type || "application/octet-stream";
   const file = request.blob ? new File([request.blob], request.name, { type }) : null;
   const mediaFile = Boolean(file && (/^image\//i.test(type) || /^video\//i.test(type)));
+  const isPdfDocument = /^application\/pdf$/i.test(type) || /\.pdf$/i.test(request.name);
   let canShareFile = false;
   if (file && typeof navigator.share === "function") {
     try {
@@ -171,9 +172,11 @@ export function MobileFileSaveChooser() {
         {request.blob && mediaFile && !canShareFile && <p className="mt-4 text-sm text-muted-foreground">Este navegador não permite enviar a mídia diretamente à galeria. Baixe o arquivo e use o menu Compartilhar do aparelho.</p>}
         {request.blob && !mediaFile && !canShareFile && <p className="mt-4 text-sm text-muted-foreground">Para documentos, use o download ou o menu de compartilhamento do celular para salvar em Arquivos.</p>}
 
-        <Button type="button" size="lg" variant={canShareFile ? "outline" : "default"} className="mt-3 w-full" onClick={saveToDevice}>
-          <Download className="size-5" />Baixar arquivo
-        </Button>
+        {(!isPdfDocument || !canShareFile) && (
+          <Button type="button" size="lg" variant={canShareFile ? "outline" : "default"} className="mt-3 w-full" onClick={saveToDevice}>
+            <Download className="size-5" />Baixar arquivo
+          </Button>
+        )}
         {mediaFile && canShareFile && <p className="mt-3 text-center text-xs text-muted-foreground">A galeria abre pelo menu do celular; confirme “Salvar imagem” ou “Salvar vídeo” na próxima tela.</p>}
       </section>
     </div>
