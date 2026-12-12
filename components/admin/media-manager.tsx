@@ -26,7 +26,7 @@ export function MediaManager({ initialMedia, usage, unusedOnly = false }: { init
     event.preventDefault(); setBusy(true); setMessage("Enviando...");
     const form = event.currentTarget; const data = new FormData(form); const file = data.get("file");
     if (!(file instanceof File) || !file.size) { setBusy(false); return setMessage("Selecione uma imagem."); }
-    let optimized;
+    let optimized: Awaited<ReturnType<typeof optimizeImageUpload>>;
     try { optimized = await optimizeImageUpload(file); }
     catch (error) { setBusy(false); return setMessage(error instanceof Error ? error.message : "Não foi possível otimizar a imagem."); }
     data.set("file", optimized.file);
