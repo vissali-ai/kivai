@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PaginationControls } from "@/components/admin/pagination-controls";
 import type { Media, MediaSource, MediaUsage } from "@/lib/blog/types";
+import { optimizeImageUpload } from "@/lib/image-upload/optimize-image";
 
 const sources: { value: MediaSource; label: string }[] = [
   { value: "own", label: "Imagem própria" }, { value: "press", label: "Divulgação / assessoria" },
@@ -25,11 +26,14 @@ export function MediaManager({ initialMedia, usage, unusedOnly = false }: { init
     event.preventDefault(); setBusy(true); setMessage("Enviando...");
     const form = event.currentTarget; const data = new FormData(form); const file = data.get("file");
     if (!(file instanceof File) || !file.size) { setBusy(false); return setMessage("Selecione uma imagem."); }
-    const dimensions = await new Promise<{ width: number; height: number }>((resolve, reject) => { const image = new Image(); const url = URL.createObjectURL(file); image.onload = () => { URL.revokeObjectURL(url); resolve({ width: image.naturalWidth, height: image.naturalHeight }); }; image.onerror = reject; image.src = url; });
-    data.set("width", String(dimensions.width)); data.set("height", String(dimensions.height));
+    let optimized: Awaited<ReturnType<typeof optimizeImageUpload>>;
+    try { optimized = await optimizeImageUpload(file); }
+    catch (error) { setBusy(false); return setMessage(error instanceof Error ? error.message : "Não foi possível otimizar a imagem."); }
+    data.set("file", optimized.file);
+    data.set("width", String(optimized.width)); data.set("height", String(optimized.height));
     const response = await fetch("/api/admin/media", { method: "POST", body: data }); const result = await response.json(); setBusy(false);
     if (!response.ok) return setMessage(result.error);
-    setMessage(result.duplicate ? "Esta imagem já existia e não foi duplicada." : "Imagem enviada."); form.reset(); router.refresh();
+    setMessage(result.duplicate ? "Esta imagem já existia e não foi duplicada." : optimized.optimized ? `Imagem otimizada (${Math.round((1 - optimized.file.size / optimized.originalSize) * 100)}% menor) e enviada.` : "Imagem enviada sem necessidade de otimização."); form.reset(); router.refresh();
   }
   async function saveEdit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (!editing) return; setBusy(true); const data = new FormData(event.currentTarget);

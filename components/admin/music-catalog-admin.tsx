@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { MusicAlbum, MusicArtist, MusicTrack } from "@/lib/music/types";
 import { slugify } from "@/lib/blog/slug";
+import { optimizeImageUpload } from "@/lib/image-upload/optimize-image";
 
 type MusicKind = "artist" | "album" | "track";
 type PublishFlow = "multiple" | "full-ep" | "single";
@@ -210,13 +211,15 @@ export function MusicCatalogAdmin() {
       if (uploadKind === "audio") {
         try { durationSeconds = await readAudioDuration(file); } catch { /* Metadados ausentes não bloqueiam o envio. */ }
       }
-      const mime = uploadKind === "audio" ? (file.type === "audio/mp3" ? "audio/mp3" : "audio/mpeg") : file.type;
-      const prepared = await fetch("/api/admin/music", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "upload", uploadKind, mime, size: file.size }) });
+      const optimizedImage = uploadKind === "audio" ? null : await optimizeImageUpload(file);
+      const uploadFile = optimizedImage?.file ?? file;
+      const mime = uploadKind === "audio" ? (file.type === "audio/mp3" ? "audio/mp3" : "audio/mpeg") : uploadFile.type;
+      const prepared = await fetch("/api/admin/music", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "upload", uploadKind, mime, size: uploadFile.size }) });
       const signed = await prepared.json();
       if (!prepared.ok) throw new Error(signed.error ?? "Não foi possível preparar o upload (HTTP " + prepared.status + ").");
       if (!signed.uploadUrl || !signed.publicUrl) throw new Error("O servidor não retornou os endereços de envio e reprodução do MP3.");
       if (uploadKind === "audio") setAudioUploadStage("Enviando arquivo ao Cloudflare R2...");
-      await putMusicFile(signed.uploadUrl, file, mime, uploadKind === "audio" ? percent => setAudioUploadProgress(percent) : undefined);
+      await putMusicFile(signed.uploadUrl, uploadFile, mime, uploadKind === "audio" ? percent => setAudioUploadProgress(percent) : undefined);
       if (uploadKind === "audio") {
         setAudioUploadProgress(100);
         setAudioUploadStage("MP3 enviado ao armazenamento. Agora clique em Salvar para gravar o cadastro.");
@@ -224,7 +227,7 @@ export function MusicCatalogAdmin() {
       const key = uploadKind === "audio" ? "audioUrl" : uploadKind === "photo" ? "photoUrl" : uploadKind === "genre" ? "imageUrl" : "coverUrl";
       setFields(current => ({ ...current, [key]: signed.publicUrl, ...(uploadKind === "audio" ? { ...(durationSeconds > 0 ? { durationSeconds: String(durationSeconds) } : {}), title: current.title?.trim() ? current.title : file.name.replace(/\.mp3$/i, "").replace(/[_-]+/g, " ") } : {}) }));
       if (uploadKind === "audio") setAudioFile(null);
-      setMessage(uploadKind === "audio" ? (durationSeconds > 0 ? `Upload concluído. Duração identificada: ${formatDuration(durationSeconds)}. Agora salve o cadastro.` : "Upload concluído. Não foi possível identificar a duração automaticamente, mas o MP3 foi enviado. Salve o cadastro.") : "Upload concluído. Salve o cadastro para aplicar.");
+      setMessage(uploadKind === "audio" ? (durationSeconds > 0 ? `Upload concluído. Duração identificada: ${formatDuration(durationSeconds)}. Agora salve o cadastro.` : "Upload concluído. Não foi possível identificar a duração automaticamente, mas o MP3 foi enviado. Salve o cadastro.") : optimizedImage?.optimized ? `Imagem otimizada (${Math.round((1 - uploadFile.size / optimizedImage.originalSize) * 100)}% menor). Salve o cadastro para aplicar.` : "Upload concluído. Salve o cadastro para aplicar.");
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Falha desconhecida no upload.";
       if (uploadKind === "audio") setAudioUploadStage("Falha no envio: " + detail);
