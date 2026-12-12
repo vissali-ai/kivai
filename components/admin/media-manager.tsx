@@ -26,7 +26,9 @@ export function MediaManager({ initialMedia, usage, unusedOnly = false }: { init
     event.preventDefault(); setBusy(true); setMessage("Enviando...");
     const form = event.currentTarget; const data = new FormData(form); const file = data.get("file");
     if (!(file instanceof File) || !file.size) { setBusy(false); return setMessage("Selecione uma imagem."); }
-    const optimized = await optimizeImageUpload(file);
+    let optimized;
+    try { optimized = await optimizeImageUpload(file); }
+    catch (error) { setBusy(false); return setMessage(error instanceof Error ? error.message : "Não foi possível otimizar a imagem."); }
     data.set("file", optimized.file);
     data.set("width", String(optimized.width)); data.set("height", String(optimized.height));
     const response = await fetch("/api/admin/media", { method: "POST", body: data }); const result = await response.json(); setBusy(false);
