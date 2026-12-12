@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getStoredSession } from "@/lib/user-auth";
 import type { MusicGenre } from "@/lib/music/types";
+import { optimizeImageUpload } from "@/lib/image-upload/optimize-image";
 import { MUSIC_SUBMISSION_MAX_IMAGE_SIZE, MUSIC_SUBMISSION_MAX_TOTAL_SIZE, MUSIC_SUBMISSION_MAX_TRACKS, MUSIC_SUBMISSION_MAX_TRACK_SIZE, MUSIC_SUBMISSION_TERMS_VERSION } from "@/lib/music/submission-constants";
 
 type SelectedFile = File | null;
@@ -104,22 +105,29 @@ export function MusicSubmissionForm({ isStreamingHost = false }: { isStreamingHo
     setTracks(merged);
   }
 
-  function chooseImage(file: File | undefined, kind: "artist" | "cover") {
+  async function chooseImage(file: File | undefined, kind: "artist" | "cover") {
     if (!file) return;
     setError("");
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > MUSIC_SUBMISSION_MAX_IMAGE_SIZE) {
       setError("Use JPG, PNG ou WebP de até 8 MB.");
       return;
     }
-    const nextSize = tracks.reduce((sum, item) => sum + item.size, 0) +
-      (kind === "artist" ? file.size : artistPhoto?.size ?? 0) +
-      (kind === "cover" ? file.size : albumCover?.size ?? 0);
-    if (nextSize > MUSIC_SUBMISSION_MAX_TOTAL_SIZE) {
-      setError("O envio não pode ultrapassar 500 MB.");
-      return;
+    try {
+      const optimized = await optimizeImageUpload(file);
+      const uploadFile = optimized.file;
+      const nextSize = tracks.reduce((sum, item) => sum + item.size, 0) +
+        (kind === "artist" ? uploadFile.size : artistPhoto?.size ?? 0) +
+        (kind === "cover" ? uploadFile.size : albumCover?.size ?? 0);
+      if (nextSize > MUSIC_SUBMISSION_MAX_TOTAL_SIZE) {
+        setError("O envio não pode ultrapassar 500 MB.");
+        return;
+      }
+      if (kind === "artist") setArtistPhoto(uploadFile);
+      else setAlbumCover(uploadFile);
+      if (optimized.optimized) setError(`Imagem otimizada: ${Math.round((1 - uploadFile.size / optimized.originalSize) * 100)}% menor.`);
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Não foi possível processar a imagem.");
     }
-    if (kind === "artist") setArtistPhoto(file);
-    else setAlbumCover(file);
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
