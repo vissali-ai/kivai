@@ -124,7 +124,7 @@ export function MusicSubmissionForm({ isStreamingHost = false }: { isStreamingHo
       }
       if (kind === "artist") setArtistPhoto(uploadFile);
       else setAlbumCover(uploadFile);
-      if (optimized.optimized) setError(`Imagem otimizada: ${Math.round((1 - uploadFile.size / optimized.originalSize) * 100)}% menor.`);
+      setError("");
     } catch (error) {
       setError(error instanceof Error ? error.message : "Não foi possível processar a imagem.");
     }
