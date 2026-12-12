@@ -7,22 +7,6 @@ import { Button } from "@/components/ui/button";
 import type { Media } from "@/lib/blog/types";
 import { optimizeImageUpload } from "@/lib/image-upload/optimize-image";
 
-function imageDimensions(file: File) {
-  return new Promise<{ width: number; height: number }>((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const image = new window.Image();
-    image.onload = () => {
-      resolve({ width: image.naturalWidth, height: image.naturalHeight });
-      URL.revokeObjectURL(url);
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("Não foi possível ler a imagem."));
-    };
-    image.src = url;
-  });
-}
-
 export function MediaUploadActions({
   onSelect,
   className = "",
