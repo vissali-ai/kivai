@@ -5,6 +5,7 @@ import { ClipboardPaste, Images, ImageUp, LoaderCircle } from "lucide-react";
 import { MediaPicker } from "@/components/admin/media-picker";
 import { Button } from "@/components/ui/button";
 import type { Media } from "@/lib/blog/types";
+import { optimizeImageUpload } from "@/lib/image-upload/optimize-image";
 
 function imageDimensions(file: File) {
   return new Promise<{ width: number; height: number }>((resolve, reject) => {
@@ -40,16 +41,16 @@ export function MediaUploadActions({
     setUploading(true);
     setMessage("Enviando imagem...");
     try {
-      const dimensions = await imageDimensions(file);
+      const optimized = await optimizeImageUpload(file);
       const form = new FormData();
-      form.append("file", file);
-      form.append("width", String(dimensions.width));
-      form.append("height", String(dimensions.height));
+      form.append("file", optimized.file);
+      form.append("width", String(optimized.width));
+      form.append("height", String(optimized.height));
       const response = await fetch("/api/admin/media", { method: "POST", body: form });
       const data = await response.json() as Media & { error?: string; duplicate?: boolean };
       if (!response.ok) throw new Error(data.error || "Não foi possível enviar a imagem.");
       onSelect(data);
-      setMessage(data.duplicate ? "Imagem existente selecionada." : "Imagem enviada e selecionada.");
+      setMessage(data.duplicate ? "Imagem existente selecionada." : optimized.optimized ? `Imagem otimizada (${Math.round((1 - optimized.file.size / optimized.originalSize) * 100)}% menor) e enviada.` : "Imagem enviada sem necessidade de otimização.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Não foi possível enviar a imagem.");
     } finally {
