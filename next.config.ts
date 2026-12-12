@@ -40,6 +40,16 @@ const nextConfig: NextConfig = {
       pathname: `/storage/v1/object/public/${bucket}/**`,
       search: "",
     })),
+    // Limita as larguras candidatas às dimensões realmente úteis no layout do Kivai.
+    // Evita variantes gigantes de 1920/3840 px para páginas com conteúdo limitado.
+    deviceSizes: [640, 828, 1080, 1280, 1600, 2048],
+    // Mantém tamanhos pequenos usados por miniaturas e capas em cards.
+    imageSizes: [32, 48, 64, 96, 128, 256, 384],
+    // Padroniza a qualidade e impede variantes por valores arbitrários.
+    qualities: [75],
+    // As imagens enviadas pelo Kivai usam caminhos versionados/únicos.
+    // Um cache de 7 dias reduz reprocessamentos sem impedir atualização por nova URL.
+    minimumCacheTTL: 60 * 60 * 24 * 7,
   },
 };
 
