@@ -37,7 +37,8 @@ export async function optimizeImageUpload(file: File): Promise<OptimizedImageUpl
   if (blob.type !== "image/webp" || blob.size >= file.size) {
     return { file, width: image.naturalWidth, height: image.naturalHeight, optimized: false, originalSize: file.size };
   }
-  const baseName = file.name.replace(/\\.[^.]+$/, "") || "imagem";
+  const extensionIndex = file.name.lastIndexOf(".");
+  const baseName = (extensionIndex > 0 ? file.name.slice(0, extensionIndex) : file.name) || "imagem";
   const optimizedFile = new File([blob], baseName + ".webp", { type: "image/webp", lastModified: file.lastModified });
   return { file: optimizedFile, width, height, optimized: true, originalSize: file.size };
 }
