@@ -5,6 +5,7 @@ import { supabaseRest } from "@/lib/blog/supabase";
 import { getMusicCatalogByArtist } from "@/lib/music/repository";
 
 const headers = { "Cache-Control": "private, no-store" };
+const publicHeaders = { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=120" };
 type CommentRow = { id: string; author_name: string; content: string; created_at: string };
 const error = (message: string, status: number) => NextResponse.json({ error: message }, { status, headers });
 
@@ -14,7 +15,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ art
     const catalog = await getMusicCatalogByArtist(slug);
     if (!catalog) return error("Artista não encontrado.", 404);
     const comments = await supabaseRest<CommentRow[]>(`music_artist_comments?select=id,author_name,content,created_at&artist_id=eq.${encodeURIComponent(catalog.artist.id)}&status=eq.published&order=created_at.desc&limit=100`);
-    return NextResponse.json({ comments }, { headers });
+    return NextResponse.json({ comments }, { headers: publicHeaders });
   } catch {
     return error("Não foi possível carregar os comentários agora.", 503);
   }

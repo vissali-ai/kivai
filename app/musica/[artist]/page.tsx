@@ -6,7 +6,7 @@ import { MusicArtistComments } from "@/components/music/music-artist-comments";
 import type { Metadata } from "next";
 import { MessageCircle } from "lucide-react";
 import { MusicShareButton } from "@/components/music/music-share-button";
-import { listSiteHubs } from "@/lib/site-cms/repository";
+import { getSiteHubBySlug } from "@/lib/site-cms/repository";
 import { getMusicPathPrefix, musicPath } from "@/lib/music/paths";
 import { MusicEntitySave, MusicAlbumSave } from "@/components/music/music-account-features";
 import { AlbumPlayButton } from "@/components/music/album-play-button";
@@ -15,8 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ artist: s
   const { artist: slug } = await params;
   const catalog = await getMusicCatalogByArtist(slug);
   if (!catalog) return { title: "Artista não encontrado | Kivai Música", robots: { index: false, follow: false } };
-  const hubs = await listSiteHubs();
-  const musicHub = hubs.find((hub) => hub.slug === "musica");
+  const musicHub = await getSiteHubBySlug("musica", true);
   const hubIsIndexable = Boolean(musicHub && musicHub.status === "published" && musicHub.indexable);
   const { artist } = catalog;
   const canonical = `https://streaming.kivai.com.br/${artist.slug}`;

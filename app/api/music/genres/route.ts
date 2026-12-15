@@ -7,7 +7,7 @@ export async function GET() {
   try {
     const genres = await listMusicGenres();
     return NextResponse.json({ genres }, {
-      headers: { "Cache-Control": "no-store, max-age=0" },
+      headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=900" },
     });
   } catch {
     return NextResponse.json(
