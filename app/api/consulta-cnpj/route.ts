@@ -1,50 +1,8 @@
 import { NextResponse } from "next/server";
+import { consumeApiRateLimit } from "@/lib/security/api-rate-limit";
 
 const BRASIL_API_URL = "https://brasilapi.com.br/api/cnpj/v1";
 const MINHA_RECEITA_URL = "https://minhareceita.org";
-
-const WINDOW_MS = 60_000;
-const MAX_REQUESTS_PER_IP = 10;
-const PROVIDER_TIMEOUT_MS = 12_000;
-const requestHistory = new Map<string, number[]>();
-
-type ProviderResult = {
-  response: Response;
-  payload: Record<string, unknown> | null;
-};
-
-function getClientIp(request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-
-  return request.headers.get("x-real-ip") ?? "unknown";
-}
-
-function isAllowed(ip: string) {
-  const now = Date.now();
-  const recent = (requestHistory.get(ip) ?? []).filter(
-    (timestamp) => now - timestamp < WINDOW_MS,
-  );
-
-  if (recent.length >= MAX_REQUESTS_PER_IP) {
-    requestHistory.set(ip, recent);
-    return false;
-  }
-
-  recent.push(now);
-  requestHistory.set(ip, recent);
-
-  // Evita crescimento indefinido do mapa em instâncias de longa duração.
-  if (requestHistory.size > 1_000) {
-    for (const [key, timestamps] of requestHistory) {
-      if (timestamps.every((timestamp) => now - timestamp >= WINDOW_MS)) {
-        requestHistory.delete(key);
-      }
-    }
-  }
-
-  return true;
-}
 
 function normalizeCnpj(value: unknown) {
   if (typeof value !== "string") return null;
@@ -127,16 +85,8 @@ export async function POST(request: Request) {
 
     // O limite é aplicado somente a consultas válidas, evitando consumir
     // a cota do usuário com entradas inválidas.
-    const ip = getClientIp(request);
-
-    if (!isAllowed(ip)) {
-      return NextResponse.json(
-        { error: "Muitas consultas em pouco tempo. Aguarde um minuto e tente novamente." },
-        {
-          status: 429,
-          headers: { "Retry-After": "60", "Cache-Control": "no-store" },
-        },
-      );
+    if (!(await consumeApiRateLimit(request, "lookup:cnpj", 10, 60))) {
+      return NextResponse.json({ error: "Muitas consultas em pouco tempo. Aguarde um minuto e tente novamente." }, { status: 429, headers: { "Retry-After": "60", "Cache-Control": "no-store" } });
     }
 
     let brasilApiResult: ProviderResult | null = null;

@@ -1,42 +1,17 @@
 import { NextResponse } from "next/server";
+import { consumeApiRateLimit } from "@/lib/security/api-rate-limit";
 
 const BASE_URL = "https://brasilapi.com.br/api/banks/v1";
-const WINDOW_MS = 60_000;
-const MAX_REQUESTS_PER_IP = 10;
-const requestHistory = new Map<string, number[]>();
-
-function getClientIp(request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return request.headers.get("x-real-ip") ?? "unknown";
-}
-
-function isAllowed(ip: string) {
-  const now = Date.now();
-  const recent = (requestHistory.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= MAX_REQUESTS_PER_IP) {
-    requestHistory.set(ip, recent);
-    return false;
-  }
-  recent.push(now);
-  requestHistory.set(ip, recent);
-  return true;
-}
-
 export async function POST(request: Request) {
   try {
-    const ip = getClientIp(request);
-    if (!isAllowed(ip)) {
-      return NextResponse.json(
-        { error: "Muitas consultas em pouco tempo. Aguarde um minuto e tente novamente." },
-        { status: 429, headers: { "Retry-After": "60" } },
-      );
-    }
-
     const body = (await request.json().catch(() => null)) as { code?: unknown } | null;
     const rawCode = typeof body?.code === "string" ? body.code.trim() : "";
     if (!/^\d+$/.test(rawCode)) {
       return NextResponse.json({ error: "Informe o código numérico do banco." }, { status: 400 });
+    }
+
+    if (!(await consumeApiRateLimit(request, "lookup:banks", 10, 60))) {
+      return NextResponse.json({ error: "Muitas consultas em pouco tempo. Aguarde um minuto e tente novamente." }, { status: 429, headers: { "Retry-After": "60", "Cache-Control": "no-store" } });
     }
 
     const code = Number(rawCode);

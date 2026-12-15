@@ -1,14 +1,10 @@
 import { NextResponse } from "next/server";
+import { consumeApiRateLimit } from "@/lib/security/api-rate-limit";
 import { sendKivaiEmail } from "@/lib/email/resend";
 
 const SUBJECTS = new Set(["Problema técnico", "Sugerir ferramenta", "Dúvidas"]);
 const KIVAI_EMAIL = "contato@kivai.com.br";
-const WINDOW_MS = 10 * 60 * 1000;
-const MAX_REQUESTS = 5;
 const MAX_BODY_BYTES = 8_000;
-
-type RateEntry = { count: number; resetAt: number };
-const rateLimitStore = new Map<string, RateEntry>();
 
 function normalize(value: unknown, maxLength: number) {
   if (typeof value !== "string") return "";
@@ -17,24 +13,6 @@ function normalize(value: unknown, maxLength: number) {
 
 function isValidEmail(email: string) {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function getClientIp(request: Request) {
-  return request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
-    || request.headers.get("x-real-ip")?.trim()
-    || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || "unknown";
-}
-
-function isRateLimited(ip: string) {
-  const now = Date.now();
-  const current = rateLimitStore.get(ip);
-  if (!current || current.resetAt <= now) {
-    rateLimitStore.set(ip, { count: 1, resetAt: now + WINDOW_MS });
-    return false;
-  }
-  current.count += 1;
-  return current.count > MAX_REQUESTS;
 }
 
 function isSameOrigin(request: Request) {
@@ -56,8 +34,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Requisição inválida." }, { status: 400 });
   }
 
-  const ip = getClientIp(request);
-  if (isRateLimited(ip)) return NextResponse.json({ error: "Muitas tentativas. Tente novamente mais tarde." }, { status: 429 });
+  if (!(await consumeApiRateLimit(request, "contact:form", 5, 600))) return NextResponse.json({ error: "Muitas tentativas. Tente novamente mais tarde." }, { status: 429, headers: { "Retry-After": "600", "Cache-Control": "no-store" } });
 
   try {
     const rawBody = await request.text();

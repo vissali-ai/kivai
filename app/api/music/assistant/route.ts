@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { GeminiRequestError } from "@/lib/ai/gemini";
 import { answerMusicAssistant } from "@/lib/ai/music-assistant";
+import { consumeApiRateLimit } from "@/lib/security/api-rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -38,6 +39,11 @@ export async function POST(request: Request) {
 
   const userMessages = parsed.data.messages.filter((message) => message.role === "user").slice(-8);
   if (!userMessages.length) return fail("Digite uma pergunta para continuar.", 400);
+
+  let allowed = false;
+  try { allowed = await consumeApiRateLimit(request, "music:assistant", 10, 60); }
+  catch { return fail("O assistente está temporariamente indisponível. Tente novamente em instantes.", 503); }
+  if (!allowed) return fail("Você enviou muitas perguntas em pouco tempo. Aguarde um minuto e tente novamente.", 429);
 
   const currentTrack = parsed.data.currentTrack ?? null;
   try {

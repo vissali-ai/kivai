@@ -1,41 +1,7 @@
 import { NextResponse } from "next/server";
+import { consumeApiRateLimit } from "@/lib/security/api-rate-limit";
 
 const BRASIL_API_URL = "https://brasilapi.com.br/api/ibge/cnae/v1/classes";
-const WINDOW_MS = 60_000;
-const MAX_REQUESTS_PER_IP = 10;
-const requestHistory = new Map<string, number[]>();
-
-function getClientIp(request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return request.headers.get("x-real-ip") ?? "unknown";
-}
-
-function isAllowed(ip: string) {
-  const now = Date.now();
-  const recent = (requestHistory.get(ip) ?? []).filter(
-    (timestamp) => now - timestamp < WINDOW_MS,
-  );
-
-  if (recent.length >= MAX_REQUESTS_PER_IP) {
-    requestHistory.set(ip, recent);
-    return false;
-  }
-
-  recent.push(now);
-  requestHistory.set(ip, recent);
-
-  if (requestHistory.size > 1_000) {
-    for (const [key, timestamps] of requestHistory) {
-      if (timestamps.every((timestamp) => now - timestamp >= WINDOW_MS)) {
-        requestHistory.delete(key);
-      }
-    }
-  }
-
-  return true;
-}
-
 function normalizeClasse(value: unknown) {
   if (typeof value !== "string") return null;
   const normalized = value.trim().replace(/[^0-9]/g, "");
@@ -50,8 +16,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Informe um código CNAE de classe com 5 dígitos." }, { status: 400, headers: { "Cache-Control": "no-store" } });
     }
 
-    const ip = getClientIp(request);
-    if (!isAllowed(ip)) {
+    if (!(await consumeApiRateLimit(request, "lookup:cnae", 10, 60))) {
       return NextResponse.json({ error: "Muitas consultas em pouco tempo. Aguarde um minuto e tente novamente." }, { status: 429, headers: { "Retry-After": "60", "Cache-Control": "no-store" } });
     }
 

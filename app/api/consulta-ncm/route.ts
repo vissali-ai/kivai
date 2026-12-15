@@ -1,27 +1,7 @@
 import { NextResponse } from "next/server";
+import { consumeApiRateLimit } from "@/lib/security/api-rate-limit";
 
 const BASE_URL = "https://brasilapi.com.br/api/ncm/v1";
-const WINDOW_MS = 60_000;
-const MAX_REQUESTS_PER_IP = 10;
-const requestHistory = new Map<string, number[]>();
-
-function getClientIp(request: Request) {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0].trim();
-  return request.headers.get("x-real-ip") ?? "unknown";
-}
-function isAllowed(ip: string) {
-  const now = Date.now();
-  const recent = (requestHistory.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= MAX_REQUESTS_PER_IP) { requestHistory.set(ip, recent); return false; }
-  recent.push(now); requestHistory.set(ip, recent);
-  if (requestHistory.size > 1_000) {
-    for (const [key, timestamps] of requestHistory) {
-      if (timestamps.every((timestamp) => now - timestamp >= WINDOW_MS)) requestHistory.delete(key);
-    }
-  }
-  return true;
-}
 function normalizeCode(value: unknown) {
   if (typeof value !== "string") return null;
   const normalized = value.trim().replace(/\D/g, "");
@@ -32,8 +12,7 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => null)) as { code?: unknown } | null;
     const code = normalizeCode(body?.code);
     if (!code) return NextResponse.json({ error: "Informe um código NCM com 8 dígitos, com ou sem pontos." }, { status: 400 });
-    const ip = getClientIp(request);
-    if (!isAllowed(ip)) return NextResponse.json({ error: "Muitas consultas em pouco tempo. Aguarde um minuto e tente novamente." }, { status: 429, headers: { "Retry-After": "60" } });
+    if (!(await consumeApiRateLimit(request, "lookup:ncm", 10, 60))) return NextResponse.json({ error: "Muitas consultas em pouco tempo. Aguarde um minuto e tente novamente." }, { status: 429, headers: { "Retry-After": "60", "Cache-Control": "no-store" } });
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 10000);
     let response: Response;

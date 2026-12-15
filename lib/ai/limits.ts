@@ -1,6 +1,7 @@
-// Hourly generation quotas have been retired. Access is controlled by
-// authenticated per-account AI credits and the provider's own availability.
-// Keep the function for compatibility with existing AI endpoints.
-export async function reserveAiRequest(_userId: string): Promise<boolean> {
-  return true;
+import "server-only";
+import { consumeApiRateLimitKey } from "@/lib/security/api-rate-limit";
+
+// Credits remain the billing control; this is an additional per-account burst guard.
+export async function reserveAiRequest(userId: string): Promise<boolean> {
+  return consumeApiRateLimitKey("ai:user", userId, 10, 60);
 }
