@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { randomUUID } from "node:crypto";
 import { assertAdminApi } from "@/lib/blog/auth";
 import { blogConfig } from "@/lib/blog/config";
@@ -17,10 +18,11 @@ const mapGenre=(r:GenreRow):MusicGenre=>({id:r.id,name:r.name,slug:r.slug,descri
 const mapAlbum=(r:AlbumRow):MusicAlbum=>({id:r.id,artistId:r.artist_id,artistName:r.artist_name,artistSlug:r.artist_slug,slug:r.slug,title:r.title,description:r.description,coverUrl:r.cover_url,releaseDate:r.release_date,releaseType:r.release_type==="ep"?"ep":"music",publishedAt:r.published_at??r.created_at??null,status:r.status,indexable:r.indexable,includeInSitemap:r.include_in_sitemap,weeklyHighlightOrder:r.weekly_highlight_order??null,updatedAt:r.updated_at});
 const mapTrack=(r:TrackRow):MusicTrack=>({id:r.id,slug:r.slug,albumId:r.album_id,title:r.title,trackNumber:r.track_number,durationSeconds:r.duration_seconds,audioUrl:r.audio_url,fullAudio:r.full_audio,description:r.description,playCount:Number(r.play_count??0),isStartingTrack:Boolean(r.is_starting_track),status:r.status});
 const enc=encodeURIComponent;
+const PUBLIC_MUSIC_READ = { allowMissingConfig: true, next: { revalidate: 120 } } as const;
 type AlbumArtistRow = { album_id: string; artist_id: string; artist_slug: string; artist?: { id: string; name: string; slug: string } };
 async function listAlbumArtistLinks(albumIds: string[]) {
  if(!albumIds.length)return [] as AlbumArtistRow[];
- return supabaseRest<AlbumArtistRow[]>(`music_album_artists?select=album_id,artist_id,artist_slug,artist:music_artists(id,name,slug)&album_id=in.(${albumIds.map(enc).join(",")})`,{allowMissingConfig:true});
+ return supabaseRest<AlbumArtistRow[]>(`music_album_artists?select=album_id,artist_id,artist_slug,artist:music_artists(id,name,slug)&album_id=in.(${albumIds.map(enc).join(",")})`,PUBLIC_MUSIC_READ);
 }
 function attachAlbumArtists<T extends MusicAlbum>(album:T, links:AlbumArtistRow[]) {
  const matching=links.filter(link=>link.album_id===album.id);
@@ -118,54 +120,59 @@ export async function listMusicCatalog():Promise<MusicCatalog[]> {
  const tracks=albums.length?(await supabaseRest<TrackRow[]>(`music_tracks?select=*&album_id=in.(${albums.map(a=>a.id).join(",")})&status=eq.published&order=track_number.asc`,{allowMissingConfig:true})).map(mapTrack):[];
  return artists.map(artist=>({artist,albums:enriched.filter(album=>(album.artistIds??[album.artistId]).includes(artist.id)).map(album=>({...album,slug:album.artistSlugs?.[artist.id]??album.slug,tracks:tracks.filter(t=>t.albumId===album.id)}))}));
 }
-export async function getMusicCatalogByArtist(slug:string):Promise<MusicCatalog|null> {
+async function getMusicCatalogByArtistUncached(slug:string):Promise<MusicCatalog|null> {
  const artistRows=await supabaseRest<Array<ArtistRow & {genre_id?:string|null}>>(
   `music_artists?select=*&slug=eq.${enc(slug)}&status=eq.published&limit=1`,
-  {allowMissingConfig:true},
+  PUBLIC_MUSIC_READ,
  );
  const artistRow=artistRows[0];
  if(!artistRow)return null;
  const artist=mapArtist(artistRow);
- const links=await supabaseRest<Array<{album_id:string}>>(`music_album_artists?select=album_id&artist_id=eq.${enc(artist.id)}`,{allowMissingConfig:true});
+ const links=await supabaseRest<Array<{album_id:string}>>(`music_album_artists?select=album_id&artist_id=eq.${enc(artist.id)}`,PUBLIC_MUSIC_READ);
  const linkedIds=links.map(link=>link.album_id);
- const albumRows=linkedIds.length?await supabaseRest<AlbumRow[]>(`music_albums?select=*&id=in.(${linkedIds.map(enc).join(",")})&status=eq.published&order=created_at.desc,title.asc`,{allowMissingConfig:true}):[];
+ const albumRows=linkedIds.length?await supabaseRest<AlbumRow[]>(`music_albums?select=*&id=in.(${linkedIds.map(enc).join(",")})&status=eq.published&order=created_at.desc,title.asc`,PUBLIC_MUSIC_READ):[];
  const artistLinks=await listAlbumArtistLinks(albumRows.map(row=>row.id));
  const albums=albumRows.map(row=>{const album=attachAlbumArtists(mapAlbum(row),artistLinks);return {...album,slug:album.artistSlugs?.[artist.id]??album.slug};});
  const tracks=albums.length
   ? (await supabaseRest<TrackRow[]>(
      `music_tracks?select=*&album_id=in.(${albums.map(album=>album.id).join(",")})&status=eq.published&order=track_number.asc`,
-     {allowMissingConfig:true},
+     PUBLIC_MUSIC_READ,
     )).map(mapTrack)
   : [];
  return {artist,albums:albums.map(album=>({...album,tracks:tracks.filter(track=>track.albumId===album.id)}))};
 }
+export const getMusicCatalogByArtist = cache(getMusicCatalogByArtistUncached);
 
-export async function getMusicAlbum(artistSlug:string,albumSlug:string) {
+async function getMusicAlbumUncached(artistSlug:string,albumSlug:string) {
  const artistRows=await supabaseRest<Array<ArtistRow & {genre_id?:string|null}>>(
   `music_artists?select=*&slug=eq.${enc(artistSlug)}&status=eq.published&limit=1`,
-  {allowMissingConfig:true},
+  PUBLIC_MUSIC_READ,
  );
  const artistRow=artistRows[0];
  if(!artistRow)return null;
  const artist=mapArtist(artistRow);
- const membership=await supabaseRest<Array<{album_id:string;artist_slug:string}>>(`music_album_artists?select=album_id,artist_slug,album:music_albums!inner(status)&artist_id=eq.${enc(artist.id)}&artist_slug=eq.${enc(albumSlug)}&album.status=eq.published&limit=1`,{allowMissingConfig:true});
- const albumRows=membership.length?await supabaseRest<AlbumRow[]>(`music_albums?select=*&id=eq.${enc(membership[0].album_id)}&status=eq.published&limit=1`,{allowMissingConfig:true}):[];
+ const membership=await supabaseRest<Array<{album_id:string;artist_slug:string}>>(`music_album_artists?select=album_id,artist_slug,album:music_albums!inner(status)&artist_id=eq.${enc(artist.id)}&artist_slug=eq.${enc(albumSlug)}&album.status=eq.published&limit=1`,PUBLIC_MUSIC_READ);
+ const albumRows=membership.length?await supabaseRest<AlbumRow[]>(`music_albums?select=*&id=eq.${enc(membership[0].album_id)}&status=eq.published&limit=1`,PUBLIC_MUSIC_READ):[];
  const albumRow=albumRows[0];
  if(!albumRow)return null;
  const trackRows=await supabaseRest<TrackRow[]>(
   `music_tracks?select=*&album_id=eq.${enc(albumRow.id)}&status=eq.published&order=track_number.asc`,
-  {allowMissingConfig:true},
+  PUBLIC_MUSIC_READ,
  );
  const links=await listAlbumArtistLinks([albumRow.id]);
  const album={...attachAlbumArtists(mapAlbum(albumRow),links),slug:membership[0].artist_slug,tracks:trackRows.map(mapTrack)};
  return {artist,album};
 }
-export async function getMusicTrack(artistSlug:string,albumSlug:string,trackSlug:string) {
+export const getMusicAlbum = cache(getMusicAlbumUncached);
+
+async function getMusicTrackUncached(artistSlug:string,albumSlug:string,trackSlug:string) {
  const result=await getMusicAlbum(artistSlug,albumSlug);
  if(!result)return null;
  const track=result.album.tracks.find(item=>item.slug===trackSlug);
  return track?{...result,track}:null;
 }
+export const getMusicTrack = cache(getMusicTrackUncached);
+
 export async function listAdminMusicCatalog() {
  const [artists,albums,tracks,genres]=await Promise.all([supabaseRest<Array<ArtistRow & {genre_id?:string|null}>>("music_artists?select=*&order=created_at.desc"),supabaseRest<AlbumRow[]>("music_albums?select=*&order=created_at.desc"),supabaseRest<TrackRow[]>("music_tracks?select=*&order=track_number.asc"),supabaseRest<GenreRow[]>("music_genres?select=*&order=name.asc")]);
  const links=await listAlbumArtistLinks(albums.map(album=>album.id));

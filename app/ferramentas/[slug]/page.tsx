@@ -5,9 +5,12 @@ import { SocialMediaToolClient } from "@/components/tools/social-media-tool-clie
 import { PublicContentPage, PublicHubPage } from "@/components/site-cms/public-content-page";
 import { getToolBySlug } from "@/lib/tools";
 import { getCmsHubMetadata, getCmsPageMetadata, getToolMetadataAsync } from "@/lib/seo";
-import { getPublishedSiteContentByPath, getSiteHubBySlug, listPublishedSiteContentsByHub, listSiteHubs } from "@/lib/site-cms/repository";
+import { getPublishedSiteContentByPath, getPublishedSiteHubById, getSiteHubBySlug, listPublishedSiteContentsByHub } from "@/lib/site-cms/repository";
 
 type Props = { params: Promise<{ slug: string }> };
+
+// Cache public CMS tool/hub pages between publications to avoid repeated SSR work.
+export const revalidate = 300;
 const REMOVED_TOOL_SLUGS = new Set(["kivai-connect", "smart-tv-tv-box"]);
 
 export function generateStaticParams() {
@@ -31,7 +34,7 @@ export default async function SocialMediaToolPage({ params }: Props) {
   if (!tool) {
     const content = await getPublishedSiteContentByPath(`/ferramentas/${slug}`);
     if (content?.contentType === "tool") {
-      const hub = content.hubId ? (await listSiteHubs()).find((item) => item.id === content.hubId) : null;
+      const hub = content.hubId ? await getPublishedSiteHubById(content.hubId) : null;
       return <><PublicContentPage content={content} hub={hub} /><div className="mx-auto w-full max-w-6xl px-4 pb-10 sm:px-6 lg:px-8"><ToolRatingSection slug={slug}/></div></>;
     }
     const hub = await getSiteHubBySlug(slug, true);

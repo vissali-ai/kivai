@@ -50,7 +50,7 @@ export async function supabaseRest<T>(path: string, options: RequestOptions = {}
   const method = (options.method ?? "GET").toUpperCase();
   // GET é idempotente: tentativas curtas absorvem resets/timeout transitórios
   // sem repetir operações de escrita, RPCs ou consumo de créditos.
-  const maxAttempts = method === "GET" ? 4 : 1;
+  const maxAttempts = method === "GET" ? 2 : 1;
   let lastNetworkError: unknown;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -58,6 +58,7 @@ export async function supabaseRest<T>(path: string, options: RequestOptions = {}
       response = await fetch(`${blogConfig.supabaseUrl}/rest/v1/${path}`, {
         ...options,
         ...cacheOptions,
+        signal: AbortSignal.timeout(8_000),
         headers: {
           apikey: blogConfig.serviceRoleKey,
           Authorization: `Bearer ${blogConfig.serviceRoleKey}`,
@@ -67,6 +68,7 @@ export async function supabaseRest<T>(path: string, options: RequestOptions = {}
         },
       });
       if (response.ok || ![502, 503, 504].includes(response.status) || attempt === maxAttempts) break;
+      await response.body?.cancel().catch(() => undefined);
     } catch (error) {
       lastNetworkError = error;
       if (attempt === maxAttempts) {
@@ -75,7 +77,7 @@ export async function supabaseRest<T>(path: string, options: RequestOptions = {}
     }
     // Aumenta o intervalo entre tentativas para permitir a renovação de sockets
     // encerrados pelo gateway sem multiplicar chamadas de escrita.
-    const retryDelays = [350, 800, 1600];
+    const retryDelays = [250];
     await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt - 1] ?? 1600));
   }
 
@@ -96,6 +98,7 @@ export async function supabaseStorage(path: string, options: RequestInit) {
   assertBlogDatabaseConfigured();
   const response = await fetch(`${blogConfig.supabaseUrl}/storage/v1/${path}`, {
     ...options,
+    signal: options.signal ?? AbortSignal.timeout(15_000),
     headers: {
       apikey: blogConfig.serviceRoleKey,
       Authorization: `Bearer ${blogConfig.serviceRoleKey}`,

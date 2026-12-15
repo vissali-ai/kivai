@@ -165,6 +165,18 @@ export async function listSiteHubs() {
   return rows.map(hubFromRow);
 }
 
+export async function getPublishedSiteHubById(id: string) {
+  try {
+    const rows = await supabaseRest<HubRow[]>(
+      `site_hubs?select=*&id=eq.${encodeURIComponent(id)}&status=eq.published&limit=1`,
+      { allowMissingConfig: true },
+    );
+    return rows[0] ? hubFromRow(rows[0]) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getSiteHubBySlug(slug: string, publishedOnly = false) {
   try {
     const filter = publishedOnly ? "&status=eq.published" : "";
