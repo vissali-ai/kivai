@@ -62,7 +62,7 @@ export async function getBlogPublicationControlsBySlug(slug: string): Promise<Bl
   try {
     const rows = await supabaseRest<ControlsRow[]>(
       `blog_posts?select=indexable,include_in_sitemap,block_visibility&slug=eq.${encodeURIComponent(slug)}&limit=1`,
-      { allowMissingConfig: true },
+      { allowMissingConfig: true, next: { revalidate: 30 } },
     );
     return {
       indexable: rows[0]?.indexable !== false,

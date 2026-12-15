@@ -36,6 +36,25 @@ type DbScheduledPost = Pick<DbPost, "id" | "title" | "slug" | "excerpt" | "sched
 
 const postSelect = "*,category:blog_categories(*),cover:blog_media(*),post_tags:blog_post_tags(tag:blog_tags(*))";
 
+// Scheduled publishing is traffic-triggered for compatibility with Hobby cron limits.
+// Coalesce checks within each warm instance so a page view does not query and write
+// the scheduled-post table on every request.
+let lastScheduledPublishCheckAt = 0;
+let scheduledPublishCheck: Promise<number> | null = null;
+
+async function publishDueScheduledPostsIfNeeded() {
+  if (scheduledPublishCheck) return scheduledPublishCheck;
+  if (Date.now() - lastScheduledPublishCheckAt < 60_000) return 0;
+
+  lastScheduledPublishCheckAt = Date.now();
+  scheduledPublishCheck = publishDueScheduledPosts();
+  try {
+    return await scheduledPublishCheck;
+  } finally {
+    scheduledPublishCheck = null;
+  }
+}
+
 function mapCategory(row: DbCategory): Category {
   return { id: row.id, name: row.name, slug: row.slug, description: row.description ?? "", createdAt: row.created_at };
 }
@@ -155,10 +174,11 @@ export async function publishDueScheduledPosts() {
 }
 
 export async function listPublishedPosts(publicationTarget: Post["publicationTarget"] = "kivai_blog") {
-  await publishDueScheduledPosts();
+  await publishDueScheduledPostsIfNeeded();
   if (!isBlogDatabaseConfigured()) return [];
   const rows = await supabaseRest<DbPost[]>(
     `blog_posts?select=${encode(postSelect)}&status=eq.published&publication_target=eq.${publicationTarget}&order=published_at.desc.nullslast,created_at.desc`,
+    { allowMissingConfig: true, next: { revalidate: 30 } },
   );
   return rows.map(mapPost).filter((post) => post.publicationTarget === publicationTarget);
 }
@@ -181,6 +201,7 @@ export async function getPublishedPostBySlug(slug: string, publicationTarget: Po
   if (!isBlogDatabaseConfigured()) return null;
   const rows = await supabaseRest<DbPost[]>(
     `blog_posts?select=${encode(postSelect)}&status=eq.published&slug=eq.${encode(slug)}&publication_target=eq.${publicationTarget}&limit=1`,
+    { allowMissingConfig: true, next: { revalidate: 30 } },
   );
   const post = rows[0] ? mapPost(rows[0]) : null;
   return post?.publicationTarget === publicationTarget ? post : null;
