@@ -22,6 +22,11 @@ export function proxy(request: NextRequest) {
   const isTrafficMetadata = pathname === "/robots.txt" || pathname === "/sitemap.xml";
   const isTrafficApi = pathname.startsWith("/api/trafego/");
 
+  if (pathname === "/favicon.ico") {
+    const destination = host === STREAMING_HOST ? "/logo.png" : "/logo-main.png";
+    return NextResponse.redirect(new URL(destination, request.url), 308);
+  }
+
   if (host === STREAMING_HOST) {
     if (pathname === "/") {
       const url = request.nextUrl.clone();
@@ -71,5 +76,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!_next/static|_next/image).*)"],
 };

@@ -8,6 +8,7 @@ import { isToolIndexable, tools } from "@/lib/tools";
 import { listSiteHubs, listSitemapSiteContent, listStoredSiteContents } from "@/lib/site-cms/repository";
 import { listSitemapSiteServices, listStoredSiteServices } from "@/lib/site-cms/service-repository";
 import { listMusicCatalog, listMusicGenres } from "@/lib/music/repository";
+import { FREE_PUBLIC_MODE } from "@/lib/billing/availability";
 
 export const dynamic = "force-dynamic";
 
@@ -64,7 +65,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const removedTvPaths = new Set(["/ferramentas/kivai-connect", "/ferramentas/smart-tv-tv-box"]);
   const managedPages: MetadataRoute.Sitemap = [...managedSitemap.hubs.filter((hub) => !removedTvPaths.has(hub.path) && hub.path !== "/musica").map((hub) => ({ url: `${SITE_URL}${hub.path}`, lastModified: new Date(hub.updatedAt), changeFrequency: "weekly" as const, priority: 0.7 })), ...managedSitemap.contents.filter((item) => !removedTvPaths.has(item.path) && !item.path.startsWith("/musica/")).map((item) => ({ url: `${SITE_URL}${item.path}`, lastModified: new Date(item.updatedAt), changeFrequency: "weekly" as const, priority: item.contentType === "tool" ? 0.8 : 0.6 })), ...managedServices.filter((item) => item.slug !== "trafego-kivai").map((item) => ({ url: `${SITE_URL}${item.path}`, lastModified: new Date(item.updatedAt), changeFrequency: "monthly" as const, priority: 0.8 }))];
   const serviceOverrides = new Map(storedServices.filter((item) => item.existingServiceSlug).map((item) => [item.existingServiceSlug, item]));
-  const allowedPages = pages.filter((item) => { if (item.url === `${SITE_URL}/planos`) { const planPage = storedSiteContents.find(content => content.path === "/planos"); return !planPage || (planPage.status === "published" && planPage.indexable && planPage.includeInSitemap); } const match = item.url.match(/\/servicos\/([^/]+)$/); if (!match) return true; const override = serviceOverrides.get(match[1]); return !override || (override.status === "published" && override.indexable && override.includeInSitemap); });
+  const allowedPages = pages.filter((item) => { if (item.url === `${SITE_URL}/planos`) { if (FREE_PUBLIC_MODE) return false; const planPage = storedSiteContents.find(content => content.path === "/planos"); return !planPage || (planPage.status === "published" && planPage.indexable && planPage.includeInSitemap); } const match = item.url.match(/\\/servicos\\/([^/]+)$/); if (!match) return true; const override = serviceOverrides.get(match[1]); return !override || (override.status === "published" && override.indexable && override.includeInSitemap); });
   return [...new Map([...allowedPages, ...toolPages, ...managedPages].map((item) => [item.url, item])).values()];
 }
 
