@@ -4,6 +4,13 @@ import { consumeApiRateLimit } from "@/lib/security/api-rate-limit";
 const BRASIL_API_URL = "https://brasilapi.com.br/api/cnpj/v1";
 const MINHA_RECEITA_URL = "https://minhareceita.org";
 
+const PROVIDER_TIMEOUT_MS = 12_000;
+
+type ProviderResult = {
+  response: Response;
+  payload: Record<string, unknown> | null;
+};
+
 function normalizeCnpj(value: unknown) {
   if (typeof value !== "string") return null;
 
