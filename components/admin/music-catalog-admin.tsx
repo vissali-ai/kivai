@@ -286,6 +286,65 @@ export function MusicCatalogAdmin() {
     setBusy(false);
   }
 
+  async function replaceAlbumTrackAudio(track: MusicTrack, file?: File) {
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".mp3")) {
+      setMessage("Selecione um arquivo MP3 para substituir esta faixa.");
+      return;
+    }
+    if (!window.confirm(`Substituir o áudio de "${track.title}"? O cadastro e o histórico de reproduções serão preservados.`)) return;
+
+    setBusy(true);
+    setMessage(`Preparando a substituição de "${track.title}"...`);
+    try {
+      const durationSeconds = await readAudioDuration(file);
+      const mime = file.type === "audio/mp3" ? "audio/mp3" : "audio/mpeg";
+      const prepared = await fetch("/api/admin/music", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "upload", uploadKind: "audio", mime, size: file.size }),
+      });
+      const signed = await prepared.json();
+      if (!prepared.ok) throw new Error(signed.error ?? `Não foi possível preparar o upload (HTTP ${prepared.status}).`);
+      if (!signed.uploadUrl || !signed.publicUrl) throw new Error("O servidor não retornou os endereços de envio e reprodução do MP3.");
+
+      setMessage(`Enviando o novo MP3 de "${track.title}"...`);
+      await putMusicFile(signed.uploadUrl, file, mime);
+
+      const saved = await fetch("/api/admin/music", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          kind: "track",
+          id: track.id,
+          albumId: track.albumId,
+          title: track.title,
+          slug: track.slug,
+          trackNumber: track.trackNumber,
+          durationSeconds,
+          audioUrl: signed.publicUrl,
+          fullAudio: track.fullAudio,
+          description: track.description,
+          status: track.status,
+        }),
+      });
+      const result = await saved.json();
+      if (!saved.ok) throw new Error(result.error ?? "O upload terminou, mas não foi possível atualizar o cadastro da faixa.");
+
+      setData(current => ({
+        ...current,
+        tracks: current.tracks.map(item => item.id === track.id
+          ? { ...item, audioUrl: signed.publicUrl, durationSeconds }
+          : item),
+      }));
+      setMessage(`Áudio de "${track.title}" substituído com sucesso. ID, título, posição e histórico de reproduções preservados.`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Falha ao substituir o áudio da faixa.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function save(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
@@ -520,6 +579,39 @@ export function MusicCatalogAdmin() {
         {kind === "album" ? <>
           <label className="block space-y-1 text-sm">Artista principal<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.artistId ?? ""} onChange={event => setFields(current => ({ ...current, artistId: event.target.value }))}><option value="">Selecione...</option>{data.artists.map(artist => <option key={artist.id} value={artist.id}>{artist.name}</option>)}</select></label>
           {label("title", "Título")}{label("slug", "Slug")}<label className="block space-y-1 text-sm">Tipo de lançamento<select className="h-10 w-full rounded-md border border-input bg-background px-3" value={fields.releaseType ?? "music"} onChange={event => setFields(current => ({ ...current, releaseType: event.target.value }))}><option value="ep">EP</option><option value="music">Música</option></select><span className="text-xs text-muted-foreground">Essa classificação aparece nos cards e no detalhe das faixas deste lançamento.</span></label>{label("description", "Descrição")}{label("releaseDate", "Data de lançamento", "date")}{uploadField("coverUrl", "Capa do álbum", "image/jpeg,image/png,image/webp", "cover", true)}
+          {id ? <fieldset className="space-y-3 rounded-lg border border-border p-3">
+            <legend className="px-1 text-sm font-medium">Faixas deste álbum</legend>
+            <p className="text-xs text-muted-foreground">Ouça o áudio atual e substitua somente o MP3 da faixa desejada. A atualização é aplicada imediatamente, sem alterar título, posição, cadastro ou histórico de reproduções.</p>
+            <div className="space-y-3">
+              {data.tracks.filter(track => track.albumId === id).sort((a, b) => a.trackNumber - b.trackNumber).map(track => (
+                <div key={track.id} className="space-y-2 rounded-md bg-muted/40 p-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-medium">{String(track.trackNumber).padStart(2, "0")}. {track.title}</p>
+                      <p className="text-xs text-muted-foreground">{track.durationSeconds ? formatDuration(track.durationSeconds) : "Duração indisponível"} · {(track.playCount ?? 0).toLocaleString("pt-BR")} reproduções{track.fullAudio ? " · Áudio de EP/LP completo" : ""}</p>
+                    </div>
+                    <span className="text-xs text-muted-foreground">{statusLabels[track.status]}</span>
+                  </div>
+                  {track.audioUrl ? <audio controls preload="none" src={track.audioUrl} className="w-full" aria-label={`Ouvir áudio atual de ${track.title}`} /> : <p className="text-xs text-muted-foreground">Esta faixa ainda não possui arquivo de áudio.</p>}
+                  <label className="block space-y-1 text-xs font-medium">
+                    <span>Selecionar novo MP3 para substituir esta faixa</span>
+                    <input
+                      type="file"
+                      accept=".mp3,audio/mpeg"
+                      disabled={busy}
+                      className="block w-full text-xs file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-primary-foreground"
+                      onChange={event => {
+                        const file = event.currentTarget.files?.[0];
+                        event.currentTarget.value = "";
+                        if (file) void replaceAlbumTrackAudio(track, file);
+                      }}
+                    />
+                  </label>
+                </div>
+              ))}
+              {!data.tracks.some(track => track.albumId === id) && <p className="rounded-md bg-muted/50 p-3 text-xs text-muted-foreground">Este álbum ainda não possui faixas cadastradas. Use “Adicionar músicas” na listagem do catálogo.</p>}
+            </div>
+          </fieldset> : null}
           {id ? <MusicArticleAssociation kind="album" musicId={id} /> : null}
         </> : null}
         {kind === "track" ? <>
