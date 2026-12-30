@@ -36,19 +36,6 @@ export function sanitizePostHtml(value: string) {
         }
         return { tagName: "iframe", attribs: { ...attribs, loading: "lazy" } };
       },
-      video: (_tagName, attribs) => {
-        if (!attribs.controls) return { tagName: "p", attribs: {}, text: "" };
-        return { tagName: "video", attribs: { controls: "true", preload: "metadata", playsinline: "true", class: attribs.class ?? "w-full rounded-lg" } };
-      },
-      source: (_tagName, attribs) => {
-        try {
-          const url = new URL(attribs.src ?? "");
-          if (url.protocol !== "https:" || !["video/mp4", "video/webm"].includes(attribs.type ?? "")) return { tagName: "p", attribs: {}, text: "" };
-        } catch {
-          return { tagName: "p", attribs: {}, text: "" };
-        }
-        return { tagName: "source", attribs: { src: attribs.src, type: attribs.type } };
-      },
     },
   });
 }
